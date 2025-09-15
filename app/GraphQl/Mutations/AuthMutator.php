@@ -3,7 +3,9 @@
 namespace App\GraphQl\Mutations;
 
 use App\Models\User;
+use GraphQL\Error\Error;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class AuthMutator {
     public function register($_, array $args){
@@ -21,9 +23,7 @@ class AuthMutator {
                 'token' => $token,
             ];
         } catch (\Exception $e) {
-            return [
-                'error' => $e->getMessage(),
-            ];
+            throw new Error($e->getMessage());
         }
     }
     public function login($_, array $args){
