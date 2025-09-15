@@ -1,10 +1,10 @@
 import {createRouter, createWebHistory} from 'vue-router';
-import mainPage from '../pages/mainPage.vue';
+import HomePage from '../pages/HomePage.vue';
 
 const routes = [
     {
         path: '/',
-        component: mainPage,
+        component: HomePage,
     }
 ];
 

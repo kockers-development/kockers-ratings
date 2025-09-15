@@ -1,9 +1,9 @@
 <template>
-    <div></div>
+    <button>Hello</button>
 </template>
 
 <script>
     export default {
-        name: 'mainPage',
+        name: "Button"
     }
 </script>
