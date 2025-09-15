@@ -10,7 +10,7 @@
                 <router-link to="">топ по оценкам</router-link>
                 <router-link to="">избранное</router-link>
             </div>
-            <router-link to="" class="size-14 bg-gray-300 rounded-full"></router-link>
+            <router-link to="/registration" class="size-14 bg-gray-300 rounded-full"></router-link>
         </nav>
     </header>
 </template>

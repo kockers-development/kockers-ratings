@@ -5,7 +5,6 @@ namespace App\GraphQl\Mutations;
 use App\Models\User;
 use GraphQL\Error\Error;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class AuthMutator {
     public function register($_, array $args){
