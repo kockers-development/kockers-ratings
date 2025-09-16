@@ -1,7 +1,8 @@
 type User {
     id: ID!
-    username: String!
-    email: String!
+    username: String
+    email: String
+    role: String
     token: String
 }
 

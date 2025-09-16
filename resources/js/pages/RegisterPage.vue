@@ -26,18 +26,13 @@ export default {
                 await axios.post('/graphql', {
                     query: `
                         mutation {
-                            registration(username: "${this.user.username}", email: "${this.user.email}", password: "${this.user.password}"){
-                                user {
-                                    id
-                                    username
-                                    email
-                                }
-                                token
+                            registration(username: "${this.user.username}", email: "${this.user.email}", password: "${this.user.password}") {
+                                username
                             }
                         }
                     `
                 });
-                this.$router.push('/');
+                this.$router.push('/login');
             } catch (e) {
                 console.error("Ошибка: " + (e.response?.data?.error || e.message))
             }

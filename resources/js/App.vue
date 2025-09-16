@@ -12,24 +12,24 @@ import {onMounted, onUnmounted} from "vue";
 
             const refreshToken = async () => {
                 try {
-                    const token_type = "Bearer";
                     const token = localStorage.getItem("access_token");
 
-                    if (!token_type || !token) {
+                    if (!token) {
                         return;
                     }
 
                     const response = await axios.post('/graphql', {
-                        headers: {
-                            'Authorization': `${token_type} ${token}`,
-                        },
-                        query: {
-                            mutation: {
-                                refreshToken: {
-                                    token
-                                }
+                        query: `
+                        mutation {
+                            refreshToken {
+                                token
                             }
-                        },
+                        }
+                    `
+                    }, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
                     });
                     const newToken = response.data.data.refreshToken.token;
                     localStorage.setItem("access_token", newToken);
@@ -39,7 +39,7 @@ import {onMounted, onUnmounted} from "vue";
             };
             onMounted(() => {
                 refreshToken();
-                const expires = 60*60*24*1000;
+                const expires = 60*60*23*1000;
                 interval = setInterval(refreshToken, expires);
             });
             onUnmounted(() => {
