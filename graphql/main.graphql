@@ -1,0 +1,6 @@
+type Query
+type Mutation
+#import ./schemas/category.graphql
+#import ./schemas/items.graphql
+#import ./schemas/subcategory.graphql
+#import ./schemas/user.graphql

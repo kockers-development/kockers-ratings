@@ -10,12 +10,12 @@ type AuthPayload {
     token: String
 }
 
-type Query {
+extend type Query {
     me: User @field(resolver: "UserQueries@me") @guard
 }
 
-type Mutation {
-    registration(username: String!, email: String!, password: String!): AuthPayload @field(resolver: "AuthMutator@register")
+extend type Mutation {
+    registration(username: String!, email: String!, password: String!): User @field(resolver: "AuthMutator@register")
     login(email: String!, password: String!): AuthPayload @field(resolver: "AuthMutator@login")
     logout: Boolean @field(resolver: "AuthMutator@logout") @guard
     refreshToken: AuthPayload @field(resolver: "AuthMutator@refreshToken") @guard

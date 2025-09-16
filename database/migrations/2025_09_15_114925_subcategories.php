@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('subcategories', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->text('description');
             $table->foreignUuId('category_id')->constrained('categories');
             $table->timestamps();
         });

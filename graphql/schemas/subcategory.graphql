@@ -1,0 +1,14 @@
+type Subcategory {
+    id: ID!
+    name : String!
+    category_id: ID!
+}
+
+extend type Query {
+    getSubcategory: [Subcategory!]! @field(resolver: "SubcategoryQueries@getSubcategory")
+}
+
+extend type Mutation {
+    addSubcategory(name: String!, category_id: ID!): Subcategory @field(resolver: "SubcategoryMutator@addSubCategory") @guard
+    deleteSubcategory(id: ID!): Boolean @field(resolver: "SubcategoryMutator@deleteSubCategory") @guard
+}

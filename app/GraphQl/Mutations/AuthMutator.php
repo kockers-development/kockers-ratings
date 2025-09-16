@@ -15,12 +15,7 @@ class AuthMutator {
                 'password' => $args['password'],
             ]);
 
-            $token = $user->createToken('auth_token')->plainTextToken;
-
-            return [
-                'user' => $user,
-                'token' => $token,
-            ];
+            return $user;
         } catch (\Exception $e) {
             throw new Error($e->getMessage());
         }

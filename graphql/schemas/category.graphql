@@ -1,0 +1,13 @@
+type Category {
+    id: ID!
+    name : String!
+}
+
+extend type Query {
+    getCategory: [Category!]! @field(resolver: "CategoryQueries@getCategory")
+}
+
+extend type Mutation {
+    addCategory(name: String!): Category @field(resolver: "CategoryMutator@addCategory") @guard
+    deleteCategory(id: ID!): Boolean @field(resolver: "CategoryMutator@deleteCategory") @guard
+}

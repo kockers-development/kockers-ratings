@@ -1,0 +1,15 @@
+type Items {
+    id: ID!
+    title: String
+    description: String
+    subcategory_id: ID
+}
+
+extend type Query {
+    getItems(subcategory_id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItems")
+}
+
+extend type Mutation {
+    addItems(title: String!, description: String!, subcategory_id: ID!): Items @field(resolver: "ItemsMutator@addItems") @guard
+    deleteItems(id: ID!): Boolean @field(resolver: "ItemsMutator@deleteItems") @guard
+}

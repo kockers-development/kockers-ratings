@@ -73,7 +73,7 @@ return [
     |
     */
 
-    'schema_path' => base_path('graphql/user.graphql'),
+    'schema_path' => base_path('graphql/main.graphql'),
 
     /*
     |--------------------------------------------------------------------------
