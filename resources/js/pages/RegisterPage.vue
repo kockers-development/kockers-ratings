@@ -1,5 +1,4 @@
 <template>
-    <Header/>
     <h1>Registration</h1>
     <form @submit.prevent="registerUser">
         <label>Username:</label>

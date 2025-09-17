@@ -12,11 +12,11 @@
                 <router-link to="/categories"  class="px-5 py-3 bg-gray-400 rounded-full">категории</router-link>
                 <router-link to="/favorites"  class="px-5 py-3 bg-gray-400 rounded-full">избранное</router-link>
             </div>
-            <div v-if="role" class="bg-red-500 rounded-[200px] px-2 py-4">
-                <router-link to="" class="px-5 py-3 bg-gray-400 rounded-full">админ панель</router-link>
-            </div>
-            <router-link v-if="!token" to="/login" class="size-14 bg-gray-300 rounded-full"></router-link>
-            <router-link v-else to="/profile" class="size-14 bg-gray-300 rounded-full"></router-link>
+<!--            <div v-if="role" class="bg-red-500 rounded-[200px] px-2 py-4">-->
+<!--                <router-link to="" class="px-5 py-3 bg-gray-400 rounded-full">админ панель</router-link>-->
+<!--            </div>-->
+            <router-link v-if="isAuth" to="/profile" class="size-14 bg-gray-300 rounded-full"></router-link>
+            <router-link v-else to="/login" class="size-14 bg-gray-300 rounded-full"></router-link>
         </nav>
     </header>
 </template>
@@ -26,9 +26,13 @@
         name: "Header",
         data() {
             return {
-                token: localStorage.getItem('access_token'),
-                role: localStorage.getItem('role') == 'admin' ? true : false,
+                isAuth: !!localStorage.getItem('access_token')
             }
         },
+        mounted() {
+            window.updateAuthStatus = (status) => {
+                this.isAuth = status;
+            }
+        }
     }
 </script>

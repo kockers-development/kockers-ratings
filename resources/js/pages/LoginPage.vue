@@ -1,5 +1,4 @@
 <template>
-    <Header/>
     <h1>Login</h1>
     <form @submit.prevent="loginUser">
         <label>Email:</label>
@@ -40,6 +39,9 @@ export default {
                 localStorage.setItem('username', loginData.user.username);
                 localStorage.setItem('email', loginData.user.email);
                 localStorage.setItem('access_token', loginData.token);
+                if (window.updateAuthStatus) {
+                    window.updateAuthStatus(true);
+                }
                 this.$router.push('/');
             } catch (e) {
                 console.error("Ошибка: " + (e.response?.data?.error || e.message))
