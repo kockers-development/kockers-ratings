@@ -29,7 +29,6 @@ export default {
                                     id
                                     username
                                     email
-                                    role
                                 }
                                 token
                             }
@@ -41,7 +40,6 @@ export default {
                 localStorage.setItem('username', loginData.user.username);
                 localStorage.setItem('email', loginData.user.email);
                 localStorage.setItem('access_token', loginData.token);
-                localStorage.setItem('role', loginData.user.role);
                 this.$router.push('/');
             } catch (e) {
                 console.error("Ошибка: " + (e.response?.data?.error || e.message))
@@ -50,4 +48,4 @@ export default {
     }
 }
 </script>
-ВЬЮ ХУЙНЯ ЕБАНАЯ
+

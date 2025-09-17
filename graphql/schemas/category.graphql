@@ -5,6 +5,7 @@ type Category {
 
 extend type Query {
     getCategory: [Category!]! @field(resolver: "CategoryQueries@getCategory")
+    getPopularCategory: [Category!]! @field(resolver: "CategoryQueries@getPopularCategory")
 }
 
 extend type Mutation {

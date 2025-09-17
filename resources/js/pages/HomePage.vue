@@ -1,6 +1,5 @@
 <template>
-    <Header/>
-    <main class="container">
+    <main class="container pt-8">
         <section class="relative">
             <img src="" alt="best-rate" class="w-[100%] h-90 bg-gray-600 rounded-full">
             <h1 class="absolute bottom-0 top-40 text-[18vw] w-[100%] leading-none font-black text-[#A8362C]">RATE ME.</h1>
@@ -14,13 +13,14 @@
         <section class="mt-10">
             <h3 class="text-xl">Most popular categories.</h3>
             <div class="flex justify-between items-center mt-5">
-                <div class="w-[500px] h-30 bg-black rounded-full"></div>
-                <div class="w-[500px] h-30 bg-black rounded-full"></div>
-                <div class="w-[500px] h-30 bg-black rounded-full"></div>
+                <router-link v-if="categories" v-for="category in categories" :to="`/categories/${category.id}`" :key="category.id" class="w-[500px] h-30 bg-black rounded-full text-white flex items-center justify-center">{{category.name}}</router-link>
+                <h3 v-else>Nothing...</h3>
             </div>
         </section>
-        <section class="mt-10">
-            <h3 class="text-xl">Films.</h3>
+        <section v-for="category in categories" :key="category.id" class="mt-10">
+            <h3 class="text-xl">{{category.name}}.</h3>
+            <div v-if="subcategories"></div>
+            <div v-else>Nothing...</div>
         </section>
     </main>
 </template>
@@ -28,5 +28,28 @@
 <script>
     export default {
         name: 'HomePage',
+        data() {
+            return {
+                categories: [],
+            }
+        },
+        async mounted () {
+            try {
+                const response = await axios.post('/graphql', {
+                    query: `
+                        query{
+                            getPopularCategory {
+                                id
+                                name
+                            }
+                        }
+                    `
+                });
+                this.categories = response.data.data.getPopularCategory;
+            } catch (e) {
+                console.error('Error fetching categories: ', e);
+                this.categories = []
+            }
+        }
     }
 </script>

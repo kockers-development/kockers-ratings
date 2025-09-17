@@ -5,7 +5,7 @@ type Subcategory {
 }
 
 extend type Query {
-    getSubcategory: [Subcategory!]! @field(resolver: "SubcategoryQueries@getSubcategory")
+    getSubcategory(category_id: ID!): [Subcategory!]! @field(resolver: "SubcategoryQueries@getSubcategory")
 }
 
 extend type Mutation {

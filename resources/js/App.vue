@@ -1,12 +1,15 @@
 <template>
+    <Header/>
     <router-view></router-view>
 </template>
 
 <script>
 import {onMounted, onUnmounted} from "vue";
+import Header from "@/widgets/Header.vue";
 
     export default {
         name: 'App',
+        components: {Header},
         setup() {
             let interval = null;
 
