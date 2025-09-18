@@ -1,10 +1,10 @@
 <template>
     <main class="container pt-8">
         <section class="relative">
-            <img src="" alt="best-rate" class="w-[30%] h-[43rem] bg-gray-300 rounded-full">
-            <h1 class="absolute top-0 left-[50rem] text-[18vw] w-[100%] leading-none font-black text-[#A8362C] flex flex-col">RATE <span>ME.</span></h1>
-            <router-link to="" class="absolute bottom-0 top-[26rem] left-[96rem] text-[#A8362C] font-bold w-[10rem] h-[16rem] flex items-center justify-center bg-[#A3D842] rounded-full text-2xl">Rate →</router-link>
-            <img src="../../img/nextBlockArrow.svg" alt="blockArrow" class="mt-70 mb-30 w-25 m-auto">
+            <img src="../../img/test.jpeg" alt="best-rate" class="w-[30%] h-[43rem] bg-gray-300 rounded-full object-cover">
+            <h1 class="absolute top-0 left-[41rem] text-[18vw] w-[100%] leading-none font-black text-[#A8362C] flex flex-col">RATE <span>ME.</span></h1>
+            <router-link to="" class="absolute bottom-0 top-[26rem] left-[87rem] text-[#A8362C] font-bold w-[10rem] h-[16rem] flex items-center justify-center bg-[#A3D842] rounded-full text-2xl">Rate →</router-link>
+            <img src="../../img/nextBlockArrow.svg" alt="blockArrow" class="mt-30 mb-30 w-25 m-auto">
         </section>
         <section class="flex flex-col justify-center items-center gap-7">
             <h2 class="text-5xl font-bold w-[600px] text-[#4E140E] text-center">LAST RATINGS, IT`S TIME TO RATE.</h2>

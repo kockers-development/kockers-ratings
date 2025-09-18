@@ -9,7 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <title>Kockers Rating</title>
 </head>
-<body class="bg-[#FFFBFB]">
+<body class="bg-[#FFFBFB] overflow-x-hidden">
     <div id="app"></div>
 
     <script type="module" src="{{ Vite::asset('resources/js/app/js') }}"></script>
