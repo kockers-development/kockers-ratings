@@ -8,10 +8,6 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 const app = createApp(App);
 
-app.config.globalProperties.$auth = {
-    isAuth: !!localStorage.getItem('access_token')
-}
-
 const components = import.meta.glob("./components/**/*.vue", {eager: true});
 for (const path in components) {
     const component = components[path].default;

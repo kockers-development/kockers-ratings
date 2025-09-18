@@ -8,6 +8,10 @@ import SearchPage from "../pages/SearchPage.vue";
 import FavoritesPage from "../pages/FavoritesPage.vue";
 import NotFoundPage from "../404/NotFoundPage.vue";
 import Profile from "../pages/Profile.vue";
+import ItemsPage from "../pages/ItemsPage.vue";
+import CreateCategory from "../pages/CreateCategory.vue";
+import CreateSubcategory from "../pages/CreateSubcategory.vue";
+import CreateItem from "../pages/CreateItem.vue";
 
 const routes = [
     {
@@ -39,8 +43,24 @@ const routes = [
         component: CategoriesPage,
     },
     {
-        path: '/categories/:id',
+        path: '/categories/create',
+        component: CreateCategory,
+    },
+    {
+        path: '/categories/:category_id/create',
+        component: CreateSubcategory,
+    },
+    {
+        path: '/categories/:category_id/:subcategory_id/create',
+        component: CreateItem,
+    },
+    {
+        path: '/categories/:category_id',
         component: SubcategoriesPage,
+    },
+    {
+        path: '/categories/:category_id/:subcategory_id',
+        component: ItemsPage,
     },
     {
       path: '/:pathMatch(.*)*',

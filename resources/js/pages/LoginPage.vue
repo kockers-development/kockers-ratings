@@ -1,11 +1,17 @@
 <template>
-    <h1>Login</h1>
-    <form @submit.prevent="loginUser">
-        <label>Email:</label>
-        <input type="email" v-model="user.email">
-        <label>Password:</label>
-        <input type="password" v-model="user.password">
-        <button type="submit" class="cursor-pointer">login</button>
+    <h1 class="container text-3xl pb-6 pt-2 text-[#4E140E]">Login</h1>
+    <form class="container flex flex-col w-60 gap-5 pt-10" @submit.prevent="loginUser">
+        <div>
+            <label class="text-[#4E140E] ml-4">Email:</label>
+            <input class="border-1 border-[#4E140E] rounded-full w-full h-10 pl-4"  type="email" v-model="user.email" placeholder="Email">
+        </div>
+        <div class="mb-5">
+            <label class="text-[#4E140E] ml-4">Password:</label>
+            <input class="border-1 border-[#4E140E] rounded-full w-full h-10 pl-4" type="password" v-model="user.password" placeholder="Password">
+            <router-link class="text-xs ml-4 text-gray-400" to="/registration">If you don`t have account. Register!</router-link>
+        </div>
+
+        <button type="submit" class="cursor-pointer bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full">Login</button>
     </form>
 </template>
 
