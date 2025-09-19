@@ -1,8 +1,17 @@
+type Photo {
+    id: ID!
+    url: String!
+    thumbnail_url: String!
+}
+
 type Items {
     id: ID!
     title: String
     description: String
     subcategory_id: ID
+    avg_result: Float
+    icon: String
+    photo: Photo
 }
 
 extend type Query {
@@ -10,6 +19,11 @@ extend type Query {
 }
 
 extend type Mutation {
-    addItems(title: String!, description: String!, subcategory_id: ID!): Items @field(resolver: "ItemsMutator@addItems") @guard
+    addItems(
+        title: String!,
+        description: String!,
+        subcategory_id: ID!,
+        photo: Upload
+    ): Items @field(resolver: "ItemsMutator@addItems") @guard
     deleteItems(id: ID!): Boolean @field(resolver: "ItemsMutator@deleteItems") @guard
 }

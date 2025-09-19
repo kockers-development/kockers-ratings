@@ -20,5 +20,21 @@ class Items extends Model
         'title',
         'description',
         'subcategory_id',
+        'photo_id',
     ];
+
+    public function photo()
+    {
+        return $this->belongsTo(Photo::class, 'photo_id', 'id');
+    }
+
+    public function ratings()
+    {
+        return $this->hasMany(Rating::class, 'item_id', 'id');
+    }
+
+    public function getAvgResult()
+    {
+        return $this->ratings()->avg('result') ?? 0;
+    }
 }

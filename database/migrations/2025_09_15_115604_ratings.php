@@ -24,7 +24,6 @@ return new class extends Migration
             $table->integer('re_experience');
             $table->integer('impression');
             $table->float('result');
-            $table->enum('pin',['dirt','bronze','silver','gold','platinum','diamond'])->default('dirt');
             $table->enum('status', ['approved', 'moderate', 'reject'])->default('moderate');
         });
     }
