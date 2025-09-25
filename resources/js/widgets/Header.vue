@@ -44,18 +44,13 @@
     </header>
 </template>
 
-<script>
-    export default {
-        name: "Header",
-        data() {
-            return {
-                isAuth: !!localStorage.getItem('access_token')
-            }
-        },
-        mounted() {
-            window.updateAuthStatus = (status) => {
-                this.isAuth = status;
-            }
-        }
+<script setup>
+import {onMounted, ref} from "vue";
+
+const isAuth = ref(!!localStorage.getItem('access_token'));
+onMounted( async () => {
+    window.updateAuthStatus = (status) => {
+        isAuth.value = status;
     }
+});
 </script>

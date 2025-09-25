@@ -11,31 +11,28 @@
     </form>
 </template>
 
-<script>
-export default {
-    name: "RegisterPage",
-    data() {
-        return {
-            user: {},
-        }
-    },
-    methods: {
-        async registerUser () {
-            try {
-                await axios.post('/graphql', {
-                    query: `
+<script setup>
+import {ref} from "vue";
+import {useRouter} from "vue-router";
+
+
+const router = useRouter();
+const user = ref({username: "", email: "", password: ""});
+
+async function registerUser () {
+    try {
+        await axios.post('/graphql', {
+            query: `
                         mutation {
-                            registration(username: "${this.user.username}", email: "${this.user.email}", password: "${this.user.password}") {
+                            registration(username: "${user.value.username}", email: "${user.value.email}", password: "${user.value.password}") {
                                 username
                             }
                         }
                     `
-                });
-                this.$router.push('/login');
-            } catch (e) {
-                console.error("Ошибка: " + (e.response?.data?.error || e.message))
-            }
-        }
+        });
+        await router.push('/login');
+    } catch (e) {
+        console.error("Ошибка: " + (e.response?.data?.error || e.message))
     }
 }
 </script>

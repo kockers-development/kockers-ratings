@@ -1,42 +1,42 @@
 <template>
     <form @submit.prevent="createCategory">
         <label>Category name: </label>
-        <input v-model="category.name" type="text">
+        <input v-model="category.name" type="text" />
         <button type="submit" class="cursor-pointer">Create</button>
     </form>
 </template>
 
-<script>
-    export default {
-        name: 'CreateCategory',
-        data(){
-            return {
-                category: {},
-                token: localStorage.getItem('access_token')
-            }
-        },
-        methods: {
-            async createCategory () {
-                try {
-                    await axios.post('/graphql', {
-                        query: `
-                            mutation {
-                                addCategory(name: "${this.category.name}") {
-                                    id
-                                }
-                            }
-                        `
-                    }, {
-                        headers: {
-                            'Authorization': `Bearer ${this.token}`
-                        }
-                    });
+<script setup>
+import { ref } from "vue";
+import { useRouter } from "vue-router";
 
-                    this.$router.push('/categories');
-                } catch (e) {
-                    console.error("Create error", e.message);
+const category = ref({ name: "" });
+const token = localStorage.getItem("access_token");
+const router = useRouter();
+
+const createCategory = async () => {
+    try {
+        await axios.post(
+            "/graphql",
+            {
+                query: `
+                mutation {
+                    addCategory(name: "${category.value.name}") {
+                        id
+                    }
                 }
+            `,
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
             }
-        }
+        );
+
+        await router.push("/categories");
+    } catch (e) {
+        console.error("Create error", e.message);
     }
+};
 </script>

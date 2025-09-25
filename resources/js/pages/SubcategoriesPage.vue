@@ -4,45 +4,60 @@
         <div>
             <router-link to="/" class="text-[#A8362C]">← main page</router-link>
             <span class="text-[#A8362C]">/</span>
-            <router-link to="/categories" class="text-[#A8362C]">categories</router-link>
+            <router-link to="/categories" class="text-[#A8362C]"
+                >categories</router-link
+            >
         </div>
-        <router-link v-if="isAuth" :to="`/categories/${$route.params.category_id}/create`" class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full">Create subcategory</router-link>
+        <router-link
+            v-if="isAuth"
+            :to="`/categories/${route.params.category_id}/create`"
+            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full"
+            >Create subcategory</router-link
+        >
     </div>
     <div class="flex flex-col pt-5">
-        <router-link class="first:border-y-1 border-b-1 border-[#A8362C] text-[#A8362C] px-[11rem] py-10 text-xl flex font-bold items-center justify-between" v-for="subcategory in subcategories" :to="`/categories/${$route.params.category_id}/${subcategory.id}`" :key="subcategory.id">
-            {{subcategory.name}}
-            <img src="../../img/nextBlockArrow.svg" class="rotate-[-90deg] size-15" alt="nextBlockArrow">
+        <router-link
+            class="first:border-y-1 border-b-1 border-[#A8362C] text-[#A8362C] px-[12rem] py-10 text-xl flex font-bold items-center justify-between"
+            v-for="subcategory in subcategories"
+            :to="`/categories/${route.params.category_id}/${subcategory.id}`"
+            :key="subcategory.id"
+        >
+            {{ subcategory.name }}
+            <img
+                src="../../img/nextBlockArrow.svg"
+                class="rotate-[-90deg] size-15"
+                alt="nextBlockArrow"
+            />
         </router-link>
     </div>
 </template>
 
-<script>
+<script setup>
+import { onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+import axios from "axios";
 
-export default {
-    name: 'CategoriesPage',
-    data() {
-        return {
-            subcategories: [],
-            isAuth: localStorage.getItem('access_token') ? true : false,
-        }
-    },
-    async mounted(){
-        try {
-            const response = await axios.post('/graphql', {
-                query: `
-                        query {
-                            getSubcategory(category_id: "${this.$route.params.category_id}") {
-                                id
-                                name
-                            }
-                        }
-                    `
-            });
-            this.subcategories = response.data.data.getSubcategory;
-        } catch (e) {
-            console.error('Fetch error: ', e);
-            this.subcategories = []
-        }
+const route = useRoute();
+const subcategories = ref([]);
+const isAuth = ref(!!localStorage.getItem("access_token"));
+
+onMounted(async () => {
+    try {
+        const response = await axios.post("/graphql", {
+            query: `
+                query ($category_id: ID!) {
+                    getSubcategory(category_id: $category_id) {
+                        id
+                        name
+                    }
+                }
+            `,
+            variables: { category_id: route.params.category_id },
+        });
+        subcategories.value = response.data.data.getSubcategory;
+    } catch (e) {
+        console.error("Fetch error: ", e);
+        subcategories.value = [];
     }
-}
+});
 </script>
