@@ -17,9 +17,9 @@
         <router-link
             v-if="isAuth"
             :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/create`"
-            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full"
-            >Create object</router-link
-        >
+            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full">
+            Create object
+        </router-link>
     </div>
     <div class="container pt-5 grid grid-cols-8" v-if="items.length !== 0">
         <div
@@ -33,13 +33,13 @@
                 class="absolute size-30 rounded-full left-[6rem] bottom-[11rem]"
             />
             <router-link
-                :to="`/rate/${item.id}`"
+                :to="`/${item.id}/rate`"
                 class="absolute size-22 right-[-0.7rem] bottom-0"
             >
                 <p
-                    class="absolute bottom-[2rem] right-[2rem] font-medium text-[#A8362C]"
+                    class="absolute bottom-[1.7rem] right-[2rem] font-medium text-3xl text-[#A8362C]"
                 >
-                    rate
+                    →
                 </p>
                 <svg
                     class="size-22"

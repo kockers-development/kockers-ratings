@@ -12,10 +12,12 @@ type Items {
     avg_result: Float
     icon: String
     photo: Photo
+    subcategory: Subcategory
 }
 
 extend type Query {
     getItems(subcategory_id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItems")
+    getItem (id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItem")
 }
 
 extend type Mutation {

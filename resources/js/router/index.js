@@ -12,6 +12,7 @@ import ItemsPage from "../pages/ItemsPage.vue";
 import CreateCategory from "../pages/CreateCategory.vue";
 import CreateSubcategory from "../pages/CreateSubcategory.vue";
 import CreateItem from "../pages/CreateItem.vue";
+import RatePage from "../pages/RatePage.vue";
 
 const routes = [
     {
@@ -61,6 +62,10 @@ const routes = [
     {
         path: '/categories/:category_id/:subcategory_id',
         component: ItemsPage,
+    },
+    {
+        path: "/:item_id/rate",
+        component: RatePage,
     },
     {
       path: '/:pathMatch(.*)*',

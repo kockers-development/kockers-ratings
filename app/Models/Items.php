@@ -23,6 +23,10 @@ class Items extends Model
         'photo_id',
     ];
 
+    public function subcategory() {
+        return $this->belongsTo(Subcategory::class, 'subcategory_id', 'id');
+    }
+
     public function photo()
     {
         return $this->belongsTo(Photo::class, 'photo_id', 'id');
