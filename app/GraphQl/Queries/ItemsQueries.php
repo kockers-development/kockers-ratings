@@ -46,7 +46,7 @@ class ItemsQueries {
 
             $items->map(function ($item) {
                 $avgResult = $item->getAvgResult();
-                $item->avg_result = $avgResult;
+                $item->avg_result = round($avgResult, 2);
                 switch (true) {
                     case $avgResult <= 5:
                         $item->icon = 'dirt';

@@ -24,7 +24,7 @@ return new class extends Migration
             $table->integer('re_experience');
             $table->integer('impression');
             $table->float('result');
-            $table->enum('status', ['approved', 'moderate', 'reject'])->default('moderate');
+            $table->timestamps();
         });
     }
 

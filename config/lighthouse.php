@@ -202,15 +202,15 @@ return [
 
     'namespaces' => [
         'models' => ['App', 'App\\Models'],
-        'queries' => 'App\\GraphQL\\Queries',
-        'mutations' => 'App\\GraphQL\\Mutations',
-        'subscriptions' => 'App\\GraphQL\\Subscriptions',
-        'types' => 'App\\GraphQL\\Types',
-        'interfaces' => 'App\\GraphQL\\Interfaces',
-        'unions' => 'App\\GraphQL\\Unions',
-        'scalars' => 'App\\GraphQL\\Scalars',
-        'directives' => 'App\\GraphQL\\Directives',
-        'validators' => 'App\\GraphQL\\Validators',
+        'queries' => 'App\\GraphQl\\Queries',
+        'mutations' => 'App\\GraphQl\\Mutations',
+        'subscriptions' => 'App\\GraphQl\\Subscriptions',
+        'types' => 'App\\GraphQl\\Types',
+        'interfaces' => 'App\\GraphQl\\Interfaces',
+        'unions' => 'App\\GraphQl\\Unions',
+        'scalars' => 'App\\GraphQl\\Scalars',
+        'directives' => 'App\\GraphQl\\Directives',
+        'validators' => 'App\\GraphQl\\Validators',
     ],
 
     /*

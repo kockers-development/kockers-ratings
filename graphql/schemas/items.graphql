@@ -16,16 +16,19 @@ type Items {
 }
 
 extend type Query {
-    getItems(subcategory_id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItems")
-    getItem (id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItem")
+    getItems(subcategory_id: ID!): [Items!]!
+        @field(resolver: "ItemsQueries@getItems")
+    getItem(id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItem")
 }
 
 extend type Mutation {
     addItems(
-        title: String!,
-        description: String!,
-        subcategory_id: ID!,
+        title: String!
+        description: String!
+        subcategory_id: ID!
         photo: Upload
     ): Items @field(resolver: "ItemsMutator@addItems") @guard
-    deleteItems(id: ID!): Boolean @field(resolver: "ItemsMutator@deleteItems") @guard
+    deleteItems(id: ID!): Boolean
+        @field(resolver: "ItemsMutator@deleteItems")
+        @guard
 }
