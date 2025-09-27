@@ -13,6 +13,9 @@
                 class="text-[#A8362C]"
                 >subcategories</router-link
             >
+            <span class="text-[#A8362C]">/</span>
+            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">object page
+            </router-link>
         </div>
         <router-link
             v-if="isAuth"
@@ -60,10 +63,12 @@
                 :alt="item.title"
                 class="bg-gray-400 w-50 h-70 rounded-full object-fit"
             />
-            <h3 class="pt-5 text-xl text-[#4E140E]">{{ item.title }}</h3>
+            <div class="max-w-40">
+                <h3 class="pt-5 text-xl text-[#4E140E] truncate">{{ item.title }}</h3>
+            </div>
         </div>
     </div>
-    <div class="container pt-5" v-else>Nothing...</div>
+    <div class="container pt-5" v-else>Nothing yet...</div>
 </template>
 
 <script setup>

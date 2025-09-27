@@ -10,11 +10,12 @@ type Ratings {
     re_experience: Int
     impression: Int
     result: Float
-    User: User
+    user: User
 }
 
 extend type Query {
     getRatings(item_id: ID!): [Ratings!]! @field(resolver: "RatingsQueries@getRatings")
+    getAlreadyRated(item_id: ID!): Boolean @field(resolver: "RatingsQueries@getAlreadyRated") @guard
 }
 
 extend type Mutation {

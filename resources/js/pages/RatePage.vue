@@ -15,10 +15,10 @@
                 class="w-[80%] h-[30vw] bg-gray-300 rounded-full object-cover"
             />
             <div class="space-y-4">
-                <h1 class="text-3xl text-[#4E140E] max-w-[90%] font-medium">
+                <h1 class="text-3xl text-[#4E140E] max-w-[90%] font-medium truncate">
                     {{ item.title }}
                 </h1>
-                <p class="text-[#4E140E]">
+                <p class="text-[#4E140E] break-words scrollable max-h-30">
                     {{ item.description }}
                 </p>
                 <div class="space-y-4 bg-gray-100 px-10 rounded-full mt-10">
@@ -243,8 +243,9 @@
                         </p>
                     </div>
                     <button
+                        :disabled="alreadyRated"
                         type="submit"
-                        class="cursor-pointer bg-[#A3D842] px-6 py-2 text-[#A8362C] font-medium w-50 rounded-full mt-10"
+                        :class="[`bg-[#A3D842] px-6 py-2 text-[#A8362C] font-medium w-50 rounded-full mt-10`, alreadyRated ? 'opacity-50' : 'cursor-pointer']"
                     >
                         Rate
                     </button>
@@ -258,7 +259,20 @@
             >
                 Last Review
             </h3>
-            <p class="text-center text-gray-500">Nothing yet...</p>
+            <div class="mb-10 flex flex-wrap gap-10" v-if="ratings">
+                <div class="flex items-center grow justify-between bg-gray-100 gap-5 w-[28rem] px-14 py-6 rounded-full  " v-for="rate in ratings" :key="rate.id">
+                    <div class="flex flex-col gap-3">
+                        <div class="flex gap-3 items-center">
+                            <img class="size-10 rounded-full bg-gray-500" src="https://plus.unsplash.com/premium_photo-1758633868376-7dd1ee632382?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="">
+                            <p>{{rate.user.username}}</p>
+                        </div>
+                        <p class="w-[15vw] h-20 scrollable">{{rate.description}}</p>
+                    </div>
+
+                    <p class="text-white font-medium text-shadow-lg h-30 w-15 rounded-full flex items-center justify-center" :style="`background: ${rate_result_color[rate.id]}`">{{rate.result}}</p>
+                </div>
+            </div>
+            <p v-else class="text-center text-gray-500 mb-10">Nothing yet...</p>
         </div>
     </div>
 </template>
@@ -272,9 +286,12 @@ const route = useRoute();
 const isAuth = !!localStorage.getItem("access_token");
 const item_id = route.params.item_id;
 const item = ref(null);
+const ratings = ref(null);
 const loading = ref(true);
+const alreadyRated = ref(null);
 let color = ref("");
 let result_color = ref("");
+let rate_result_color = ref({});
 const rate = ref({
     idea: 1,
     quality: 1,
@@ -336,7 +353,7 @@ const result = computed(() => {
     return res;
 });
 
-onMounted(async () => {
+async function fetchItem() {
     try {
         const response = await axios.post("/graphql", {
             query: `
@@ -384,6 +401,94 @@ onMounted(async () => {
     } finally {
         loading.value = false;
     }
+}
+
+async function getRatings () {
+    try {
+        const response = await axios.post("/graphql", {
+            query: `
+                query getRatings($item_id: ID!){
+                     getRatings(item_id: $item_id) {
+                        id,
+                        description,
+                        idea,
+                        quality,
+                        emotion,
+                        structure,
+                        meaning,
+                        re_experience,
+                        impression,
+                        result,
+                        user {
+                            id
+                            username
+                        }
+                     }
+                }
+            `,
+            variables: {
+                item_id
+            },
+
+        });
+
+        ratings.value = response.data.data.getRatings
+
+        for(let rating of ratings.value) {
+            const res = rating.result;
+            switch (true) {
+                case res <= 5:
+                    rate_result_color.value[rating.id] = "#36281B";
+                    break;
+                case res <= 10:
+                    rate_result_color.value[rating.id] = "#8D5E38";
+                    break;
+                case res <= 15:
+                    rate_result_color.value[rating.id] = "#DBE4F3";
+                    break;
+                case res <= 19:
+                    rate_result_color.value[rating.id] = "#E6D370";
+                    break;
+                case res <= 22:
+                    rate_result_color.value[rating.id] = "#4E6889";
+                    break;
+                case res <= 25:
+                    rate_result_color.value[rating.id] = "#E0ECEC";
+                    break;
+            }
+        }
+    } catch (e) {
+        console.error(e)
+    }
+}
+
+async function getAlreadyRated() {
+    token.value = localStorage.getItem("access_token");
+    const response = await axios.post(
+        "/graphql",
+        {
+            query: `
+                query getAlreadyRated($item_id: ID!) {
+                    getAlreadyRated(item_id: $item_id)
+                }
+            `,
+            variables: {
+                item_id
+            },
+
+        }, {
+            headers: {
+                Authorization: `Bearer ${token.value}`
+            },
+        }
+    );
+    alreadyRated.value = response.data.data.getAlreadyRated;
+}
+
+onMounted(async () => {
+    await fetchItem();
+    await getRatings();
+    await getAlreadyRated();
 });
 
 async function addRating() {
@@ -418,6 +523,9 @@ async function addRating() {
                               result: $result
                             ) {
                               id
+                              user {
+                                id
+                              }
                             }
                           }
                         `,
@@ -440,9 +548,10 @@ async function addRating() {
                 },
             }
         );
-        console.log(item_id);
-        console.log(token.value);
-        console.log(response.data.data.addRating);
+        alreadyRated.value = response.data.data.addRating.user.id;
+        await fetchItem();
+        await getRatings();
+        await getAlreadyRated();
     } catch (e) {
         console.error("add rating error: ", e);
     }

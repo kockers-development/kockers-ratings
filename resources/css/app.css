@@ -48,3 +48,41 @@ input[type="range"]:active{
     padding-right: 0.6rem;
     padding-left: 0.6rem;
 }
+
+.scrollable {
+    &::-webkit-scrollbar {
+        width: 5px;
+    }
+    &::-webkit-scrollbar-thumb {
+        border-radius: 100rem;
+    }
+    &::-webkit-scrollbar-track {
+        margin: 20px 0;
+        background-color: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        background-color: #FFD8D4;
+    }
+}
+
+/* Кастомизация выделения текста */
+::selection {
+    @apply bg-amber-200/40;
+}
+
+@layer utilities {
+    .scrollable {
+        @apply overflow-y-auto;
+    }
+    .no-scrollbar {
+        @apply overflow-y-auto;
+        scrollbar-width: none;
+    }
+}
+
+.text-truncate {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}

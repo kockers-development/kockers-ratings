@@ -1,7 +1,13 @@
 <template>
     <h1 class="container text-3xl pb-6 pt-2 text-[#4E140E]">Categories</h1>
     <div class="container flex justify-between items-center">
-        <router-link to="/" class="text-[#A8362C]">← main page</router-link>
+        <div>
+            <router-link to="/" class="text-[#A8362C]">← main page</router-link>
+            <span class="text-[#A8362C]">/</span>
+            <router-link to="/categories" class="text-[#A8362C]"
+            >categories</router-link
+            >
+        </div>
         <router-link
             v-if="isAuth"
             to="/categories/create"

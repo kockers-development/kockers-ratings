@@ -7,6 +7,10 @@
             <router-link to="/categories" class="text-[#A8362C]"
                 >categories</router-link
             >
+            <span class="text-[#A8362C]">/</span>
+            <router-link :to="`/categories/${route.params.category_id}`" class="text-[#A8362C]"
+            >subcategories</router-link
+            >
         </div>
         <router-link
             v-if="isAuth"
