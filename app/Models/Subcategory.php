@@ -20,4 +20,13 @@ class Subcategory extends Model
         'name',
         'category_id',
     ];
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id', 'id');
+    }
+
+    public function items() {
+        return $this->hasMany(Items::class, 'subcategory_id', 'id');
+    }
 }

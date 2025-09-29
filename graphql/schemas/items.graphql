@@ -19,6 +19,8 @@ extend type Query {
     getItems(subcategory_id: ID!): [Items!]!
         @field(resolver: "ItemsQueries@getItems")
     getItem(id: ID!): [Items!]! @field(resolver: "ItemsQueries@getItem")
+    getPopularItem: [Items!]! @field(resolver: "ItemsQueries@getPopularItem")
+    getLastItems(subcategory_id: ID!): [Items!]! @field(resolver: "ItemsQueries@getLastItems")
 }
 
 extend type Mutation {

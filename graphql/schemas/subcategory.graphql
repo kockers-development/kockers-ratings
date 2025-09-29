@@ -2,6 +2,8 @@ type Subcategory {
     id: ID!
     name : String!
     category_id: ID!
+    items: [Items!]!
+    category: Category
 }
 
 extend type Query {

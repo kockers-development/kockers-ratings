@@ -14,7 +14,7 @@
                 >subcategories</router-link
             >
             <span class="text-[#A8362C]">/</span>
-            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">object page
+            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">objects
             </router-link>
         </div>
         <router-link
@@ -36,7 +36,7 @@
                 class="absolute size-30 rounded-full left-[6rem] bottom-[11rem]"
             />
             <router-link
-                :to="`/${item.id}/rate`"
+                :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/${item.id}/rate`"
                 class="absolute size-22 right-[-0.7rem] bottom-0"
             >
                 <p
@@ -63,7 +63,7 @@
                 :alt="item.title"
                 class="bg-gray-400 w-50 h-70 rounded-full object-fit"
             />
-            <div class="max-w-40">
+            <div class="max-w-50">
                 <h3 class="pt-5 text-xl text-[#4E140E] truncate">{{ item.title }}</h3>
             </div>
         </div>

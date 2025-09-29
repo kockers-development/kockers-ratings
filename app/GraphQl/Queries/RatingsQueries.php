@@ -17,4 +17,6 @@ class RatingsQueries {
         return Rating::where(['user_id' => $user->id, 'item_id' => $args['item_id']])->exists();
     }
 
+
+
 }

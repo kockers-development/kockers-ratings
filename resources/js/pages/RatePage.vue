@@ -3,11 +3,28 @@
         v-if="loading"
         class="container text-3xl pb-6 pt-2 text-[#4E140E] max-w-[30%]"
     >
-        loading...
     </div>
 
     <div v-else-if="item" class="space-y-8">
-        <!-- Первая секция -->
+        <div class="container pt-8 flex items-center">
+            <router-link to="/" class="text-[#A8362C]">← main page</router-link>
+            <span class="text-[#A8362C]">/</span>
+            <router-link to="/categories" class="text-[#A8362C]"
+            >categories</router-link
+            >
+            <span class="text-[#A8362C]">/</span>
+            <router-link
+                :to="`/categories/${route.params.category_id}`"
+                class="text-[#A8362C]"
+            >subcategories</router-link
+            >
+            <span class="text-[#A8362C]">/</span>
+            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">objects</router-link>
+            <span class="text-[#A8362C]">/</span>
+            <router-link class="text-[#A8362C] truncate inline-block w-20" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/${item.id}/rate`">
+                {{item.title}}
+            </router-link>
+        </div>
         <div class="container grid grid-cols-3 gap-8 pt-10">
             <img
                 :src="item.photo.url"
@@ -33,7 +50,7 @@
                             :style="`background: ${color}`"
                         >
                             <p
-                                class="flex flex-col items-center text-white font-medium text-shadow-xs"
+                                class="flex flex-col items-center font-medium" :style="`color: ${text_color}`"
                             >
                                 Average result
                                 <span>{{ item.avg_result }}</span>
@@ -237,7 +254,7 @@
                             :style="`background: ${result_color}`"
                         >
                             <span
-                                class="text-white font-medium text-shadow-xs"
+                                class="font-medium" :style="`color: ${result_text_color}`"
                                 >{{ result }}</span
                             >
                         </p>
@@ -269,7 +286,7 @@
                         <p class="w-[15vw] h-20 scrollable">{{rate.description}}</p>
                     </div>
 
-                    <p class="text-white font-medium text-shadow-lg h-30 w-15 rounded-full flex items-center justify-center" :style="`background: ${rate_result_color[rate.id]}`">{{rate.result}}</p>
+                    <p class="font-medium h-30 w-15 rounded-full flex items-center justify-center" :style="`background: ${rate_result_color[rate.id]}; color: ${rate_result_text_color[rate.id]}`">{{rate.result}}</p>
                 </div>
             </div>
             <p v-else class="text-center text-gray-500 mb-10">Nothing yet...</p>
@@ -290,8 +307,11 @@ const ratings = ref(null);
 const loading = ref(true);
 const alreadyRated = ref(null);
 let color = ref("");
+let text_color = ref("");
+let result_text_color = ref("");
 let result_color = ref("");
 let rate_result_color = ref({});
+let rate_result_text_color = ref({});
 const rate = ref({
     idea: 1,
     quality: 1,
@@ -327,26 +347,32 @@ const result = computed(() => {
         case res <= 5:
             result_ico.value = "dirt";
             result_color.value = "#36281B";
+            result_text_color.value = "#AC815A";
             break;
         case res <= 10:
             result_ico.value = "bronze";
             result_color.value = "#8D5E38";
+            result_text_color.value = "#422C19";
             break;
         case res <= 15:
             result_ico.value = "silver";
             result_color.value = "#DBE4F3";
+            result_text_color.value = "#656C77";
             break;
         case res <= 19:
             result_ico.value = "gold";
             result_color.value = "#E6D370";
+            result_text_color.value = "#736A39";
             break;
         case res <= 22:
             result_ico.value = "platinum";
             result_color.value = "#4E6889";
+            result_text_color.value = "#BAD9FF";
             break;
         case res <= 25:
             result_ico.value = "diamond";
             result_color.value = "#E0ECEC";
+            result_text_color.value = "#6C9191";
             break;
     }
 
@@ -359,6 +385,7 @@ async function fetchItem() {
             query: `
                 query{
                     getItem (id: "${route.params.item_id}") {
+                        id
                         title
                         description
                         icon
@@ -378,21 +405,27 @@ async function fetchItem() {
         switch (true) {
             case item.value.icon === "dirt":
                 color.value = "#36281B";
+                text_color.value = "#AC815A";
                 break;
             case item.value.icon === "bronze":
                 color.value = "#8D5E38";
+                text_color.value = "#422C19"
                 break;
             case item.value.icon === "silver":
                 color.value = "#DBE4F3";
+                text_color.value = "#656C77"
                 break;
             case item.value.icon === "gold":
                 color.value = "#E6D370";
+                text_color.value = "#736A39"
                 break;
             case item.value.icon === "platinum":
                 color.value = "#4E6889";
+                text_color.value = "#BAD9FF"
                 break;
             case item.value.icon === "diamond":
                 color.value = "#E0ECEC";
+                text_color.value = "#6C9191"
                 break;
         }
     } catch (e) {
@@ -439,21 +472,27 @@ async function getRatings () {
             switch (true) {
                 case res <= 5:
                     rate_result_color.value[rating.id] = "#36281B";
+                    rate_result_text_color.value[rating.id] = "#AC815A"
                     break;
                 case res <= 10:
                     rate_result_color.value[rating.id] = "#8D5E38";
+                    rate_result_text_color.value[rating.id] = "#422C19"
                     break;
                 case res <= 15:
                     rate_result_color.value[rating.id] = "#DBE4F3";
+                    rate_result_text_color.value[rating.id] = "#656C77"
                     break;
                 case res <= 19:
                     rate_result_color.value[rating.id] = "#E6D370";
+                    rate_result_text_color.value[rating.id] = "#736A39"
                     break;
                 case res <= 22:
                     rate_result_color.value[rating.id] = "#4E6889";
+                    rate_result_text_color.value[rating.id] = "#BAD9FF"
                     break;
                 case res <= 25:
                     rate_result_color.value[rating.id] = "#E0ECEC";
+                    rate_result_text_color.value[rating.id] = "#6C9191"
                     break;
             }
         }

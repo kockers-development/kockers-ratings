@@ -64,7 +64,7 @@ const routes = [
         component: ItemsPage,
     },
     {
-        path: "/:item_id/rate",
+        path: "/categories/:category_id/:subcategory_id/:item_id/rate",
         component: RatePage,
     },
     {
