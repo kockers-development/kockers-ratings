@@ -11,7 +11,7 @@
         <router-link
             v-if="isAuth"
             to="/categories/create"
-            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full"
+            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full nav-animation"
             >Create category</router-link
         >
     </div>
@@ -51,6 +51,8 @@ onMounted(async () => {
             `,
         });
         categories.value = response.data.data.getCategory;
+        console.log(categories.value);
+        console.log(response.data);
     } catch (e) {
         console.error("Fetch error: ", e);
         categories.value = [];

@@ -2,6 +2,9 @@
 namespace App\GraphQl\Queries;
 
 use App\Models\Category;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
+
 class CategoryQueries {
     public function getCategory() {
         return Category::all();

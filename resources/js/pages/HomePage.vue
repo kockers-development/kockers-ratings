@@ -11,12 +11,16 @@
                 class="w-[30%] h-[43rem] bg-gray-300 rounded-full object-cover"
             />
             <h1 class="text-[18vw] w-[100%] leading-none font-black text-[#A8362C] flex flex-col">
-                RATE
+                <img src="../../img/rate.svg" class="-rotate-5 h-100" style="-webkit-user-drag: none" alt="rate">
                 <span class="flex items-center justify-between">
-                    ME.
+                    <span class="flex gap-2 items-baseline">
+                        ME
+                        <span class="size-15 bg-[#A8362C] rounded-full"></span>
+                    </span>
+
                     <router-link
                         :to="`/categories/${popularRate.subcategory.category.id}/${popularRate.subcategory.id}/${popularRate.id}/rate`"
-                        class="mt-10 text-[#A8362C] font-bold w-[10rem] h-[16rem] flex items-center justify-center bg-[#A3D842] rounded-full text-2xl"
+                        class="mt-10 text-[#A8362C] font-bold w-[10rem] h-[16rem] flex items-center justify-center bg-[#A3D842] rounded-full text-2xl nav-animation"
                     >
                         Rate →
                     </router-link>

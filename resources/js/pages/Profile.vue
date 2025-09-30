@@ -1,5 +1,8 @@
 <template>
-    <button @click="logout" class="cursor-pointer" type="submit">logout</button>
+    <h1 class="container text-3xl pb-6 pt-2 text-[#4E140E]">Profile</h1>
+    <div class="container">
+        <button @click="logout" class="cursor-pointer bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full nav-animation" type="submit">Logout</button>
+    </div>
 </template>
 
 <script setup>

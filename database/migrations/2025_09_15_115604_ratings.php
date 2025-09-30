@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('ratings', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuId('user_id')->constrained('users');
-            $table->foreignUuid('item_id')->constrained('items');
+            $table->foreignUuId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
             $table->text('description')->nullable();
             $table->integer('idea');
             $table->integer('quality');

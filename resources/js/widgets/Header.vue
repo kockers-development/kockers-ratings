@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
+import {onBeforeUnmount, onMounted, ref} from "vue";
 import {useRoute} from "vue-router";
 
 const route = useRoute();
@@ -53,4 +53,6 @@ onMounted( async () => {
         isAuth.value = status;
     }
 });
+
+
 </script>

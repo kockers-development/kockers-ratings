@@ -4,6 +4,7 @@ namespace App\GraphQl\Mutations;
 
 use App\Models\Items;
 use App\Models\Photo;
+use App\Rules\SmartUniqueTitle;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +16,11 @@ class ItemsMutator {
     public function addItems($_, array $args)
     {
         try {
+
+            validator($args, [
+                'title' => ['required', 'string', new SmartUniqueTitle(table_name: 'items', table_pluck: 'title',filters: ['subcategory_id' => $args['subcategory_id']] )],
+            ])->validate();
+
             $photoId = null;
 
             /** @var UploadedFile|null $file */

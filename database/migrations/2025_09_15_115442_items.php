@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
            $table->string('title');
            $table->text('description');
-           $table->foreignUuId('subcategory_id')->constrained('subcategories');
+           $table->foreignUuId('subcategory_id')->constrained('subcategories')->cascadeOnDelete();
            $table->foreignUuid('photo_id')->nullable()->constrained('photos')->nullOnDelete();
            $table->timestamps();
         });
