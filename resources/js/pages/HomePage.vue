@@ -2,16 +2,16 @@
     <div v-if="isLoading" class="container text-3xl pb-6 pt-2 text-[#4E140E] max-w-[30%]">
     </div>
 
-    <main v-else class="container pt-8">
+    <main v-else class="container pt-4">
 
         <section class="flex gap-[10vw] items-center">
             <img
                 :src="popularRate.photo.url"
                 alt="best-rate"
-                class="w-[30%] h-[43rem] bg-gray-300 rounded-full object-cover"
+                class="w-[30%] h-[47rem] bg-gray-300 rounded-full object-cover"
             />
             <h1 class="text-[18vw] w-[100%] leading-none font-black text-[#A8362C] flex flex-col">
-                <img src="../../img/rate.svg" class="-rotate-5 h-100" style="-webkit-user-drag: none" alt="rate">
+                <img src="../../img/rate.svg" class="-rotate-5 h-110" style="-webkit-user-drag: none" alt="rate">
                 <span class="flex items-center justify-between">
                     <span class="flex gap-2 items-baseline">
                         ME
@@ -28,7 +28,10 @@
             </h1>
         </section>
 
-        <img src="../../img/nextBlockArrow.svg" alt="blockArrow" class="mt-30 mb-30 w-25 m-auto" />
+        <svg class="mt-30 mb-30 w-25 m-auto animate-bounce" width="162" height="162" viewBox="0 0 162 162" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M92.126 25.4609L93.9404 28.499L96.958 26.6523L115.469 15.3232L116.662 36.9932L116.856 40.5264L120.387 40.2939L142.042 38.8652L133.028 58.6074L131.559 61.8262L134.793 63.2607L154.632 72.0586L137.475 85.3506L134.678 87.5176L136.875 90.291L150.353 107.302L128.984 111.098L125.5 111.717L126.157 115.193L130.185 136.519L109.501 129.949L106.129 128.878L105.095 132.263L98.75 153.017L83.4883 137.588L81 135.072L78.5117 137.588L63.249 153.017L56.9053 132.263L55.8711 128.878L52.499 129.949L31.8145 136.519L35.8428 115.193L36.5 111.717L33.0156 111.098L11.6465 107.302L25.125 90.291L27.3223 87.5176L24.5254 85.3506L7.36719 72.0586L27.207 63.2607L30.4414 61.8262L28.9717 58.6074L19.957 38.8652L41.6133 40.2939L45.1436 40.5264L45.3379 36.9932L46.5303 15.3232L65.042 26.6523L68.0596 28.499L69.874 25.4609L81 6.82617L92.126 25.4609Z" stroke="#A4D842" stroke-width="7"/>
+            <path d="M83.5 57C83.5 55.6193 82.3807 54.5 81 54.5C79.6193 54.5 78.5 55.6193 78.5 57L81 57L83.5 57ZM79.2322 106.768C80.2085 107.744 81.7915 107.744 82.7678 106.768L98.6777 90.8579C99.654 89.8816 99.654 88.2986 98.6777 87.3223C97.7014 86.346 96.1184 86.346 95.1421 87.3223L81 101.464L66.8579 87.3223C65.8816 86.346 64.2986 86.346 63.3223 87.3223C62.346 88.2986 62.346 89.8816 63.3223 90.8579L79.2322 106.768ZM81 57L78.5 57L78.5 105L81 105L83.5 105L83.5 57L81 57Z" fill="#A3D842"/>
+        </svg>
 
         <!-- Заголовок -->
         <section class="flex flex-col justify-center items-center gap-7">
@@ -48,7 +51,7 @@
                     v-for="category in categories"
                     :to="`/categories/${category.id}`"
                     :key="category.id"
-                    class="w-[500px] h-30 bg-black rounded-full text-white flex items-center justify-center"
+                    class="w-[500px] h-30 bg-gray-100 rounded-full text-[#A8362C] font-medium flex items-center justify-center"
                 >
                     {{ category.name }}
                 </router-link>

@@ -4,7 +4,7 @@
             <router-link to="/">
                 <img src="../../img/logo.svg" alt="logo" class="size-14">
             </router-link>
-            <div class="text-[#A8362C] border-2 border-[#A8362C] rounded-full px-2 font-bold">Beta v.0.1</div>
+            <div class="text-[#A8362C] border-2 border-[#A8362C] rounded-full px-2 font-bold">Closed_beta v.0.1.0</div>
         </div>
         <nav class="flex gap-3 items-center">
             <div class="flex items-center rounded-full px-2 py-2">
@@ -35,8 +35,12 @@
                     </svg>
                 </router-link>
             </div>
-            <router-link v-if="isAuth" to="/profile" class="size-15 bg-gray-300 rounded-full"></router-link>
-            <router-link v-else to="/login" class="size-15 bg-gray-300 rounded-full"></router-link>
+            <router-link v-if="isAuth" to="/profile" class="size-15 rounded-full">
+                <img class="size-15 rounded-full" src="../../img/default-profile.png" alt="default-avatar">
+            </router-link>
+            <router-link v-else to="/login" class="size-15  rounded-full">
+                <img class="size-15 rounded-full" src="../../img/default-profile.png" alt="default-avatar">
+            </router-link>
         </nav>
     </header>
 </template>

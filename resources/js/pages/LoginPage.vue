@@ -49,9 +49,6 @@ async function loginUser () {
         }
 
         const loginData = response.data.data.login;
-        localStorage.setItem('id', loginData.user.id);
-        localStorage.setItem('username', loginData.user.username);
-        localStorage.setItem('email', loginData.user.email);
         localStorage.setItem('access_token', loginData.token);
         if (window.updateAuthStatus) {
             window.updateAuthStatus(true);

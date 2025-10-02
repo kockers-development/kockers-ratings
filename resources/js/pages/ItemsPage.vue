@@ -63,7 +63,7 @@
                 :alt="item.title"
                 class="bg-gray-400 w-50 h-70 rounded-full object-fit"
             />
-            <div class="max-w-50">
+            <div class="max-w-40">
                 <h3 class="pt-5 text-xl text-[#4E140E] truncate">{{ item.title }}</h3>
             </div>
         </div>

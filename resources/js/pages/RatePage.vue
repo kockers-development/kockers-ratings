@@ -280,7 +280,7 @@
                 <div class="flex items-center grow justify-between bg-gray-100 gap-5 w-[28rem] px-14 py-6 rounded-full  " v-for="rate in ratings" :key="rate.id">
                     <div class="flex flex-col gap-3">
                         <div class="flex gap-3 items-center">
-                            <img class="size-10 rounded-full bg-gray-500" src="https://plus.unsplash.com/premium_photo-1758633868376-7dd1ee632382?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="">
+                            <img class="size-10 rounded-full bg-gray-500" src="../../img/default-profile.png" alt="default-avatar">
                             <p>{{rate.user.username}}</p>
                         </div>
                         <p class="w-[15vw] h-20 scrollable">{{rate.description}}</p>
