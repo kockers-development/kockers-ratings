@@ -11,6 +11,5 @@
 </head>
 <body class="bg-[#FFFBFB] overflow-x-hidden">
     <div id="app"></div>
-
 </body>
 </html>

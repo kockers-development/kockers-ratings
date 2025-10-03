@@ -543,4 +543,10 @@ return [
          */
         'driver' => Nuwave\Lighthouse\Tracing\ApolloTracing\ApolloTracing::class,
     ],
+    'cors' => [
+        'allowed_origins' => ['*'],
+        'allowed_headers' => ['*'],
+        'allowed_methods' => ['*'],
+        'max_age' => 3600,
+    ],
 ];
