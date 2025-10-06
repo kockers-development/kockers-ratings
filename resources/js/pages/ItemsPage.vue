@@ -14,13 +14,17 @@
                 >subcategories</router-link
             >
             <span class="text-[#A8362C]">/</span>
-            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">objects
+            <router-link
+                class="text-[#A8362C]"
+                :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`"
+                >objects
             </router-link>
         </div>
         <router-link
             v-if="isAuth"
             :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/create`"
-            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full">
+            class="bg-[#A3D842] px-4 py-2 text-[#A8362C] font-medium rounded-full"
+        >
             Create object
         </router-link>
     </div>
@@ -31,7 +35,7 @@
             class="relative w-45 h-70 flex flex-col items-center mb-20"
         >
             <img
-                :src="`/img/${item.icon}.gif`"
+                :src="`/public/img/${item.icon}.gif`"
                 :alt="item.icon"
                 class="absolute size-30 rounded-full left-[6rem] bottom-[11rem]"
             />
@@ -64,7 +68,9 @@
                 class="bg-gray-400 w-50 h-70 rounded-full object-fit"
             />
             <div class="max-w-40">
-                <h3 class="pt-5 text-xl text-[#4E140E] truncate">{{ item.title }}</h3>
+                <h3 class="pt-5 text-xl text-[#4E140E] truncate">
+                    {{ item.title }}
+                </h3>
             </div>
         </div>
     </div>

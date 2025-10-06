@@ -2,27 +2,33 @@
     <div
         v-if="loading"
         class="container text-3xl pb-6 pt-2 text-[#4E140E] max-w-[30%]"
-    >
-    </div>
+    ></div>
 
     <div v-else-if="item" class="space-y-8">
         <div class="container pt-8 flex items-center">
             <router-link to="/" class="text-[#A8362C]">← main page</router-link>
             <span class="text-[#A8362C]">/</span>
             <router-link to="/categories" class="text-[#A8362C]"
-            >categories</router-link
+                >categories</router-link
             >
             <span class="text-[#A8362C]">/</span>
             <router-link
                 :to="`/categories/${route.params.category_id}`"
                 class="text-[#A8362C]"
-            >subcategories</router-link
+                >subcategories</router-link
             >
             <span class="text-[#A8362C]">/</span>
-            <router-link class="text-[#A8362C]" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`">objects</router-link>
+            <router-link
+                class="text-[#A8362C]"
+                :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}`"
+                >objects</router-link
+            >
             <span class="text-[#A8362C]">/</span>
-            <router-link class="text-[#A8362C] truncate inline-block w-20" :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/${item.id}/rate`">
-                {{item.title}}
+            <router-link
+                class="text-[#A8362C] truncate inline-block w-20"
+                :to="`/categories/${route.params.category_id}/${route.params.subcategory_id}/${item.id}/rate`"
+            >
+                {{ item.title }}
             </router-link>
         </div>
         <div class="container grid grid-cols-3 gap-8 pt-10">
@@ -32,7 +38,9 @@
                 class="w-[80%] h-[30vw] bg-gray-300 rounded-full object-cover"
             />
             <div class="space-y-4">
-                <h1 class="text-3xl text-[#4E140E] max-w-[90%] font-medium truncate">
+                <h1
+                    class="text-3xl text-[#4E140E] max-w-[90%] font-medium truncate"
+                >
                     {{ item.title }}
                 </h1>
                 <p class="text-[#4E140E] break-words scrollable max-h-30">
@@ -41,7 +49,7 @@
                 <div class="space-y-4 bg-gray-100 px-10 rounded-full mt-10">
                     <div class="flex items-center justify-between space-x-4">
                         <img
-                            :src="`/img/${item.icon}.gif`"
+                            :src="`/public/img/${item.icon}.gif`"
                             :alt="item.icon"
                             class="size-35"
                         />
@@ -50,7 +58,8 @@
                             :style="`background: ${color}`"
                         >
                             <p
-                                class="flex flex-col items-center font-medium" :style="`color: ${text_color}`"
+                                class="flex flex-col items-center font-medium"
+                                :style="`color: ${text_color}`"
                             >
                                 Average result
                                 <span>{{ item.avg_result }}</span>
@@ -245,7 +254,7 @@
                 >
                     <div class="flex flex-col items-center justify-center">
                         <img
-                            :src="`/img/${result_ico}.gif`"
+                            :src="`/public/img/${result_ico}.gif`"
                             :alt="result_ico"
                             class="size-50 mx-auto"
                         />
@@ -254,7 +263,8 @@
                             :style="`background: ${result_color}`"
                         >
                             <span
-                                class="font-medium" :style="`color: ${result_text_color}`"
+                                class="font-medium"
+                                :style="`color: ${result_text_color}`"
                                 >{{ result }}</span
                             >
                         </p>
@@ -262,7 +272,10 @@
                     <button
                         :disabled="alreadyRated"
                         type="submit"
-                        :class="[`bg-[#A3D842] px-6 py-2 text-[#A8362C] font-medium w-50 rounded-full mt-10`, alreadyRated ? 'opacity-50' : 'cursor-pointer']"
+                        :class="[
+                            `bg-[#A3D842] px-6 py-2 text-[#A8362C] font-medium w-50 rounded-full mt-10`,
+                            alreadyRated ? 'opacity-50' : 'cursor-pointer',
+                        ]"
                     >
                         Rate
                     </button>
@@ -277,16 +290,33 @@
                 Last Review
             </h3>
             <div class="mb-10 flex flex-wrap gap-10" v-if="ratings">
-                <div class="flex items-center grow justify-between bg-gray-100 gap-5 w-[28rem] px-14 py-6 rounded-full  " v-for="rate in ratings" :key="rate.id">
+                <div
+                    class="flex items-center grow justify-between bg-gray-100 gap-5 w-[28rem] px-14 py-6 rounded-full"
+                    v-for="rate in ratings"
+                    :key="rate.id"
+                >
                     <div class="flex flex-col gap-3">
                         <div class="flex gap-3 items-center">
-                            <img class="size-10 rounded-full bg-gray-500" src="../../img/default-profile.png" alt="default-avatar">
-                            <p>{{rate.user.username}}</p>
+                            <img
+                                class="size-10 rounded-full bg-gray-500"
+                                src="../../img/default-profile.png"
+                                alt="default-avatar"
+                            />
+                            <p>{{ rate.user.username }}</p>
                         </div>
-                        <p class="w-[15vw] h-20 scrollable">{{rate.description}}</p>
+                        <p class="w-[15vw] h-20 scrollable">
+                            {{ rate.description }}
+                        </p>
                     </div>
 
-                    <p class="font-medium h-30 w-15 rounded-full flex items-center justify-center" :style="`background: ${rate_result_color[rate.id]}; color: ${rate_result_text_color[rate.id]}`">{{rate.result}}</p>
+                    <p
+                        class="font-medium h-30 w-15 rounded-full flex items-center justify-center"
+                        :style="`background: ${
+                            rate_result_color[rate.id]
+                        }; color: ${rate_result_text_color[rate.id]}`"
+                    >
+                        {{ rate.result }}
+                    </p>
                 </div>
             </div>
             <p v-else class="text-center text-gray-500 mb-10">Nothing yet...</p>
@@ -409,23 +439,23 @@ async function fetchItem() {
                 break;
             case item.value.icon === "bronze":
                 color.value = "#8D5E38";
-                text_color.value = "#422C19"
+                text_color.value = "#422C19";
                 break;
             case item.value.icon === "silver":
                 color.value = "#DBE4F3";
-                text_color.value = "#656C77"
+                text_color.value = "#656C77";
                 break;
             case item.value.icon === "gold":
                 color.value = "#E6D370";
-                text_color.value = "#736A39"
+                text_color.value = "#736A39";
                 break;
             case item.value.icon === "platinum":
                 color.value = "#4E6889";
-                text_color.value = "#BAD9FF"
+                text_color.value = "#BAD9FF";
                 break;
             case item.value.icon === "diamond":
                 color.value = "#E0ECEC";
-                text_color.value = "#6C9191"
+                text_color.value = "#6C9191";
                 break;
         }
     } catch (e) {
@@ -436,7 +466,7 @@ async function fetchItem() {
     }
 }
 
-async function getRatings () {
+async function getRatings() {
     try {
         const response = await axios.post("/graphql", {
             query: `
@@ -460,44 +490,43 @@ async function getRatings () {
                 }
             `,
             variables: {
-                item_id
+                item_id,
             },
-
         });
 
-        ratings.value = response.data.data.getRatings
+        ratings.value = response.data.data.getRatings;
 
-        for(let rating of ratings.value) {
+        for (let rating of ratings.value) {
             const res = rating.result;
             switch (true) {
                 case res <= 5:
                     rate_result_color.value[rating.id] = "#36281B";
-                    rate_result_text_color.value[rating.id] = "#AC815A"
+                    rate_result_text_color.value[rating.id] = "#AC815A";
                     break;
                 case res <= 10:
                     rate_result_color.value[rating.id] = "#8D5E38";
-                    rate_result_text_color.value[rating.id] = "#422C19"
+                    rate_result_text_color.value[rating.id] = "#422C19";
                     break;
                 case res <= 15:
                     rate_result_color.value[rating.id] = "#DBE4F3";
-                    rate_result_text_color.value[rating.id] = "#656C77"
+                    rate_result_text_color.value[rating.id] = "#656C77";
                     break;
                 case res <= 19:
                     rate_result_color.value[rating.id] = "#E6D370";
-                    rate_result_text_color.value[rating.id] = "#736A39"
+                    rate_result_text_color.value[rating.id] = "#736A39";
                     break;
                 case res <= 22:
                     rate_result_color.value[rating.id] = "#4E6889";
-                    rate_result_text_color.value[rating.id] = "#BAD9FF"
+                    rate_result_text_color.value[rating.id] = "#BAD9FF";
                     break;
                 case res <= 25:
                     rate_result_color.value[rating.id] = "#E0ECEC";
-                    rate_result_text_color.value[rating.id] = "#6C9191"
+                    rate_result_text_color.value[rating.id] = "#6C9191";
                     break;
             }
         }
     } catch (e) {
-        console.error(e)
+        console.error(e);
     }
 }
 
@@ -512,12 +541,12 @@ async function getAlreadyRated() {
                 }
             `,
             variables: {
-                item_id
+                item_id,
             },
-
-        }, {
+        },
+        {
             headers: {
-                Authorization: `Bearer ${token.value}`
+                Authorization: `Bearer ${token.value}`,
             },
         }
     );

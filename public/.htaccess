@@ -1,9 +1,13 @@
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
+        Options +FollowSymlinks
+        Options +SymLinksIfOwnerMatch
     </IfModule>
 
     RewriteEngine On
+    RewriteRule ^storage/(.*)$ public/storage/$1 [L]
+    RewriteRule ^build/(.*)$ public/build/$1 [L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
