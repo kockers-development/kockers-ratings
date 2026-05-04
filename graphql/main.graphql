@@ -1,0 +1,8 @@
+type Query
+type Mutation
+scalar Upload @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\Upload")
+#import ./schemas/category.graphql
+#import ./schemas/items.graphql
+#import ./schemas/subcategory.graphql
+#import ./schemas/user.graphql
+#import ./schemas/rating.graphql

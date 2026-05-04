@@ -59,6 +59,12 @@ return [
             'throw' => false,
             'report' => false,
         ],
+        'vite_build' => [
+            'driver' => 'local',
+            'root' => public_path('build'),
+            'url' => env('APP_URL').'/build',
+            'visibility' => 'public',
+        ],
 
     ],
 
