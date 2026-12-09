@@ -1,24 +1,23 @@
+# Python / FastAPI backend
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/*.db
+backend/*.sqlite3
+backend/.env
+*.py[cod]
+
+# Node / Vue frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# Logs & OS / IDE artifacts
 *.log
 .DS_Store
-.env.dev
-.env.backup
-.env
-.phpactor.json
-.phpunit.result.cache
-/.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-Homestead.json
-Homestead.yaml
 Thumbs.db
+.vscode/
+.idea/
+.agents
