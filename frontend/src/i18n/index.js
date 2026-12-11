@@ -1,0 +1,295 @@
+import { computed, ref } from 'vue';
+import en from './messages/en';
+import ru from './messages/ru';
+
+const LOCALE_STORAGE_KEY = 'kockers_locale';
+const MESSAGES = { en, ru };
+
+function detectInitialLocale() {
+  if (typeof window === 'undefined') return 'en';
+  try {
+    const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (saved === 'ru' || saved === 'en') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+
+  const navLang =
+    (typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) || '';
+  return String(navLang).toLowerCase().startsWith('ru') ? 'ru' : 'en';
+}
+
+function syncHtmlLang(lang) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = lang;
+}
+
+const locale = ref(detectInitialLocale());
+syncHtmlLang(locale.value);
+
+function setLocale(lang) {
+  const next = lang === 'ru' ? 'ru' : 'en';
+  locale.value = next;
+  syncHtmlLang(next);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+}
+
+function toggleLocale() {
+  setLocale(locale.value === 'ru' ? 'en' : 'ru');
+}
+
+export const localeStore = {
+  locale,
+  isRu: computed(() => locale.value === 'ru'),
+  setLocale,
+  toggleLocale,
+};
+
+function resolveMessage(obj, path) {
+  if (!obj || !path) return undefined;
+  const parts = String(path).split('.');
+  let current = obj;
+  for (const part of parts) {
+    if (current && typeof current === 'object' && part in current) {
+      current = current[part];
+    } else {
+      return undefined;
+    }
+  }
+  return current;
+}
+
+function interpolate(template, params = {}) {
+  if (typeof template !== 'string') return '';
+  return template.replace(/\{(\w+)\}/g, (match, key) =>
+    params[key] !== undefined && params[key] !== null ? String(params[key]) : match
+  );
+}
+
+/**
+ * Resolves a dot-separated i18n key with optional parameter interpolation.
+ */
+export function t(key, params = {}) {
+  const activeDict = MESSAGES[locale.value] || MESSAGES.en;
+  let value = resolveMessage(activeDict, key);
+  if (value === undefined && activeDict !== MESSAGES.en) {
+    value = resolveMessage(MESSAGES.en, key);
+  }
+  if (typeof value !== 'string') {
+    return String(key);
+  }
+  return interpolate(value, params);
+}
+
+const pluralRulesCache = {};
+function getPluralRules(lang) {
+  const tag = lang === 'ru' ? 'ru-RU' : 'en-US';
+  if (!pluralRulesCache[tag]) {
+    pluralRulesCache[tag] = new Intl.PluralRules(tag);
+  }
+  return pluralRulesCache[tag];
+}
+
+/**
+ * Pluralizes a dictionary entry containing `{ one, few, many, other }` using Intl.PluralRules.
+ */
+export function tp(key, count, params = {}) {
+  const num = Number(count);
+  const safeCount = Number.isFinite(num) ? num : 0;
+  const activeDict = MESSAGES[locale.value] || MESSAGES.en;
+  let entry = resolveMessage(activeDict, key);
+  if (entry === undefined && activeDict !== MESSAGES.en) {
+    entry = resolveMessage(MESSAGES.en, key);
+  }
+
+  if (typeof entry === 'string') {
+    return interpolate(entry, { count: safeCount, ...params });
+  }
+  if (!entry || typeof entry !== 'object') {
+    return String(key);
+  }
+
+  const category = getPluralRules(locale.value).select(Math.abs(safeCount));
+  const template =
+    entry[category] ?? entry.many ?? entry.other ?? entry.one ?? Object.values(entry)[0] ?? key;
+
+  return interpolate(String(template), { count: safeCount, ...params });
+}
+
+/**
+ * Formats an ISO timestamp according to the active locale.
+ */
+export function formatDate(
+  iso,
+  options = { month: 'short', day: 'numeric', year: 'numeric' }
+) {
+  if (!iso) return '';
+  try {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(locale.value === 'ru' ? 'ru-RU' : 'en-US', options);
+  } catch {
+    return '';
+  }
+}
+
+const SEEDED_NAMES_RU = {
+  // 4 seeded root categories
+  films: 'Фильмы',
+  music: 'Музыка',
+  anime: 'Аниме',
+  cartoon: 'Мультфильмы',
+
+  // All 31 seeded subcategories (seeder.py) + common extensions
+  horror: 'Ужасы',
+  thriller: 'Триллер',
+  drama: 'Драма',
+  comedy: 'Комедия',
+  fantasy: 'Фэнтези',
+  action: 'Боевик',
+
+  rock: 'Рок',
+  'hip-hop': 'Хип-хоп',
+  'r&b': 'R&B',
+  edm: 'EDM',
+  pop: 'Поп',
+  reggae: 'Регги',
+  chanson: 'Шансон',
+  mixed: 'Смешанное',
+
+  romance: 'Романтика',
+  mystery: 'Детектив',
+  isekai: 'Исекай',
+
+  adventure: 'Приключения',
+  science: 'Научное',
+  musical: 'Мюзикл',
+  childrens: 'Детские',
+
+  // Additional standard catalog genres
+  'sci-fi': 'Фантастика',
+  documentary: 'Документальное',
+  electronic: 'Электроника',
+  jazz: 'Джаз',
+  metal: 'Метал',
+  classical: 'Классика',
+  classic: 'Классика',
+  indie: 'Инди',
+  shonen: 'Сёнэн',
+  seinen: 'Сэйнэн',
+  shojo: 'Сёдзё',
+  mecha: 'Меха',
+  'slice of life': 'Повседневность',
+  '2d animation': '2D-анимация',
+  '3d animation': '3D-анимация',
+  'stop motion': 'Стоп-моушн',
+  'adult animation': 'Взрослая анимация',
+  crime: 'Криминал',
+  animation: 'Анимация',
+  alternative: 'Альтернатива',
+  soundtrack: 'Саундтрек',
+};
+
+/**
+ * Translates seeded category/subcategory names when Russian locale is active.
+ * User-created custom names pass through untouched.
+ */
+export function translateSeededName(name) {
+  if (!name || typeof name !== 'string') return name || '';
+  if (locale.value !== 'ru') return name;
+  const key = name.trim().toLowerCase();
+  return SEEDED_NAMES_RU[key] || name;
+}
+
+const EXACT_API_ERRORS_RU = {
+  'Invalid email or password': 'Неверная почта или пароль',
+  'Email is already registered': 'Эта почта уже занята',
+  'Username is already taken': 'Это имя уже занято',
+  'You have already rated this item': 'Ты уже оценивал этот объект',
+  'You do not have permission to delete this rating': 'Удалять можно только свои оценки',
+  'Current password is incorrect': 'Текущий пароль неверный',
+  'New password must be different from the current password': 'Новый пароль совпадает со старым — выбери другой',
+  'Not authenticated': 'Войди в аккаунт',
+  'Invalid or expired authentication token': 'Сессия устарела — войди снова',
+  'Malformed authentication token': 'Некорректный токен входа',
+  'Authentication token has been revoked or user not found': 'Сессия завершена — войди снова',
+  'Moderator or admin privileges required': 'Доступ только для модераторов и администраторов',
+  'Category not found': 'Категория не найдена',
+  'Subcategory not found': 'Подкатегория не найдена',
+  'Item not found': 'Объект не найден',
+  'Rating not found': 'Оценка не найдена',
+  'Title must be between 1 and 200 characters': 'В названии от 1 до 200 символов',
+  'Description must be between 1 and 5000 characters': 'В описании от 1 до 5000 символов',
+  'Uploaded image file is empty': 'Файл изображения пустой',
+  'Unsupported image format. Allowed: JPEG, PNG, WEBP': 'Формат не подходит — загрузи JPEG, PNG или WEBP',
+  'Image resolution exceeds safe processing limits': 'Разрешение картинки слишком большое',
+  'Too many requests. Please wait before creating another entry.': 'Слишком частые запросы — подожди немного',
+  'Title must contain letters or digits': 'Добавь в название буквы или цифры',
+  'Username must be at least 2 characters long': 'Имя от 2 символов',
+  'Username must be between 2 and 64 characters long': 'Имя от 2 до 64 символов',
+  'Bio must be at most 280 characters long': 'В био не больше 280 символов',
+  'Network Error': 'Нет связи с сервером — проверь интернет',
+  'Request failed. Please try again.': 'Запрос не прошёл — попробуй ещё раз',
+  'Field required': 'Заполни это поле',
+};
+
+/**
+ * Translates known FastAPI/Axios error strings to Russian when `ru` locale is active.
+ */
+export function translateApiError(message) {
+  if (!message || typeof message !== 'string') return '';
+  const trimmed = message.trim();
+  if (locale.value !== 'ru') return trimmed;
+
+  if (EXACT_API_ERRORS_RU[trimmed]) {
+    return EXACT_API_ERRORS_RU[trimmed];
+  }
+
+  if (trimmed.startsWith('Similar title already exists:')) {
+    const existing = trimmed.slice('Similar title already exists:'.length).trim();
+    return `Похожее название уже есть: ${existing}`;
+  }
+
+  const sizeMatch = trimmed.match(/^Image exceeds maximum upload size of (\d+(?:\.\d+)?) MB$/i);
+  if (sizeMatch) {
+    return `Картинка больше лимита в ${sizeMatch[1]} МБ`;
+  }
+
+  if (trimmed.startsWith('Invalid image file:')) {
+    const reason = trimmed.slice('Invalid image file:'.length).trim();
+    return `Не удалось прочитать картинку: ${reason}`;
+  }
+
+  if (/timeout of \d+ms exceeded/i.test(trimmed)) {
+    return 'Сервер долго не отвечает — попробуй ещё раз';
+  }
+
+  const minCharsMatch = trimmed.match(/String should have at least (\d+) characters?/i);
+  if (minCharsMatch) {
+    return `Минимум ${minCharsMatch[1]} симв.`;
+  }
+
+  const maxCharsMatch = trimmed.match(/String should have at most (\d+) characters?/i);
+  if (maxCharsMatch) {
+    return `Максимум ${maxCharsMatch[1]} симв.`;
+  }
+
+  if (/not a valid email address/i.test(trimmed)) {
+    return 'Укажи корректный адрес почты';
+  }
+
+  if (/Value error,\s*/i.test(trimmed)) {
+    const inner = trimmed.replace(/^Value error,\s*/i, '');
+    return EXACT_API_ERRORS_RU[inner] || inner;
+  }
+
+  return trimmed;
+}

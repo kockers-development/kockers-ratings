@@ -1,30 +1,20 @@
 <template>
   <section class="relative mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
-    <!-- Tier-Synced Animated Aura Backdrop (teleported to body behind UI) -->
+    <!-- Tier-Synced WebGL Aurora & Rays Backdrop (teleported to body behind UI) -->
     <Teleport to="body">
-      <div
-        class="tier-aura-backdrop"
-        :style="{ backgroundColor: colorStore.bgColor }"
-        aria-hidden="true"
-      >
-        <div
-          class="tier-aura-ring"
-          :style="{ background: colorStore.ring }"
-        />
-        <div
-          class="tier-aura-orb tier-aura-orb-1"
-          :style="{ background: `radial-gradient(circle, ${colorStore.orb1} 0%, transparent 68%)` }"
-        />
-        <div
-          class="tier-aura-orb tier-aura-orb-2"
-          :style="{ background: `radial-gradient(circle, ${colorStore.orb2} 0%, transparent 68%)` }"
-        />
-        <div
-          class="tier-aura-orb tier-aura-orb-3"
-          :style="{ background: `radial-gradient(circle, ${colorStore.orb3} 0%, transparent 68%)` }"
-        />
-        <div class="tier-aura-grain" />
-      </div>
+      <ShaderTierBackdrop
+        :tier-key="heroTierKey"
+        :bg-color="colorStore.bgColor"
+        :accent-color="colorStore.accentColor"
+        :logo-color="colorStore.logoColor"
+        :bar-color="colorStore.barColor"
+      />
+      <ChromeStage3D
+        v-if="canUseWebGL"
+        preset="tier"
+        :tier-key="heroTierKey"
+        class="pointer-events-none fixed inset-0 z-0 hidden h-full w-full opacity-80 lg:block"
+      />
     </Teleport>
 
     <!-- SVG Liquid Glass Distortion Filter -->
@@ -53,27 +43,31 @@
 
     <!-- Loading Skeleton -->
     <div v-if="loading" class="space-y-8">
-      <div class="h-6 w-64 animate-pulse rounded-full bg-[#EADCD4]" />
-      <div class="h-72 animate-pulse rounded-2xl border-2 border-[#240A07]/20 bg-[#FAF3EE]" />
+      <div class="h-6 w-64 animate-pulse rounded-full bg-[var(--kr-skeleton)]" />
+      <div class="h-72 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)]" />
       <div class="grid gap-8 lg:grid-cols-12">
-        <div class="h-96 animate-pulse rounded-2xl bg-[#FAF3EE] lg:col-span-7" />
-        <div class="h-96 animate-pulse rounded-2xl bg-[#FAF3EE] lg:col-span-5" />
+        <div class="h-96 animate-pulse rounded-[24px] bg-[var(--kr-surface-soft)] lg:col-span-7" />
+        <div class="h-96 animate-pulse rounded-[24px] bg-[var(--kr-surface-soft)] lg:col-span-5" />
       </div>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="errorMsg" class="card-poster bg-[#FBE2DF] p-10 text-center">
-      <h1 class="font-display text-3xl font-extrabold text-[#240A07]">Object Not Found</h1>
-      <p class="mt-2 text-sm font-medium text-[#4E140E] [overflow-wrap:anywhere]">{{ errorMsg }}</p>
+    <div v-else-if="errorMsg" class="card-poster bg-[var(--kr-danger-bg)] p-10 text-center">
+      <h1 class="font-display text-3xl font-extrabold text-[var(--tier-ink)]">{{ t('rate.notFoundTitle') }}</h1>
+      <p class="mt-2 text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">{{ errorMsg }}</p>
       <div class="mt-6 flex justify-center gap-3">
-        <button type="button" class="btn-street bg-[#FFFBFB] px-5 py-2.5 text-sm text-[#240A07]" @click="loadAll">
-          Retry
+        <button
+          type="button"
+          class="btn-street bg-[var(--kr-surface)] px-5 py-2.5 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+          @click="loadAll"
+        >
+          {{ t('common.retry') }}
         </button>
         <router-link
           to="/categories"
           class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
         >
-          Back to Catalog
+          {{ t('rate.backToCatalog') }}
         </router-link>
       </div>
     </div>
@@ -83,35 +77,35 @@
       <!-- Breadcrumbs -->
       <nav
         class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
-        aria-label="Breadcrumb"
+        :aria-label="t('nav.breadcrumb')"
       >
-        <router-link to="/" class="rounded-full border border-transparent px-2.5 py-0.5 transition-colors hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]">
-          Home
+        <router-link to="/" class="rounded-full border border-transparent px-2.5 py-0.5 transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]">
+          {{ t('nav.home') }}
         </router-link>
         <span>/</span>
-        <router-link to="/categories" class="rounded-full border border-transparent px-2.5 py-0.5 transition-colors hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]">
-          Categories
+        <router-link to="/categories" class="rounded-full border border-transparent px-2.5 py-0.5 transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]">
+          {{ t('nav.catalog') }}
         </router-link>
         <template v-if="resolvedCatId">
           <span>/</span>
           <router-link
             :to="`/categories/${resolvedCatId}`"
-            class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]"
+            class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]"
           >
-            {{ item.subcategory?.category?.name || 'Category' }}
+            {{ item.subcategory?.category?.name ? translateSeededName(item.subcategory.category.name) : t('catalog.categoryFallback') }}
           </router-link>
         </template>
         <template v-if="resolvedSubId">
           <span>/</span>
           <router-link
             :to="`/categories/${resolvedCatId || 'all'}/${resolvedSubId}`"
-            class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]"
+            class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]"
           >
-            {{ item.subcategory?.name || 'Subcategory' }}
+            {{ item.subcategory?.name ? translateSeededName(item.subcategory.name) : t('catalog.subcategoryFallback') }}
           </router-link>
         </template>
         <span>/</span>
-        <span class="max-w-full rounded-full border border-[var(--tier-ink)] bg-[var(--tier-surface)] px-4 py-1 [overflow-wrap:anywhere]">
+        <span class="max-w-full rounded-full border border-[var(--kr-outline)] bg-[var(--tier-surface)] px-4 py-1 [overflow-wrap:anywhere]">
           {{ item.title }}
         </span>
       </nav>
@@ -121,6 +115,7 @@
            Poster + Info + Giant Liquid Glass 3D Medal + Vertical Foil Spine
            ================================================================= -->
       <div
+        ref="heroStageRef"
         class="card-tier relative mt-5 flex flex-row overflow-visible"
         :class="`card-tier-${heroTierKey}`"
       >
@@ -130,241 +125,242 @@
           aria-hidden="true"
         />
 
-        <!-- Floating 4-Point Sparkles on Top Tiers -->
-        <svg
-          v-if="hasRatings && currentRankMeta.sparkles >= 1"
-          class="animate-sparkle pointer-events-none absolute -right-3 -top-3.5 z-30 h-8 w-8 drop-shadow-[2px_2px_0px_#240A07]"
-          viewBox="0 0 32 32"
-          aria-hidden="true"
-        >
-          <path
-            d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-            :fill="heroTierKey === 'diamond' ? '#9CF7F1' : heroTierKey === 'platinum' ? '#DCEBFF' : '#FFE97D'"
-            stroke="#240A07"
-            stroke-width="1.6"
-            stroke-linejoin="round"
-          />
-        </svg>
-        <svg
-          v-if="hasRatings && currentRankMeta.sparkles >= 2"
-          class="animate-sparkle-delay pointer-events-none absolute -bottom-3.5 -left-3 z-30 h-7 w-7 drop-shadow-[2px_2px_0px_#240A07]"
-          viewBox="0 0 32 32"
-          aria-hidden="true"
-        >
-          <path
-            d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-            :fill="heroTierKey === 'diamond' ? '#E5B4FF' : '#A5C7F0'"
-            stroke="#240A07"
-            stroke-width="1.6"
-            stroke-linejoin="round"
-          />
-        </svg>
-
-        <!-- Hero Main Content Area -->
-        <div
-          class="relative flex min-w-0 flex-1 flex-col gap-7 p-6 sm:p-8 lg:flex-row lg:gap-10"
-          :class="isLongDescription ? 'lg:items-start' : 'lg:items-center'"
-        >
-          <!-- Tier Texture Overlay -->
+        <!-- Clipped Inner Container (prevents side-border-on-rounded-card artifacts) -->
+        <div class="relative flex min-w-0 flex-1 flex-row overflow-hidden rounded-[22px]">
+          <!-- Hero Main Content Area -->
           <div
-            v-if="heroTierKey === 'diamond' || heroTierKey === 'platinum'"
-            class="foil-glitter-light pointer-events-none absolute inset-0 rounded-[22px] opacity-35 sm:rounded-r-none"
-            aria-hidden="true"
-          />
-          <div
-            v-else-if="heroTierKey === 'gold'"
-            class="foil-glitter-gold pointer-events-none absolute inset-0 rounded-[22px] opacity-65 sm:rounded-r-none"
-            aria-hidden="true"
-          />
-          <div
-            v-else-if="heroTierKey === 'dirt'"
-            class="bg-halftone pointer-events-none absolute inset-0 rounded-[22px] opacity-40 sm:rounded-r-none"
-            aria-hidden="true"
-          />
-
-          <!-- Left: Compact Crisp Cover Frame -->
-          <div class="relative z-10 mx-auto w-full max-w-[230px] shrink-0 sm:max-w-[244px] lg:mx-0">
-            <div class="relative aspect-[3/4] w-full overflow-hidden rounded-[20px] border-2 border-[#240A07] bg-[var(--tier-surface)] shadow-[4px_4px_0px_#240A07]">
-              <img
-                v-if="coverUrl && !coverFailed"
-                :src="coverUrl"
-                :alt="item.title"
-                crossOrigin="anonymous"
-                class="h-full w-full object-cover"
-                @error="coverFailed = true"
-              />
-              <div v-else class="bg-halftone flex h-full w-full flex-col items-center justify-center p-5 text-center">
-                <span class="font-display text-2xl font-extrabold text-[var(--tier-ink)]/35">KOCKERS</span>
-                <span class="mt-1 font-mono text-[11px] uppercase text-[var(--tier-muted)]/60">NO COVER IMAGE</span>
-              </div>
-
-              <!-- Favorite Toggle Button -->
-              <button
-                type="button"
-                :disabled="favLoading"
-                class="btn-street absolute right-2.5 top-2.5 z-20 px-3 py-1.5 text-xs"
-                :class="
-                  item.is_favorite
-                    ? 'bg-[var(--tier-logo)] text-[#FFFBFB]'
-                    : 'bg-[#FFFBFB] text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]'
-                "
-                @click="toggleFavorite"
-              >
-                <Heart class="h-3.5 w-3.5" :class="item.is_favorite ? 'fill-current' : ''" />
-                <span>{{ item.is_favorite ? 'Saved' : 'Save' }}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Center: Title, Taxonomy & Description -->
-          <div class="relative z-10 min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span
-                v-if="item.subcategory?.category?.name"
-                class="max-w-full rounded-full border px-3 py-0.5 font-mono text-[11px] font-bold uppercase [overflow-wrap:anywhere]"
-                :class="
-                  heroIsDark
-                    ? 'border-white/30 bg-white/10 text-[#E6F7FF]'
-                    : 'border-[#240A07] bg-[#FFFBFB]/85 text-[var(--tier-muted)]'
-                "
-              >
-                {{ item.subcategory.category.name }}
-              </span>
-              <span
-                v-if="item.subcategory?.name"
-                class="max-w-full rounded-full border border-[#240A07] px-3 py-0.5 font-mono text-[11px] font-bold uppercase [overflow-wrap:anywhere]"
-                :style="{ backgroundColor: colorStore.accentColor, color: colorStore.contrastInk }"
-              >
-                {{ item.subcategory.name }}
-              </span>
-              <span
-                v-if="hasRatings"
-                class="rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
-                :class="
-                  heroIsDark
-                    ? 'border-[#A4FBF4]/40 bg-[#A4FBF4]/10 text-[#A4FBF4]'
-                    : 'border-[#240A07]/40 bg-[var(--tier-surface)] text-[var(--tier-ink)]'
-                "
-              >
-                {{ currentRankMeta.edition }}
-              </span>
-            </div>
-
-            <h1
-              class="mt-3 font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl"
-              :class="heroIsDark ? 'text-[#FFFBFB]' : 'text-[var(--tier-ink)]'"
-            >
-              {{ item.title }}
-            </h1>
-
-            <p
-              v-if="item.description"
-              class="mt-3 max-w-full whitespace-pre-line text-sm font-medium leading-relaxed [overflow-wrap:anywhere] sm:text-base"
-              :class="heroIsDark ? 'text-white/80' : 'text-[var(--tier-muted)]'"
-            >
-              {{ item.description }}
-            </p>
-
-            <!-- Action / Telemetry Strip -->
-            <div class="mt-5 flex flex-wrap items-center gap-3">
-              <button
-                v-if="!alreadyRated?.already_rated"
-                type="button"
-                class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
-                @click="scrollToRatingConsole"
-              >
-                <Sparkles class="h-4 w-4" />
-                <span>{{ authStore.isAuth.value ? 'Rate Now' : 'Sign In & Rate' }}</span>
-              </button>
-              <div
-                v-else
-                class="inline-flex items-center gap-2 rounded-full border-2 border-[#240A07] bg-[var(--tier-accent)] px-4 py-2 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_#240A07]"
-              >
-                <span>YOUR VERDICT: {{ formatScore(alreadyRated.rating?.result) }}</span>
-              </div>
-
-              <span
-                class="font-mono text-xs font-bold uppercase tracking-wider"
-                :class="heroIsDark ? 'text-white/70' : 'text-[var(--tier-muted)]'"
-              >
-                {{ item.ratings_count || 0 }} {{ Number(item.ratings_count) === 1 ? 'VERDICT' : 'VERDICTS' }} LOGGED
-              </span>
-            </div>
-          </div>
-
-          <!-- Right: Liquid Glass Trophy Pedestal (Giant 3D Medal + Community Score) -->
-          <div
-            class="relative z-10 shrink-0 rounded-[22px] border-2 border-[#240A07] p-6 shadow-[4px_4px_0px_#240A07] lg:w-[276px]"
-            :style="{ backgroundColor: colorStore.isDynamic ? colorStore.blockColor : '#FAF3EE' }"
+            class="relative flex min-w-0 flex-1 flex-col gap-7 p-6 sm:p-8 lg:flex-row lg:gap-10"
+            :class="isLongDescription ? 'lg:items-start' : 'lg:items-center'"
           >
-            <!-- Liquid Glass Distortion Sheen Layer -->
-            <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-[20px]" aria-hidden="true">
-              <div
-                class="absolute inset-0 opacity-45 backdrop-blur-md"
-                style="filter: url(#glass-distortion); background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,255,255,0.2));"
-              />
-            </div>
+            <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
+            <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
+            <!-- Tier Texture Overlay -->
+            <div
+              v-if="heroTierKey === 'diamond' || heroTierKey === 'platinum'"
+              class="foil-glitter-light pointer-events-none absolute inset-0 opacity-35"
+              aria-hidden="true"
+            />
+            <div
+              v-else-if="heroTierKey === 'gold'"
+              class="foil-glitter-gold pointer-events-none absolute inset-0 opacity-65"
+              aria-hidden="true"
+            />
+            <div
+              v-else-if="heroTierKey === 'dirt'"
+              class="bg-halftone pointer-events-none absolute inset-0 opacity-40"
+              aria-hidden="true"
+            />
 
-            <div class="relative z-10 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-right lg:flex-col lg:text-center">
-              <!-- Giant Spinning 3D Medal + Starburst -->
-              <div class="group relative flex h-32 w-32 shrink-0 items-center justify-center sm:h-36 sm:w-36">
+            <!-- Left: Compact Crisp Cover Frame -->
+            <div class="relative z-10 mx-auto w-full max-w-[230px] shrink-0 sm:max-w-[244px] lg:mx-0">
+              <div class="relative aspect-[3/4] w-full overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] shadow-[4px_4px_0px_var(--kr-shadow)]">
                 <img
-                  :src="currentRankMeta.svg"
-                  alt=""
-                  aria-hidden="true"
-                  class="animate-spin-slow group-hover-spin-fast absolute inset-0 h-full w-full object-contain drop-shadow-[4px_4px_0px_#240A07]"
+                  v-if="coverUrl && !coverFailed"
+                  :src="coverUrl"
+                  :alt="item.title"
+                  crossOrigin="anonymous"
+                  class="h-full w-full object-cover"
+                  @error="coverFailed = true"
                 />
-                <img
-                  :src="currentRankMeta.gif"
-                  :alt="currentRankMeta.label"
-                  class="medal-gif medal-gif-hover relative z-10 h-28 w-28 object-contain sm:h-32 sm:w-32"
-                />
-              </div>
-
-              <div class="flex min-w-0 flex-col items-center sm:items-end lg:items-center">
-                <span
-                  class="inline-block whitespace-nowrap rounded-full border-2 border-[#240A07] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_#240A07]"
-                  :style="
-                    hasRatings
-                      ? { backgroundColor: currentRankMeta.bg, color: currentRankMeta.text }
-                      : { backgroundColor: '#FFFBFB', color: '#240A07' }
-                  "
-                >
-                  {{ hasRatings ? `${currentRankMeta.label} TIER` : 'AWAITING VOTES' }}
-                </span>
-
-                <div class="mt-2 flex items-baseline gap-1.5">
-                  <span class="font-mono text-4xl font-bold tracking-tight text-[var(--tier-ink)]">
-                    {{ hasRatings ? formatScore(item.avg_result) : '—' }}
-                  </span>
-                  <span class="font-mono text-xs font-bold text-[var(--tier-muted)]">/ 25.00</span>
+                <div v-else class="bg-halftone relative flex h-full w-full flex-col items-center justify-center p-4 text-center">
+                  <div
+                    class="flex aspect-square w-[86%] flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--kr-outline)]/40 p-3"
+                    :class="heroIsDark ? 'bg-[#141A29]/90' : 'bg-[#FFFBFB]/80'"
+                  >
+                    <span
+                      class="font-display text-xl font-extrabold tracking-tight"
+                      :class="heroIsDark ? 'text-white/40' : 'text-[#240A07]/60'"
+                    >
+                      KOCKERS
+                    </span>
+                    <span class="mt-1.5 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--tier-muted)]">
+                      {{ t('rate.editionNoCover') }}
+                    </span>
+                  </div>
                 </div>
 
-                <p class="mt-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
-                  BRACKET {{ currentRankMeta.range }}
-                </p>
+                <!-- Favorite Toggle Button -->
+                <button
+                  type="button"
+                  :disabled="favLoading"
+                  :aria-label="item.is_favorite ? t('rate.removeFavorite') : t('rate.saveFavorite')"
+                  class="btn-street absolute right-2.5 top-2.5 z-20 px-3 py-1.5 text-xs"
+                  :class="
+                    item.is_favorite
+                      ? themeStore.isDark.value
+                        ? 'bg-[var(--tier-logo)] text-[#111014]'
+                        : 'bg-[var(--tier-logo)] text-[#FFFBFB]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]'
+                  "
+                  @click="toggleFavorite"
+                >
+                  <Heart class="h-3.5 w-3.5" :class="item.is_favorite ? 'fill-current' : ''" />
+                  <span>{{ item.is_favorite ? t('rate.savedItem') : t('rate.saveItem') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Center: Title, Taxonomy & Description -->
+            <div class="relative z-10 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  v-if="item.subcategory?.category?.name"
+                  class="max-w-full rounded-full border px-3 py-0.5 font-mono text-[11px] font-bold uppercase [overflow-wrap:anywhere]"
+                  :class="
+                    heroIsDark
+                      ? 'border-white/30 bg-white/10 text-[#E6F7FF]'
+                      : 'border-[#240A07] bg-[#FFFBFB]/85 text-[var(--tier-muted)]'
+                  "
+                >
+                  {{ translateSeededName(item.subcategory.category.name) }}
+                </span>
+                <span
+                  v-if="item.subcategory?.name"
+                  class="max-w-full rounded-full border border-[var(--kr-outline)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase [overflow-wrap:anywhere]"
+                  :style="{ backgroundColor: colorStore.accentColor, color: colorStore.contrastInk }"
+                >
+                  {{ translateSeededName(item.subcategory.name) }}
+                </span>
+                <span
+                  v-if="hasRatings"
+                  class="sticker-diecut-sm rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                  :class="
+                    heroIsDark
+                      ? 'border-[#A4FBF4]/50 bg-[#13162D] text-[#A4FBF4]'
+                      : 'border-[#240A07] bg-[var(--tier-surface)] text-[var(--tier-ink)]'
+                  "
+                >
+                  <ScrambleText :text="currentRankMeta.edition" trigger="mount" />
+                </span>
+              </div>
+
+              <h1
+                class="mt-3 font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl"
+                :class="heroIsDark ? 'text-[#FFFBFB]' : 'text-[var(--tier-ink)]'"
+              >
+                {{ item.title }}
+              </h1>
+
+              <p
+                v-if="item.description"
+                class="mt-3 max-w-full whitespace-pre-line text-sm font-medium leading-relaxed [overflow-wrap:anywhere] sm:text-base"
+                :class="heroIsDark ? 'text-white/80' : 'text-[var(--tier-muted)]'"
+              >
+                {{ item.description }}
+              </p>
+
+              <!-- Action / Telemetry Strip -->
+              <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  v-if="!alreadyRated?.already_rated"
+                  type="button"
+                  class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                  @click="scrollToRatingConsole"
+                >
+                  <Sparkles class="h-4 w-4" />
+                  <span>{{ authStore.isAuth.value ? t('rate.rateNow') : t('rate.signInToRate') }}</span>
+                </button>
+                <div
+                  v-else
+                  class="inline-flex items-center gap-2 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent)] px-4 py-2 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]"
+                >
+                  <span>{{ t('rate.yourVerdictBadge', { score: formatScore(alreadyRated.rating?.result) }) }}</span>
+                </div>
+
+                <span
+                  class="font-mono text-xs font-bold uppercase tracking-wider"
+                  :class="heroIsDark ? 'text-white/70' : 'text-[var(--tier-muted)]'"
+                >
+                  {{ tp('rate.verdictsLogged', item.ratings_count || 0) }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Right: Liquid Glass Trophy Pedestal (Giant 3D Medal + Community Score) -->
+            <div
+              class="relative z-10 shrink-0 rounded-[22px] border-2 border-[var(--kr-outline)] p-6 shadow-[4px_4px_0px_var(--kr-shadow)] lg:w-[276px]"
+              :style="{ backgroundColor: colorStore.isDynamic ? colorStore.blockColor : 'var(--kr-surface-soft)' }"
+            >
+              <!-- Liquid Glass Distortion Sheen Layer -->
+              <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-[20px]" aria-hidden="true">
+                <div
+                  class="absolute inset-0 opacity-45 backdrop-blur-md"
+                  :style="glassSheenStyle"
+                />
+              </div>
+
+              <div class="relative z-10 flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-right lg:flex-col lg:text-center">
+                <!-- Giant Spinning 3D Medal + Starburst -->
+                <div class="group relative flex h-32 w-32 shrink-0 items-center justify-center sm:h-36 sm:w-36">
+                  <img
+                    :src="currentRankMeta.svg"
+                    alt=""
+                    aria-hidden="true"
+                    class="animate-spin-slow group-hover-spin-fast absolute inset-0 h-full w-full object-contain drop-shadow-[4px_4px_0px_var(--kr-shadow)]"
+                  />
+                  <img
+                    :src="currentRankMeta.gif"
+                    :alt="currentRankMeta.label"
+                    class="medal-gif medal-gif-hover relative z-10 h-28 w-28 object-contain sm:h-32 sm:w-32"
+                  />
+                </div>
+
+                <div class="flex min-w-0 flex-col items-center sm:items-end lg:items-center">
+                  <span
+                    class="inline-block whitespace-nowrap rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_var(--kr-shadow)]"
+                    :style="
+                      hasRatings
+                        ? { backgroundColor: currentRankMeta.bg, color: currentRankMeta.text }
+                        : { backgroundColor: 'var(--kr-surface)', color: 'var(--tier-ink)' }
+                    "
+                  >
+                    {{ hasRatings ? t('ranking.tierSuffix', { label: currentRankMeta.label }) : t('ranking.awaitingVotes') }}
+                  </span>
+
+                  <div class="mt-2 flex items-baseline gap-1.5">
+                    <span class="font-mono text-4xl font-bold tracking-tight tabular-nums text-[var(--tier-ink)]">
+                      <CountUpScore
+                        v-if="hasRatings"
+                        :value="Number(item.avg_result)"
+                        :decimals="2"
+                      />
+                      <template v-else>—</template>
+                    </span>
+                    <span class="font-mono text-xs font-bold text-[var(--tier-muted)]">{{ t('common.outOf25') }}</span>
+                  </div>
+
+                  <p class="mt-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                    {{ t('ranking.bracket', { range: currentRankMeta.range }) }}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <!-- Far-Right Vertical Collectible Foil Spine -->
-        <div
-          class="foil-sheen relative hidden w-10 shrink-0 flex-col items-center justify-between overflow-hidden rounded-r-[22px] border-l-2 border-[#240A07] py-6 select-none sm:flex"
-          :class="`foil-spine-${heroTierKey}`"
-          aria-hidden="true"
-        >
-          <div class="flex flex-col items-center gap-3">
-            <span class="font-display text-xs font-extrabold leading-none">K</span>
-            <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.24em]">
-              {{ hasRatings ? `KOCKERS // ${currentRankMeta.label}` : 'KOCKERS // OPEN' }}
-            </span>
-          </div>
-          <div class="flex flex-col items-center gap-2">
-            <span class="h-6 w-[1.5px] bg-current opacity-35" />
-            <span class="writing-vertical font-mono text-[11px] font-bold tracking-wider">
-              {{ hasRatings ? currentRankMeta.tierCode : 'NEW' }}
-            </span>
+          <!-- Hairline Divider (separate from rounded container) -->
+          <div
+            class="hidden w-[2px] shrink-0 bg-[var(--kr-outline)] sm:block"
+            aria-hidden="true"
+          />
+
+          <!-- Far-Right Vertical Collectible Foil Spine -->
+          <div
+            class="foil-sheen relative hidden w-10 shrink-0 flex-col items-center justify-between overflow-hidden py-6 select-none sm:flex"
+            :class="`foil-spine-${heroTierKey}`"
+            aria-hidden="true"
+          >
+            <div class="flex flex-col items-center gap-3">
+              <span class="font-display text-xs font-extrabold leading-none">K</span>
+              <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.24em]">
+                {{ hasRatings ? `KOCKERS // ${currentRankMeta.label}` : t('rate.spineOpen') }}
+              </span>
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <span class="h-6 w-[1.5px] bg-current opacity-35" />
+              <span class="writing-vertical font-mono text-[11px] font-bold tracking-wider">
+                {{ hasRatings ? currentRankMeta.tierCode : t('ranking.newCode') }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -377,27 +373,27 @@
         <div class="min-w-0 lg:col-span-7">
           <!-- Guest Login Prompt -->
           <div v-if="!authStore.isAuth.value" class="card-poster bg-halftone p-7 text-center sm:p-10">
-            <span class="inline-block rounded-full border border-[#240A07] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)]">
-              MEMBER ACCESS
+            <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)]">
+              {{ t('rate.memberAccess') }}
             </span>
             <h2 class="mt-3 font-display text-2xl font-extrabold text-[var(--tier-ink)] sm:text-3xl">
-              Rate This Item
+              {{ t('rate.rateThisItem') }}
             </h2>
             <p class="mx-auto mt-2 max-w-md text-sm font-medium text-[var(--tier-muted)]">
-              Sign in to score all 7 criteria with one-tap controls, unlock a 3D rank medal, and share your review.
+              {{ t('rate.guestPrompt') }}
             </p>
             <div class="mt-6 flex flex-wrap justify-center gap-3">
               <router-link
                 :to="{ name: 'login', query: { redirect: route.fullPath } }"
                 class="btn-street bg-[var(--tier-accent)] px-6 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
               >
-                Sign In to Rate
+                {{ t('rate.signInToRateBtn') }}
               </router-link>
               <router-link
                 to="/registration"
-                class="btn-street bg-[#FFFBFB] px-6 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+                class="btn-street bg-[var(--kr-surface)] px-6 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
               >
-                Sign Up
+                {{ t('nav.signUp') }}
               </router-link>
             </div>
           </div>
@@ -407,13 +403,13 @@
             v-else-if="alreadyRated?.already_rated && alreadyRated.rating"
             class="card-poster p-6 sm:p-7"
           >
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-dashed border-[#240A07]/20 pb-5">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-dashed border-[var(--kr-outline)]/30 pb-5">
               <div>
-                <span class="inline-block rounded-full border border-[#240A07] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase text-[var(--tier-contrast-ink)]">
-                  RATING SUBMITTED
+                <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                  {{ t('rate.ratingSubmitted') }}
                 </span>
                 <h2 class="mt-2 font-display text-2xl font-extrabold text-[var(--tier-ink)] sm:text-3xl">
-                  Your Scorecard
+                  {{ t('rate.yourScorecard') }}
                 </h2>
               </div>
 
@@ -423,7 +419,7 @@
                     :src="myRankMeta.svg"
                     alt=""
                     aria-hidden="true"
-                    class="animate-spin-slow absolute inset-0 h-full w-full object-contain drop-shadow-[2px_2px_0px_#240A07]"
+                    class="animate-spin-slow absolute inset-0 h-full w-full object-contain drop-shadow-[2px_2px_0px_var(--kr-shadow)]"
                   />
                   <img
                     :src="myRankMeta.gif"
@@ -432,7 +428,7 @@
                   />
                 </div>
                 <div
-                  class="rounded-full border-2 border-[#240A07] px-4 py-2 text-right shadow-[3px_3px_0px_#240A07]"
+                  class="rounded-full border-2 border-[var(--kr-outline)] px-4 py-2 text-right shadow-[3px_3px_0px_var(--kr-shadow)]"
                   :style="{ backgroundColor: myRankMeta.bg, color: myRankMeta.text }"
                 >
                   <p class="font-mono text-[10px] font-bold uppercase leading-none opacity-85">
@@ -447,9 +443,9 @@
 
             <div class="mt-5 grid gap-3 sm:grid-cols-2">
               <div
-                v-for="cfg in CRITERIA_CONFIG"
+                v-for="cfg in criteriaList"
                 :key="cfg.key"
-                class="flex items-center justify-between gap-2 rounded-full border-2 border-[#240A07]/15 bg-[var(--tier-surface)] px-4 py-2.5"
+                class="flex items-center justify-between gap-2 rounded-full border-2 border-[var(--kr-outline)]/25 bg-[var(--tier-surface)] px-4 py-2.5"
               >
                 <div class="min-w-0">
                   <span class="block truncate font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
@@ -459,10 +455,10 @@
                     v-if="hasRatings && communityAvgFor(cfg.key) !== null"
                     class="block font-mono text-[10px] font-bold text-[var(--tier-muted)]/75"
                   >
-                    AVG {{ communityAvgFor(cfg.key) }}
+                    {{ t('common.avg') }} {{ communityAvgFor(cfg.key) }}
                   </span>
                 </div>
-                <span class="shrink-0 whitespace-nowrap rounded-full border border-[#240A07] bg-[#FFFBFB] px-3 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
+                <span class="shrink-0 whitespace-nowrap rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
                   {{ alreadyRated.rating[cfg.key] }} / {{ cfg.max }}
                 </span>
               </div>
@@ -470,54 +466,60 @@
 
             <div
               v-if="alreadyRated.rating.description"
-              class="mt-5 overflow-hidden rounded-2xl border-2 border-[#240A07]/20 bg-[var(--tier-surface)] p-4"
+              class="mt-5 overflow-hidden rounded-[22px] border-2 border-[var(--kr-outline)]/30 bg-[var(--tier-surface)] p-4"
             >
               <p class="line-clamp-4 text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
                 {{ markdownToPreviewText(alreadyRated.rating.description) }}
               </p>
               <button
                 type="button"
-                class="mt-2.5 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--tier-logo)] transition-colors hover:text-[var(--tier-ink)] hover:underline"
+                class="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--tier-logo)] transition-colors hover:text-[var(--tier-ink)] hover:underline"
                 @click="openReviewModal({ ...alreadyRated.rating, user: alreadyRated.rating.user || authStore.user.value })"
               >
                 <Maximize2 class="h-3.5 w-3.5" />
-                <span>Read full review</span>
+                <span>{{ t('review.readFull') }}</span>
               </button>
             </div>
 
             <button
               type="button"
               :disabled="deletingRating"
-              class="btn-street mt-6 w-full bg-[#FBE2DF] px-5 py-3 text-sm text-[#A8362C] hover:bg-[#f6ccc7]"
+              class="btn-street mt-6 w-full bg-[var(--kr-danger-bg)] px-5 py-3 text-sm text-[var(--kr-crimson)] hover:opacity-90"
               @click="handleDeleteRating(alreadyRated.rating.id)"
             >
               <Trash2 class="h-4 w-4" />
-              <span>{{ deletingRating ? 'Removing...' : 'Delete My Verdict & Re-rate' }}</span>
+              <span>{{ deletingRating ? t('rate.removing') : t('rate.deleteRatingAndRerate') }}</span>
             </button>
           </div>
 
           <!-- ERGONOMIC ONE-TAP RATING STUDIO -->
-          <form v-else class="card-poster p-5 sm:p-7" @submit.prevent="submitRating">
-            <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[#240A07] pb-4">
+          <SpotlightCard
+            v-else
+            as="form"
+            clip-class="rounded-[24px]"
+            class="card-poster p-5 sm:p-7"
+            @submit.prevent="submitRating"
+          >
+            <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--kr-outline)] pb-4">
               <div>
                 <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--tier-muted)]">
-                  RATING STUDIO // 7 WEIGHTED CRITERIA
+                  {{ t('rate.studioEyebrow') }}
                 </span>
                 <h2 class="mt-0.5 font-display text-2xl font-extrabold text-[var(--tier-ink)] sm:text-3xl">
-                  Rate This Item
+                  {{ t('rate.rateThisItem') }}
                 </h2>
               </div>
 
               <!-- Quick Mood Presets (1-click starting baseline) -->
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="mr-1 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]/75">
-                  PRESET:
+                  {{ t('rate.presetLabel') }}
                 </span>
                 <button
                   v-for="preset in SCORE_PRESETS"
-                  :key="preset.label"
+                  :key="preset.id"
                   type="button"
-                  class="rounded-full border-2 border-[#240A07] bg-[var(--tier-surface)] px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)] shadow-[2px_2px_0px_#240A07] transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)] active:translate-y-0"
+                  class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] px-3.5 py-1.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)] active:translate-y-0"
                   @click="applyPreset(preset.values)"
                 >
                   {{ preset.label }}
@@ -530,7 +532,7 @@
               <div
                 v-for="cfg in coreCriteria"
                 :key="cfg.key"
-                class="flex flex-col justify-between rounded-[22px] border-2 border-[#240A07]/20 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[#240A07]/50"
+                class="flex flex-col justify-between rounded-[22px] border-2 border-[var(--kr-outline)]/35 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[var(--kr-outline)]"
               >
                 <div class="flex items-start justify-between gap-2">
                   <div>
@@ -538,7 +540,7 @@
                       <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
                         {{ cfg.label }}
                       </span>
-                      <span class="rounded-full border border-[#240A07]/20 bg-[#FFFBFB] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
+                      <span class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
                         ×{{ cfg.weight.toFixed(2) }}
                       </span>
                     </div>
@@ -549,10 +551,10 @@
 
                   <span
                     v-if="hasRatings && communityAvgFor(cfg.key) !== null"
-                    class="shrink-0 rounded-full border border-[#240A07]/20 bg-[#FFFBFB] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
-                    title="Community average"
+                    class="shrink-0 rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
+                    :title="t('rate.communityAvgTitle')"
                   >
-                    AVG {{ communityAvgFor(cfg.key) }}
+                    {{ t('common.avg') }} {{ communityAvgFor(cfg.key) }}
                   </span>
                 </div>
 
@@ -568,13 +570,13 @@
                     type="button"
                     role="radio"
                     :aria-checked="form[cfg.key] === val"
-                    class="flex h-10 items-center justify-center rounded-full border-2 font-mono text-sm font-bold transition-all"
+                    class="flex h-10 cursor-pointer items-center justify-center rounded-full border-2 font-mono text-sm font-bold transition-all"
                     :class="
                       form[cfg.key] === val
-                        ? 'border-[var(--tier-ink)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--tier-ink)] -translate-y-0.5'
+                        ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] -translate-y-0.5'
                         : val < form[cfg.key]
-                          ? 'border-[var(--tier-ink)]/45 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--tier-ink)]'
-                          : 'border-[var(--tier-ink)]/25 bg-[#FFFBFB] text-[var(--tier-muted)] hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]'
+                          ? 'border-[var(--kr-outline)]/50 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--kr-outline)]'
+                          : 'border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]'
                     "
                     @click="form[cfg.key] = val"
                   >
@@ -585,14 +587,14 @@
             </div>
 
             <!-- 7th Criterion: Impression (1..10 Full-Width Tactile Bar) -->
-            <div class="mt-3.5 rounded-[22px] border-2 border-[#240A07]/25 bg-[var(--tier-surface)]/80 p-4">
+            <div class="mt-3.5 rounded-[22px] border-2 border-[var(--kr-outline)]/35 bg-[var(--tier-surface)]/80 p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div class="flex items-center gap-1.5">
                     <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
                       {{ impressionCriteria.label }}
                     </span>
-                    <span class="rounded-full border border-[#240A07]/20 bg-[#FFFBFB] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
+                    <span class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
                       ×{{ impressionCriteria.weight.toFixed(2) }}
                     </span>
                   </div>
@@ -604,11 +606,11 @@
                 <div class="flex items-center gap-2">
                   <span
                     v-if="hasRatings && communityAvgFor('impression') !== null"
-                    class="rounded-full border border-[#240A07]/20 bg-[#FFFBFB] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
+                    class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
                   >
-                    AVG {{ communityAvgFor('impression') }}
+                    {{ t('common.avg') }} {{ communityAvgFor('impression') }}
                   </span>
-                  <span class="rounded-full border-2 border-[#240A07] bg-[#FFFBFB] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
+                  <span class="rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
                     {{ form.impression }} / 10
                   </span>
                 </div>
@@ -617,7 +619,7 @@
               <div
                 class="mt-3 grid grid-cols-5 gap-1.5 sm:grid-cols-10"
                 role="radiogroup"
-                aria-label="Impression"
+                :aria-label="impressionCriteria.label"
               >
                 <button
                   v-for="val in 10"
@@ -625,13 +627,13 @@
                   type="button"
                   role="radio"
                   :aria-checked="form.impression === val"
-                  class="flex h-10 items-center justify-center rounded-full border-2 font-mono text-sm font-bold transition-all"
+                  class="flex h-10 cursor-pointer items-center justify-center rounded-full border-2 font-mono text-sm font-bold transition-all"
                   :class="
                     form.impression === val
-                      ? 'border-[var(--tier-ink)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--tier-ink)] -translate-y-0.5'
+                      ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] -translate-y-0.5'
                       : val < form.impression
-                        ? 'border-[var(--tier-ink)]/45 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--tier-ink)]'
-                        : 'border-[var(--tier-ink)]/25 bg-[#FFFBFB] text-[var(--tier-muted)] hover:border-[var(--tier-ink)] hover:bg-[var(--tier-surface)]'
+                        ? 'border-[var(--kr-outline)]/50 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--kr-outline)]'
+                        : 'border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]'
                   "
                   @click="form.impression = val"
                 >
@@ -647,17 +649,17 @@
                   for="rating-comment"
                   class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]"
                 >
-                  Your Review (Optional · Markdown)
+                  {{ t('rate.reviewLabel') }}
                 </label>
 
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-[10px] font-bold text-[var(--tier-muted)]/75">
-                    {{ form.description.length }} chars · no limit
+                    {{ t('rate.charsNoLimit', { count: form.description.length }) }}
                   </span>
-                  <div class="inline-flex rounded-full border-2 border-[#240A07] bg-[var(--tier-surface)] p-0.5">
+                  <div class="inline-flex rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] p-0.5">
                     <button
                       type="button"
-                      class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
+                      class="cursor-pointer rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
                       :class="
                         reviewTab === 'write'
                           ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
@@ -665,11 +667,11 @@
                       "
                       @click="reviewTab = 'write'"
                     >
-                      Write
+                      {{ t('rate.writeTab') }}
                     </button>
                     <button
                       type="button"
-                      class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
+                      class="cursor-pointer rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
                       :class="
                         reviewTab === 'preview'
                           ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
@@ -677,7 +679,7 @@
                       "
                       @click="reviewTab = 'preview'"
                     >
-                      Preview
+                      {{ t('rate.previewTab') }}
                     </button>
                   </div>
                 </div>
@@ -690,10 +692,10 @@
               >
                 <button
                   v-for="tool in MD_TOOLS"
-                  :key="tool.label"
+                  :key="tool.id"
                   type="button"
-                  :title="tool.title"
-                  class="rounded-full border border-[#240A07]/35 bg-[var(--tier-surface)] px-3 py-1 font-mono text-[11px] font-bold text-[var(--tier-ink)] transition-colors hover:border-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  :aria-label="tool.title"
+                  class="cursor-pointer rounded-full border border-[var(--kr-outline)]/40 bg-[var(--tier-surface)] px-3 py-1 font-mono text-[11px] font-bold text-[var(--tier-ink)] transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
                   @click="insertMarkdown(tool)"
                 >
                   {{ tool.label }}
@@ -706,13 +708,13 @@
                 ref="reviewTextareaRef"
                 v-model="form.description"
                 rows="4"
-                placeholder="Write as much as you want — Markdown supported (**bold**, *italic*, ## headings, > quotes, - lists, `code`)..."
+                :placeholder="t('rate.reviewPlaceholder')"
                 class="input-street resize-y font-sans"
               />
 
               <div
                 v-else
-                class="min-h-[120px] max-h-72 overflow-y-auto rounded-2xl border-2 border-[#240A07] bg-[#FFFBFB] p-4 shadow-[3px_3px_0px_#240A07]"
+                class="min-h-[120px] max-h-72 overflow-y-auto rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-4 shadow-[3px_3px_0px_var(--kr-shadow)]"
               >
                 <div
                   v-if="form.description.trim()"
@@ -720,180 +722,196 @@
                   v-html="reviewPreviewHtml"
                 />
                 <p v-else class="font-mono text-xs uppercase text-[var(--tier-muted)]/70">
-                  Nothing to preview yet — switch to Write and add Markdown text.
+                  {{ t('rate.markdownEmpty') }}
                 </p>
               </div>
             </div>
 
             <div
               v-if="submitError"
-              class="mt-4 rounded-[20px] border-2 border-[#240A07] bg-[#FBE2DF] p-3 text-sm font-bold text-[#240A07] [overflow-wrap:anywhere]"
+              class="mt-4 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3 text-sm font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
             >
               {{ submitError }}
             </div>
 
-            <button
-              type="submit"
-              :disabled="submittingRating"
-              class="btn-street mt-5 w-full bg-[var(--tier-accent)] px-6 py-4 text-sm uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
-            >
-              <Sparkles class="h-4 w-4" />
-              <span>
-                {{
-                  submittingRating
-                    ? 'Submitting Rating...'
-                    : `Submit ${previewRankMeta.label} Rating (${formatScore(previewScore)})`
-                }}
-              </span>
-            </button>
-          </form>
+            <MagneticWrap :strength="0.2" :max-offset="6" class="mt-5 w-full">
+              <button
+                ref="submitBtnRef"
+                type="submit"
+                :disabled="submittingRating"
+                class="btn-street w-full bg-[var(--tier-accent)] px-6 py-4 text-sm uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              >
+                <Sparkles class="h-4 w-4" />
+                <span>
+                  {{
+                    submittingRating
+                      ? t('rate.submitting')
+                      : t('rate.submitTierRating', { rank: previewRankMeta.label, score: formatScore(previewScore) })
+                  }}
+                </span>
+              </button>
+            </MagneticWrap>
+          </SpotlightCard>
         </div>
 
         <!-- RIGHT (5 cols, STICKY): Live Morphing Collectible Preview + Community Breakdown -->
         <aside class="min-w-0 space-y-6 lg:sticky lg:top-24 lg:col-span-5">
           <!-- LIVE MORPHING 3D MEDAL PREVIEW (Visible while actively rating!) -->
-          <div
+          <TiltHoloCard
             v-if="authStore.isAuth.value && !alreadyRated?.already_rated"
-            class="card-tier relative flex flex-row overflow-visible"
-            :class="`card-tier-${previewRankMeta.key}`"
+            :max-tilt="4.5"
+            :scale="1.008"
+            :tier="previewRankMeta.key"
           >
-            <!-- Sparkles dynamically appear as you raise your score! -->
-            <svg
-              v-if="previewRankMeta.sparkles >= 1"
-              class="animate-sparkle pointer-events-none absolute -right-3 -top-3 z-30 h-7 w-7 drop-shadow-[1px_2px_0px_#240A07]"
-              viewBox="0 0 32 32"
-              aria-hidden="true"
+            <div
+              ref="previewCardRef"
+              class="card-tier relative flex flex-row overflow-visible"
+              :class="`card-tier-${previewRankMeta.key}`"
             >
-              <path
-                d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-                :fill="previewRankMeta.key === 'diamond' ? '#9CF7F1' : previewRankMeta.key === 'platinum' ? '#DCEBFF' : '#FFE97D'"
-                stroke="#240A07"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <svg
-              v-if="previewRankMeta.sparkles >= 2"
-              class="animate-sparkle-delay pointer-events-none absolute -bottom-3 -left-2.5 z-30 h-6 w-6 drop-shadow-[1px_2px_0px_#240A07]"
-              viewBox="0 0 32 32"
-              aria-hidden="true"
-            >
-              <path
-                d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-                :fill="previewRankMeta.key === 'diamond' ? '#E5B4FF' : '#A5C7F0'"
-                stroke="#240A07"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
-            </svg>
-
-            <div class="relative min-w-0 flex-1 p-5">
-              <div
-                v-if="previewRankMeta.key === 'diamond' || previewRankMeta.key === 'platinum'"
-                class="foil-glitter-light pointer-events-none absolute inset-0 rounded-l-[22px] opacity-35"
-                aria-hidden="true"
-              />
-              <div
-                v-else-if="previewRankMeta.key === 'gold'"
-                class="foil-glitter-gold pointer-events-none absolute inset-0 rounded-l-[22px] opacity-65"
-                aria-hidden="true"
-              />
-
-              <div class="relative z-10 flex items-center justify-between gap-4">
-                <div>
-                  <span
-                    class="font-mono text-[10px] font-bold uppercase tracking-widest"
-                    :class="previewRankMeta.isDarkCard ? 'text-[#A4FBF4]' : 'text-[#4E140E]'"
+              <div class="relative flex min-w-0 flex-1 flex-row overflow-hidden rounded-[22px]">
+                <div class="relative min-w-0 flex-1 p-5">
+                  <div
+                    class="pointer-events-none absolute inset-0 overflow-hidden"
+                    aria-hidden="true"
                   >
-                    LIVE PREVIEW
-                  </span>
-
-                  <div class="mt-1 flex items-baseline gap-1.5">
-                    <span
-                      class="font-mono text-4xl font-bold tracking-tight"
-                      :class="previewRankMeta.isDarkCard ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
-                    >
-                      {{ formatScore(previewScore) }}
-                    </span>
-                    <span
-                      class="font-mono text-xs font-bold"
-                      :class="previewRankMeta.isDarkCard ? 'text-white/65' : 'text-[#4E140E]'"
-                    >
-                      / 25.00
-                    </span>
+                    <div
+                      v-if="previewRankMeta.key === 'diamond' || previewRankMeta.key === 'platinum'"
+                      class="foil-glitter-light h-full w-full opacity-35"
+                    />
+                    <div
+                      v-else-if="previewRankMeta.key === 'gold'"
+                      class="foil-glitter-gold h-full w-full opacity-65"
+                    />
+                    <div
+                      class="card-foil-glare"
+                      :class="`card-foil-glare-${previewRankMeta.key}`"
+                    />
                   </div>
 
-                  <span
-                    class="mt-2 inline-block rounded-full border-2 border-[#240A07] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_#240A07]"
-                    :style="{ backgroundColor: previewRankMeta.bg, color: previewRankMeta.text }"
-                  >
-                    {{ previewRankMeta.label }} · {{ previewRankMeta.edition }}
-                  </span>
-                </div>
+                  <div class="relative z-10 flex items-center justify-between gap-4">
+                    <div>
+                      <span
+                        class="font-mono text-[10px] font-bold uppercase tracking-widest"
+                        :class="
+                          previewRankMeta.isDarkCard
+                            ? 'text-[#A4FBF4]'
+                            : previewIsDark
+                              ? 'text-[var(--tier-accent)]'
+                              : 'text-[#4E140E]'
+                        "
+                      >
+                        {{ t('rate.livePreviewBadge') }}
+                      </span>
 
-                <!-- Live Giant Morphing 3D Medal -->
-                <div class="relative flex h-28 w-28 shrink-0 items-center justify-center">
-                  <img
-                    :src="previewRankMeta.svg"
-                    alt=""
-                    aria-hidden="true"
-                    class="animate-spin-slow absolute inset-0 h-full w-full object-contain"
-                    :class="
-                      previewRankMeta.key === 'platinum'
-                        ? 'drop-shadow-[0_0_8px_rgba(185,214,248,0.65)]'
-                        : 'drop-shadow-[3px_3px_0px_#240A07]'
-                    "
-                  />
-                  <img
-                    :src="previewRankMeta.gif"
-                    :alt="previewRankMeta.label"
-                    class="medal-gif relative z-10 h-24 w-24 object-contain"
-                  />
-                </div>
-              </div>
+                      <div class="mt-1 flex items-baseline gap-1.5">
+                        <span
+                          class="font-mono text-4xl font-bold tracking-tight tabular-nums"
+                          :class="previewIsDark ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
+                        >
+                          <CountUpScore
+                            :value="previewScore"
+                            :decimals="2"
+                            :duration="280"
+                          />
+                        </span>
+                        <span
+                          class="font-mono text-xs font-bold"
+                          :class="previewIsDark ? 'text-white/65' : 'text-[#4E140E]'"
+                        >
+                          {{ t('common.outOf25') }}
+                        </span>
+                      </div>
 
-              <!-- Next Tier Progress Hint -->
-              <div
-                class="relative z-10 mt-4 border-t pt-3"
-                :class="previewRankMeta.isDarkCard ? 'border-white/20' : 'border-dashed border-[#240A07]/25'"
-              >
-                <div class="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
-                  <span :class="previewRankMeta.isDarkCard ? 'text-white/75' : 'text-[#4E140E]'">
-                    {{ nextTierHint }}
-                  </span>
-                  <span :class="previewRankMeta.isDarkCard ? 'text-[#A4FBF4]' : 'text-[#240A07]'">
-                    {{ previewPercent }}%
-                  </span>
-                </div>
-                <div class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-[#240A07] bg-[#FFFBFB]/90">
+                      <span
+                        class="mt-2 inline-block rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_var(--kr-shadow)]"
+                        :style="{ backgroundColor: previewRankMeta.bg, color: previewRankMeta.text }"
+                      >
+                        {{ previewRankMeta.label }} · {{ previewRankMeta.edition }}
+                      </span>
+                    </div>
+
+                    <!-- Live Giant Morphing 3D Medal -->
+                    <div class="tilt-parallax-medal relative flex h-28 w-28 shrink-0 items-center justify-center">
+                      <img
+                        :src="previewRankMeta.svg"
+                        alt=""
+                        aria-hidden="true"
+                        class="animate-spin-slow absolute inset-0 h-full w-full object-contain"
+                        :class="
+                          previewRankMeta.key === 'platinum'
+                            ? 'drop-shadow-[0_0_8px_rgba(185,214,248,0.65)]'
+                            : 'drop-shadow-[3px_3px_0px_var(--kr-shadow)]'
+                        "
+                      />
+                      <img
+                        :src="previewRankMeta.gif"
+                        :alt="previewRankMeta.label"
+                        class="medal-gif relative z-10 h-24 w-24 object-contain"
+                      />
+                    </div>
+                  </div>
+
+                  <!-- Next Tier Progress Hint -->
                   <div
-                    class="h-full rounded-full bg-[var(--tier-accent)] transition-all duration-200"
-                    :style="{ width: `${previewPercent}%` }"
-                  />
+                    class="relative z-10 mt-4 border-t pt-3"
+                    :class="previewIsDark ? 'border-white/20' : 'border-dashed border-[#240A07]/25'"
+                  >
+                    <div class="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
+                      <span :class="previewIsDark ? 'text-white/75' : 'text-[#4E140E]'">
+                        {{ nextTierHint }}
+                      </span>
+                      <span
+                        :class="
+                          previewRankMeta.isDarkCard
+                            ? 'text-[#A4FBF4]'
+                            : previewIsDark
+                              ? 'text-[var(--tier-accent)]'
+                              : 'text-[#240A07]'
+                        "
+                      >
+                        {{ previewPercent }}%
+                      </span>
+                    </div>
+                    <div
+                      class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-[var(--kr-outline)]"
+                      :class="previewIsDark ? 'bg-white/10' : 'bg-[#FFFBFB]/90'"
+                    >
+                      <div
+                        class="h-full rounded-full bg-[var(--tier-accent)] transition-all duration-200"
+                        :style="{ width: `${previewPercent}%` }"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Hairline Divider (separate from rounded container) -->
+                <div
+                  class="w-[2px] shrink-0 bg-[var(--kr-outline)]"
+                  aria-hidden="true"
+                />
+
+                <!-- Vertical Live Morphing Foil Spine -->
+                <div
+                  class="foil-sheen relative flex w-8 shrink-0 flex-col items-center justify-between overflow-hidden py-4 select-none"
+                  :class="`foil-spine-${previewRankMeta.key}`"
+                  aria-hidden="true"
+                >
+                  <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+                    {{ previewRankMeta.label }}
+                  </span>
+                  <span class="writing-vertical font-mono text-[10px] font-bold">
+                    {{ previewRankMeta.tierCode }}
+                  </span>
                 </div>
               </div>
             </div>
-
-            <!-- Vertical Live Morphing Foil Spine -->
-            <div
-              class="foil-sheen relative flex w-8 shrink-0 flex-col items-center justify-between overflow-hidden rounded-r-[22px] border-l-2 border-[#240A07] py-4 select-none"
-              :class="`foil-spine-${previewRankMeta.key}`"
-              aria-hidden="true"
-            >
-              <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
-                {{ previewRankMeta.label }}
-              </span>
-              <span class="writing-vertical font-mono text-[10px] font-bold">
-                {{ previewRankMeta.tierCode }}
-              </span>
-            </div>
-          </div>
+          </TiltHoloCard>
 
           <!-- Community Criteria Breakdown -->
           <Chart
             :avg-attributes="item.avg_attributes"
-            title="Criteria Breakdown"
-            :progress-color="colorStore.isDynamic ? colorStore.barColor : '#A3D842'"
+            :title="t('criteria.sectionTitle')"
+            :progress-color="colorStore.isDynamic ? colorStore.barColor : 'var(--tier-accent)'"
           />
         </aside>
       </div>
@@ -905,18 +923,18 @@
         <div class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--tier-ink)] pb-3.5">
           <div>
             <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--tier-muted)]">
-              COMMUNITY REVIEWS
+              {{ t('rate.communityReviews') }}
             </span>
             <h2 class="font-display text-2xl font-extrabold text-[var(--tier-ink)] sm:text-3xl">
-              Reviews &amp; Ratings ({{ ratings.length }})
+              {{ t('rate.reviewsHeading', { count: ratings.length }) }}
             </h2>
           </div>
 
           <span
             v-if="hasRatings"
-            class="rounded-full border-2 border-[var(--tier-ink)] bg-[var(--tier-surface)] px-3.5 py-1 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+            class="rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] px-3.5 py-1 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
           >
-            AVG {{ formatScore(item.avg_result) }} // {{ currentRankMeta.label }}
+            {{ t('rate.avgSummary', { score: formatScore(item.avg_result), rank: currentRankMeta.label }) }}
           </span>
         </div>
 
@@ -932,8 +950,8 @@
               <input
                 v-model="reviewSearch"
                 type="search"
-                placeholder="Search by author or review text..."
-                aria-label="Search reviews"
+                :placeholder="t('rate.searchReviewsPlaceholder')"
+                :aria-label="t('rate.searchReviewsAria')"
                 class="input-street py-2.5 pl-10 text-sm"
               />
             </div>
@@ -944,7 +962,7 @@
                 v-model="reviewSort"
                 :options="reviewSortOptions"
                 size="sm"
-                aria-label="Sort reviews"
+                :aria-label="t('rate.sortReviewsAria')"
               />
             </div>
 
@@ -956,45 +974,45 @@
                 :class="
                   reviewTextOnly
                     ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
-                    : 'bg-[#FFFBFB] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                    : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
                 "
                 @click="reviewTextOnly = !reviewTextOnly"
               >
                 <MessageSquare class="h-3.5 w-3.5" />
-                <span>With text only</span>
+                <span>{{ t('rate.withTextOnly') }}</span>
               </button>
 
               <button
                 v-if="hasActiveReviewFilters"
                 type="button"
-                class="btn-street bg-[#FFFBFB] px-3.5 py-2 text-xs text-[var(--tier-logo)] hover:bg-[var(--tier-accent-soft)]"
+                class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
                 @click="resetReviewFilters"
               >
                 <RotateCcw class="h-3.5 w-3.5" />
-                <span>Reset</span>
+                <span>{{ t('rate.resetBtn') }}</span>
               </button>
             </div>
           </div>
 
           <!-- Tier Filter Pills with Live Counts -->
-          <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-dashed border-[#240A07]/20 pt-3.5">
+          <div class="mt-3.5 flex flex-wrap items-center gap-2 border-t border-dashed border-[var(--kr-outline)]/30 pt-3.5">
             <button
               type="button"
               class="btn-street px-3.5 py-1.5 text-xs"
               :class="
                 reviewTierFilter === ''
                   ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
-                  : 'bg-[#FFFBFB] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
               "
               @click="reviewTierFilter = ''"
             >
-              <span>All</span>
+              <span>{{ t('rate.allTiers') }}</span>
               <span
                 class="rounded-full border px-1.5 py-0.5 font-mono text-[10px]"
                 :class="
                   reviewTierFilter === ''
                     ? 'border-current/35 bg-black/10'
-                    : 'border-[#240A07]/30 bg-[var(--tier-surface)] text-[var(--tier-muted)]'
+                    : 'border-[var(--kr-outline)]/30 bg-[var(--tier-surface)] text-[var(--tier-muted)]'
                 "
               >
                 {{ ratings.length }}
@@ -1010,7 +1028,7 @@
               :style="
                 reviewTierFilter === tier.key
                   ? { backgroundColor: tier.bg, color: tier.text }
-                  : { backgroundColor: '#FFFBFB', color: 'var(--tier-ink)' }
+                  : { backgroundColor: 'var(--kr-surface)', color: 'var(--tier-ink)' }
               "
               @click="reviewTierFilter = reviewTierFilter === tier.key ? '' : tier.key"
             >
@@ -1021,7 +1039,7 @@
                 :class="
                   reviewTierFilter === tier.key
                     ? 'border-current/40 bg-black/10'
-                    : 'border-[#240A07]/25 bg-[var(--tier-surface)] text-[var(--tier-muted)]'
+                    : 'border-[var(--kr-outline)]/30 bg-[var(--tier-surface)] text-[var(--tier-muted)]'
                 "
               >
                 {{ reviewTierCounts[tier.key] || 0 }}
@@ -1031,23 +1049,30 @@
         </div>
 
         <div v-if="filteredRatings.length > 0" class="mt-6 grid gap-5 md:grid-cols-2">
-          <article
-            v-for="r in filteredRatings"
+          <ScrollReveal
+            v-for="(r, idx) in filteredRatings"
             :key="r.id"
-            class="card-poster flex min-w-0 flex-col justify-between overflow-hidden p-5"
+            :y="18"
+            :delay="Math.min(idx * 0.035, 0.2)"
+            class="min-w-0"
           >
+            <SpotlightCard
+              as="article"
+              clip-class="rounded-[24px]"
+              class="card-poster flex h-full min-w-0 flex-col justify-between overflow-hidden p-5"
+            >
             <div class="min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 flex-1 items-center gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#240A07] bg-[var(--tier-surface)] font-mono text-sm font-bold uppercase text-[var(--tier-ink)]">
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] font-mono text-sm font-bold uppercase text-[var(--tier-ink)]">
                     {{ (r.user?.username || '?').slice(0, 2) }}
                   </div>
                   <div class="min-w-0">
                     <p class="truncate font-display text-base font-extrabold text-[var(--tier-ink)]">
-                      {{ r.user?.username || 'Anonymous' }}
+                      {{ r.user?.username || t('common.anonymous') }}
                     </p>
                     <p class="font-mono text-[11px] text-[var(--tier-muted)]">
-                      {{ formatDate(r.created_at) }}
+                      {{ formatReviewDate(r.created_at) }}
                     </p>
                   </div>
                 </div>
@@ -1059,7 +1084,7 @@
                     class="medal-gif h-11 w-11 shrink-0 object-contain"
                   />
                   <div
-                    class="inline-flex flex-col items-end rounded-full border-2 border-[#240A07] px-3.5 py-1 shadow-[2px_2px_0px_#240A07]"
+                    class="inline-flex flex-col items-end rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1 shadow-[2px_2px_0px_var(--kr-shadow)]"
                     :style="{
                       backgroundColor: getRankMeta(r.icon || r.result).bg,
                       color: getRankMeta(r.icon || r.result).text,
@@ -1079,8 +1104,8 @@
                     "
                     type="button"
                     :disabled="deletingRating"
-                    class="btn-street bg-[#FBE2DF] p-2 text-[#A8362C]"
-                    aria-label="Delete rating"
+                    class="btn-street bg-[var(--kr-danger-bg)] p-2 text-[var(--kr-crimson)]"
+                    :aria-label="t('rate.deleteRating')"
                     @click="handleDeleteRating(r.id)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -1094,25 +1119,26 @@
                 </p>
                 <button
                   type="button"
-                  class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#240A07]/30 bg-[var(--tier-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-ink)] transition-colors hover:border-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  class="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--kr-outline)]/35 bg-[var(--tier-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-ink)] transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
                   @click="openReviewModal(r)"
                 >
                   <Maximize2 class="h-3 w-3" />
-                  <span>{{ isExpandableReview(r.description) ? 'Read full review' : 'Open review' }}</span>
+                  <span>{{ isExpandableReview(r.description) ? t('review.readFull') : t('review.openReview') }}</span>
                 </button>
               </div>
             </div>
 
-            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-dashed border-[#240A07]/20 pt-3">
+            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-dashed border-[var(--kr-outline)]/25 pt-3">
               <span
-                v-for="cfg in CRITERIA_CONFIG"
+                v-for="cfg in criteriaList"
                 :key="cfg.key"
-                class="rounded-full border border-[#240A07]/20 bg-[var(--tier-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]"
+                class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--tier-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]"
               >
                 {{ cfg.label }}: {{ r[cfg.key] }}/{{ cfg.max }}
               </span>
             </div>
-          </article>
+            </SpotlightCard>
+          </ScrollReveal>
         </div>
 
         <div
@@ -1121,10 +1147,10 @@
         >
           <Search class="h-8 w-8 text-[var(--tier-logo)]" />
           <h3 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
-            No Reviews Match Your Filters
+            {{ t('rate.noMatchingReviews') }}
           </h3>
           <p class="max-w-sm text-sm text-[var(--tier-muted)]">
-            Try choosing another rank tier or clearing the search and text-only filters.
+            {{ t('rate.noMatchingReviewsHint') }}
           </p>
           <button
             type="button"
@@ -1132,7 +1158,7 @@
             @click="resetReviewFilters"
           >
             <RotateCcw class="h-3.5 w-3.5" />
-            <span>Reset Filters</span>
+            <span>{{ t('rate.resetFiltersBtn') }}</span>
           </button>
         </div>
 
@@ -1142,10 +1168,10 @@
         >
           <MessageSquare class="h-8 w-8 text-[var(--tier-logo)]" />
           <h3 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
-            No Reviews Yet
+            {{ t('rate.noReviewsYet') }}
           </h3>
           <p class="max-w-sm text-sm text-[var(--tier-muted)]">
-            Be the first to rate this item and set its starting rank.
+            {{ t('rate.beFirst') }}
           </p>
         </div>
       </section>
@@ -1156,26 +1182,28 @@
       :open="Boolean(activeReview)"
       :rating="activeReview"
       :item-title="item?.title || ''"
-      :fallback-author="authStore.user.value?.username || 'Anonymous'"
+      :fallback-author="authStore.user.value?.username || t('common.anonymous')"
       @close="activeReview = null"
     />
   </section>
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Heart, Maximize2, MessageSquare, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { applyTierTheme, colorStore, resetColors } from '@/store/colorStore';
+import { themeStore } from '@/store/themeStore';
 import { toast } from '@/store/toastStore';
+import { formatDate, t, tp, translateSeededName } from '@/i18n';
 import {
-  CRITERIA_CONFIG,
-  RANK_META,
   calculateRatingResult,
   formatScore,
+  getCriteriaConfig,
   getRankMeta,
+  getRankTiers,
 } from '@/utils/ranking';
 import {
   isExpandableReview,
@@ -1185,13 +1213,25 @@ import {
 import Chart from '@/components/Chart.vue';
 import ReviewModal from '@/components/ReviewModal.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
+import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import CountUpScore from '@/components/fx/CountUpScore.vue';
+import MagneticWrap from '@/components/fx/MagneticWrap.vue';
+import ScrambleText from '@/components/fx/ScrambleText.vue';
+import ScrollReveal from '@/components/fx/ScrollReveal.vue';
+import ShaderTierBackdrop from '@/components/fx/ShaderTierBackdrop.vue';
+import SpotlightCard from '@/components/fx/SpotlightCard.vue';
+import TiltHoloCard from '@/components/fx/TiltHoloCard.vue';
 
-const reviewSortOptions = [
-  { value: 'newest', label: 'Newest First' },
-  { value: 'oldest', label: 'Oldest First' },
-  { value: 'highest', label: 'Highest Score' },
-  { value: 'lowest', label: 'Lowest Score' },
-];
+const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
+const { perfState, canUseWebGL } = usePerformanceTier();
+const TIER_ORDER = { dirt: 1, bronze: 2, silver: 3, gold: 4, platinum: 5, diamond: 6 };
+
+const reviewSortOptions = computed(() => [
+  { value: 'newest', label: t('rate.sortNewest') },
+  { value: 'oldest', label: t('rate.sortOldest') },
+  { value: 'highest', label: t('rate.sortHighest') },
+  { value: 'lowest', label: t('rate.sortLowest') },
+]);
 
 const route = useRoute();
 const router = useRouter();
@@ -1210,6 +1250,9 @@ const submitError = ref('');
 
 const ratingConsoleRef = ref(null);
 const reviewTextareaRef = ref(null);
+const heroStageRef = ref(null);
+const previewCardRef = ref(null);
+const submitBtnRef = ref(null);
 const reviewTab = ref('write');
 const activeReview = ref(null);
 const reviewTierFilter = ref('');
@@ -1217,55 +1260,57 @@ const reviewSort = ref('newest');
 const reviewTextOnly = ref(false);
 const reviewSearch = ref('');
 const turbulenceRef = ref(null);
+const heroInView = ref(true);
+const isTabHidden = ref(typeof document !== 'undefined' ? document.hidden : false);
 let animFrameId = null;
+let heroObserver = null;
 let isUnmounted = false;
 let loadSeq = 0;
 
-const REVIEW_TIERS = [
-  RANK_META.diamond,
-  RANK_META.platinum,
-  RANK_META.gold,
-  RANK_META.silver,
-  RANK_META.bronze,
-  RANK_META.dirt,
-];
+const REVIEW_TIERS = computed(() => getRankTiers());
 
-const MD_TOOLS = [
-  { label: 'B', title: 'Bold (**text**)', prefix: '**', suffix: '**', placeholder: 'bold text' },
-  { label: 'I', title: 'Italic (*text*)', prefix: '*', suffix: '*', placeholder: 'italic text' },
-  { label: 'S', title: 'Strikethrough (~~text~~)', prefix: '~~', suffix: '~~', placeholder: 'struck text' },
-  { label: 'H2', title: 'Heading (## Heading)', prefix: '## ', suffix: '', placeholder: 'Section title', lineStart: true },
-  { label: 'Quote', title: 'Blockquote (> quote)', prefix: '> ', suffix: '', placeholder: 'Key takeaway', lineStart: true },
-  { label: 'List', title: 'Bullet list (- item)', prefix: '- ', suffix: '', placeholder: 'Point', lineStart: true },
-  { label: 'Code', title: 'Inline code (`code`)', prefix: '`', suffix: '`', placeholder: 'code' },
-  { label: 'HR', title: 'Divider (---)', prefix: '\n---\n', suffix: '', placeholder: '' },
-];
+const MD_TOOLS = computed(() => [
+  { id: 'b', label: t('rate.md.boldLabel'), title: t('rate.md.boldTitle'), prefix: '**', suffix: '**', placeholder: t('rate.md.boldPlaceholder') },
+  { id: 'i', label: t('rate.md.italicLabel'), title: t('rate.md.italicTitle'), prefix: '*', suffix: '*', placeholder: t('rate.md.italicPlaceholder') },
+  { id: 's', label: t('rate.md.strikeLabel'), title: t('rate.md.strikeTitle'), prefix: '~~', suffix: '~~', placeholder: t('rate.md.strikePlaceholder') },
+  { id: 'h2', label: t('rate.md.h2Label'), title: t('rate.md.h2Title'), prefix: '## ', suffix: '', placeholder: t('rate.md.h2Placeholder'), lineStart: true },
+  { id: 'quote', label: t('rate.md.quoteLabel'), title: t('rate.md.quoteTitle'), prefix: '> ', suffix: '', placeholder: t('rate.md.quotePlaceholder'), lineStart: true },
+  { id: 'list', label: t('rate.md.listLabel'), title: t('rate.md.listTitle'), prefix: '- ', suffix: '', placeholder: t('rate.md.listPlaceholder'), lineStart: true },
+  { id: 'code', label: t('rate.md.codeLabel'), title: t('rate.md.codeTitle'), prefix: '`', suffix: '`', placeholder: t('rate.md.codePlaceholder') },
+  { id: 'hr', label: t('rate.md.hrLabel'), title: t('rate.md.hrTitle'), prefix: '\n---\n', suffix: '', placeholder: '' },
+]);
 
-const coreCriteria = CRITERIA_CONFIG.filter((c) => c.key !== 'impression');
-const impressionCriteria = CRITERIA_CONFIG.find((c) => c.key === 'impression');
+const criteriaList = computed(() => getCriteriaConfig());
+const coreCriteria = computed(() => criteriaList.value.filter((c) => c.key !== 'impression'));
+const impressionCriteria = computed(() => criteriaList.value.find((c) => c.key === 'impression'));
 
-const SCORE_PRESETS = [
+const SCORE_PRESETS = computed(() => [
   {
-    label: 'DIRT',
+    id: 'dirt',
+    label: getRankMeta('dirt').label,
     values: { idea: 1, quality: 1, emotion: 1, structure: 1, meaning: 1, re_experience: 1, impression: 1 },
   },
   {
-    label: 'MID',
+    id: 'mid',
+    label: t('rate.presetMid'),
     values: { idea: 3, quality: 3, emotion: 3, structure: 3, meaning: 2, re_experience: 2, impression: 5 },
   },
   {
-    label: 'GOLD',
+    id: 'gold',
+    label: getRankMeta('gold').label,
     values: { idea: 4, quality: 4, emotion: 3, structure: 4, meaning: 3, re_experience: 3, impression: 7 },
   },
   {
-    label: 'PEAK',
+    id: 'peak',
+    label: t('rate.presetPeak'),
     values: { idea: 5, quality: 5, emotion: 4, structure: 5, meaning: 4, re_experience: 4, impression: 9 },
   },
   {
-    label: 'MAX 25',
+    id: 'max',
+    label: t('rate.presetMax'),
     values: { idea: 5, quality: 5, emotion: 5, structure: 5, meaning: 5, re_experience: 5, impression: 10 },
   },
-];
+]);
 
 const form = reactive({
   idea: 3,
@@ -1308,11 +1353,23 @@ const currentRankMeta = computed(() =>
 );
 
 const heroTierKey = computed(() => (hasRatings.value ? currentRankMeta.value.key : 'unrated'));
-const heroIsDark = computed(() => hasRatings.value && Boolean(currentRankMeta.value.isDarkCard));
+const heroIsDark = computed(
+  () => themeStore.isDark.value || (hasRatings.value && Boolean(currentRankMeta.value.isDarkCard))
+);
 const isLongDescription = computed(() => String(item.value?.description || '').length > 260);
+
+const glassSheenStyle = computed(() => ({
+  filter: 'url(#glass-distortion)',
+  background: themeStore.isDark.value
+    ? 'linear-gradient(135deg, rgba(17, 16, 20, 0.65), rgba(36, 34, 44, 0.25))'
+    : 'linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.2))',
+}));
 
 const previewScore = computed(() => calculateRatingResult(form));
 const previewRankMeta = computed(() => getRankMeta(previewScore.value));
+const previewIsDark = computed(
+  () => themeStore.isDark.value || Boolean(previewRankMeta.value.isDarkCard)
+);
 
 const previewPercent = computed(() => {
   const pct = ((previewScore.value - 4.8) / (25 - 4.8)) * 100;
@@ -1321,12 +1378,12 @@ const previewPercent = computed(() => {
 
 const nextTierHint = computed(() => {
   const s = previewScore.value;
-  if (s > 22) return 'TOP TIER UNLOCKED — DIAMOND';
-  if (s > 19) return `+${(22.01 - s).toFixed(2)} PTS TO DIAMOND`;
-  if (s > 15) return `+${(19.01 - s).toFixed(2)} PTS TO PLATINUM`;
-  if (s > 10) return `+${(15.01 - s).toFixed(2)} PTS TO GOLD`;
-  if (s > 5) return `+${(10.01 - s).toFixed(2)} PTS TO SILVER`;
-  return `+${(5.01 - s).toFixed(2)} PTS TO BRONZE`;
+  if (s > 22) return t('rate.topTierUnlocked', { rank: getRankMeta('diamond').label });
+  if (s > 19) return t('rate.ptsToNextTier', { pts: (22.01 - s).toFixed(2), rank: getRankMeta('diamond').label });
+  if (s > 15) return t('rate.ptsToNextTier', { pts: (19.01 - s).toFixed(2), rank: getRankMeta('platinum').label });
+  if (s > 10) return t('rate.ptsToNextTier', { pts: (15.01 - s).toFixed(2), rank: getRankMeta('gold').label });
+  if (s > 5) return t('rate.ptsToNextTier', { pts: (10.01 - s).toFixed(2), rank: getRankMeta('silver').label });
+  return t('rate.ptsToNextTier', { pts: (5.01 - s).toFixed(2), rank: getRankMeta('bronze').label });
 });
 
 const myRankMeta = computed(() =>
@@ -1436,17 +1493,9 @@ function scrollToRatingConsole() {
   ratingConsoleRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function formatDate(iso) {
-  if (!iso) return 'Just now';
-  try {
-    return new Date(iso).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
-  }
+function formatReviewDate(iso) {
+  if (!iso) return t('common.justNow');
+  return formatDate(iso) || t('common.justNow');
 }
 
 async function fetchAlreadyRatedSafe() {
@@ -1483,7 +1532,7 @@ async function loadAll() {
     applyTierTheme(heroTierKey.value);
   } catch (err) {
     if (isUnmounted || seq !== loadSeq) return;
-    errorMsg.value = extractApiError(err, 'Could not load object details.');
+    errorMsg.value = extractApiError(err, t('errors.loadItem'));
     resetColors();
   } finally {
     if (!isUnmounted && seq === loadSeq) {
@@ -1510,26 +1559,42 @@ async function refreshRatingsOnly() {
   }
 }
 
-async function toggleFavorite() {
+async function toggleFavorite(e) {
   if (!authStore.isAuth.value) {
-    toast.info('Sign in to bookmark items to your favorites.');
+    toast.info(t('rate.signInToFavoriteToast'));
     router.push({ name: 'login', query: { redirect: route.fullPath } });
     return;
   }
   if (!item.value || favLoading.value) return;
 
   const previous = Boolean(item.value.is_favorite);
+  if (typeof window !== 'undefined' && e) {
+    const dark = themeStore.isDark.value;
+    window.dispatchEvent(
+      new CustomEvent('kockers:spark', {
+        detail: {
+          x: e.clientX,
+          y: e.clientY,
+          count: 14,
+          color: previous ? (dark ? '#F5F0EC' : '#240A07') : colorStore.logoColor || (dark ? '#F06458' : '#A8362C'),
+          boost: true,
+        },
+      })
+    );
+  }
   item.value.is_favorite = !previous;
   favLoading.value = true;
   try {
     const { data } = await api.post(`/items/${item.value.id}/favorite`);
     item.value.is_favorite = Boolean(data?.is_favorite);
     toast.success(
-      item.value.is_favorite ? 'Pinned to your Favorites.' : 'Removed from Favorites.'
+      item.value.is_favorite
+        ? t('toast.addedFavorite', { title: item.value.title })
+        : t('toast.removedFavorite', { title: item.value.title })
     );
   } catch (err) {
     item.value.is_favorite = previous;
-    toast.error(extractApiError(err, 'Could not update favorite status.'));
+    toast.error(extractApiError(err, t('errors.updateFavorite')));
   } finally {
     favLoading.value = false;
   }
@@ -1538,6 +1603,9 @@ async function toggleFavorite() {
 async function submitRating() {
   submitError.value = '';
   submittingRating.value = true;
+  const submittedScore = previewScore.value;
+  const submittedRankLabel = previewRankMeta.value.label;
+  const submittedTierBg = previewRankMeta.value.bg;
   try {
     const payload = {
       idea: Number(form.idea),
@@ -1554,12 +1622,32 @@ async function submitRating() {
     }
 
     await api.post(`/items/${itemId.value}/ratings`, payload);
-    toast.success(`Rating submitted (${formatScore(previewScore.value)})!`);
+    if (typeof window !== 'undefined') {
+      const anchorEl = previewCardRef.value || submitBtnRef.value;
+      const rect = anchorEl?.getBoundingClientRect();
+      window.dispatchEvent(
+        new CustomEvent('kockers:spark', {
+          detail: {
+            x: rect ? rect.left + rect.width * 0.5 : window.innerWidth * 0.5,
+            y: rect ? rect.top + rect.height * 0.45 : window.innerHeight * 0.4,
+            count: 18,
+            color: submittedTierBg || colorStore.accentColor,
+            boost: true,
+          },
+        })
+      );
+    }
+    toast.success(
+      t('toast.ratingSubmitted', {
+        rank: submittedRankLabel,
+        score: formatScore(submittedScore),
+      })
+    );
     form.description = '';
     reviewTab.value = 'write';
     await refreshRatingsOnly();
   } catch (err) {
-    submitError.value = extractApiError(err, 'Failed to submit rating.');
+    submitError.value = extractApiError(err, t('errors.submitRating'));
   } finally {
     submittingRating.value = false;
   }
@@ -1570,29 +1658,104 @@ async function handleDeleteRating(ratingId) {
   deletingRating.value = true;
   try {
     await api.delete(`/ratings/${ratingId}`);
-    toast.info('Your verdict was removed.');
+    toast.info(t('toast.ratingDeleted'));
     await refreshRatingsOnly();
   } catch (err) {
-    toast.error(extractApiError(err, 'Failed to delete rating.'));
+    toast.error(extractApiError(err, t('errors.deleteRating')));
   } finally {
     deletingRating.value = false;
   }
 }
 
+const shouldShimmerGlass = computed(
+  () =>
+    perfState.tier === 'high' &&
+    !perfState.isReducedMotion &&
+    heroInView.value &&
+    !isTabHidden.value &&
+    !loading.value &&
+    Boolean(item.value)
+);
+
+let shimmerTick = 0;
+
+function stopGlassShimmer() {
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
+  }
+}
+
 function startGlassShimmer() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let tick = 0;
+  if (animFrameId !== null || !shouldShimmerGlass.value) return;
   const loop = () => {
-    tick += 0.015;
+    animFrameId = null;
+    if (!shouldShimmerGlass.value || isUnmounted) return;
+    shimmerTick += 0.015;
     if (turbulenceRef.value) {
-      const fx = (0.011 + Math.sin(tick) * 0.002).toFixed(4);
-      const fy = (0.015 + Math.cos(tick * 0.8) * 0.002).toFixed(4);
+      const fx = (0.011 + Math.sin(shimmerTick) * 0.002).toFixed(4);
+      const fy = (0.015 + Math.cos(shimmerTick * 0.8) * 0.002).toFixed(4);
       turbulenceRef.value.setAttribute('baseFrequency', `${fx} ${fy}`);
     }
     animFrameId = requestAnimationFrame(loop);
   };
   animFrameId = requestAnimationFrame(loop);
 }
+
+function onVisibilityChange() {
+  isTabHidden.value = typeof document !== 'undefined' ? document.hidden : false;
+}
+
+watch(shouldShimmerGlass, (active) => {
+  if (active) {
+    startGlassShimmer();
+  } else {
+    stopGlassShimmer();
+  }
+});
+
+watch(heroStageRef, (el) => {
+  if (heroObserver) {
+    heroObserver.disconnect();
+    heroObserver = null;
+  }
+  if (!el || typeof IntersectionObserver === 'undefined') {
+    heroInView.value = true;
+    return;
+  }
+  heroObserver = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      heroInView.value = entry.isIntersecting;
+    },
+    { threshold: 0.02 }
+  );
+  heroObserver.observe(el);
+});
+
+watch(
+  () => previewRankMeta.value.key,
+  (newTier, oldTier) => {
+    if (!oldTier || newTier === oldTier) return;
+    const upgraded = (TIER_ORDER[newTier] || 0) > (TIER_ORDER[oldTier] || 0);
+    if (!upgraded || !['gold', 'platinum', 'diamond'].includes(newTier)) return;
+    if (!previewCardRef.value || typeof window === 'undefined') return;
+    const rect = previewCardRef.value.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    window.dispatchEvent(
+      new CustomEvent('kockers:spark', {
+        detail: {
+          x: rect.left + rect.width * 0.72,
+          y: rect.top + rect.height * 0.38,
+          count: newTier === 'diamond' ? 16 : 12,
+          color: previewRankMeta.value.bg,
+          boost: newTier !== 'gold',
+        },
+      })
+    );
+  }
+);
 
 watch(itemId, () => {
   resetColors();
@@ -1608,13 +1771,25 @@ watch(
 );
 
 onMounted(() => {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', onVisibilityChange);
+  }
   loadAll();
-  startGlassShimmer();
+  if (shouldShimmerGlass.value) {
+    startGlassShimmer();
+  }
 });
 
 onUnmounted(() => {
   isUnmounted = true;
-  if (animFrameId) cancelAnimationFrame(animFrameId);
+  stopGlassShimmer();
+  if (heroObserver) {
+    heroObserver.disconnect();
+    heroObserver = null;
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+  }
   resetColors();
 });
 </script>

@@ -1,17 +1,22 @@
 <template>
   <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-    <nav class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold uppercase text-[#4E140E]">
-      <router-link to="/categories" class="hover:text-[#A8362C] hover:underline">Categories</router-link>
-      <span>/</span>
-      <router-link :to="`/categories/${categoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[#A8362C] hover:underline">
-        {{ subcategory?.category?.name || 'Category' }}
+    <nav
+      class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold uppercase text-[var(--tier-muted)]"
+      :aria-label="t('nav.breadcrumb')"
+    >
+      <router-link to="/categories" class="hover:text-[var(--kr-crimson)] hover:underline">
+        {{ t('nav.catalog') }}
       </router-link>
       <span>/</span>
-      <router-link :to="`/categories/${categoryId}/${subcategoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[#A8362C] hover:underline">
-        {{ subcategory?.name || 'Subcategory' }}
+      <router-link :to="`/categories/${categoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
+        {{ subcategory?.category?.name ? translateSeededName(subcategory.category.name) : t('catalog.categoryFallback') }}
       </router-link>
       <span>/</span>
-      <span>Add Item</span>
+      <router-link :to="`/categories/${categoryId}/${subcategoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
+        {{ subcategory?.name ? translateSeededName(subcategory.name) : t('catalog.subcategoryFallback') }}
+      </router-link>
+      <span>/</span>
+      <span>{{ t('catalog.addItem') }}</span>
     </nav>
 
     <div class="card-poster relative mt-4 overflow-hidden p-6 sm:p-8">
@@ -20,67 +25,75 @@
         aria-hidden="true"
       />
 
-      <span class="inline-block rounded-full border border-[#240A07] bg-[#A3D842] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[#240A07]">
-        NEW ITEM
+      <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)]">
+        {{ t('catalog.newItemBadge') }}
       </span>
-      <h1 class="mt-2 font-display text-3xl font-extrabold text-[#240A07]">
-        Add New Item
+      <h1 class="mt-2 font-display text-3xl font-extrabold text-[var(--tier-ink)]">
+        {{ t('catalog.addItemTitle') }}
       </h1>
-      <p class="mt-1.5 text-sm font-medium text-[#4E140E] [overflow-wrap:anywhere]">
-        Posting to <strong class="text-[#240A07]">{{ subcategory?.name || 'this subcategory' }}</strong>. Upload a crisp cover image for the item card.
+      <p class="mt-1.5 text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+        {{ t('catalog.postingTo') }}
+        <strong class="text-[var(--tier-ink)]">
+          {{ subcategory?.name ? translateSeededName(subcategory.name) : t('catalog.thisSubcategory') }}
+        </strong>.
+        {{ t('catalog.postingToSuffix') }}
       </p>
 
       <form class="mt-7 grid gap-8 md:grid-cols-12" novalidate @submit.prevent="handleSubmit">
         <!-- Form Fields -->
         <div class="min-w-0 space-y-5 md:col-span-7">
           <div>
-            <label for="item-title" class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-              Title
+            <label for="item-title" class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+              {{ t('catalog.itemTitleLabel') }}
             </label>
             <input
               id="item-title"
               v-model.trim="title"
               type="text"
               maxlength="120"
-              placeholder="e.g. Interstellar, Matcha Latte, Sony WH-1000XM5"
+              :placeholder="t('catalog.itemTitlePlaceholder')"
               class="input-street"
               required
             />
-            <p v-if="errors.title" class="mt-1.5 font-mono text-xs font-bold text-[#A8362C]">
+            <p v-if="errors.title" class="mt-1.5 font-mono text-xs font-bold text-[var(--kr-crimson)]">
               {{ errors.title }}
             </p>
           </div>
 
           <div>
-            <label for="item-desc" class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-              Description
+            <label for="item-desc" class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+              {{ t('catalog.itemDescLabel') }}
             </label>
             <textarea
               id="item-desc"
               v-model.trim="description"
               rows="5"
               maxlength="1500"
-              placeholder="Add helpful context — what it is, where it's from, or why people should rate it..."
+              :placeholder="t('catalog.itemDescPlaceholder')"
               class="input-street resize-y"
               required
             />
-            <p v-if="errors.description" class="mt-1.5 font-mono text-xs font-bold text-[#A8362C]">
+            <p v-if="errors.description" class="mt-1.5 font-mono text-xs font-bold text-[var(--kr-crimson)]">
               {{ errors.description }}
             </p>
           </div>
 
           <div>
-            <span class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-              Cover Art (JPEG / PNG / WEBP)
+            <span class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+              {{ t('catalog.coverArtLabel') }}
             </span>
 
             <div
-              class="relative cursor-pointer rounded-2xl border-2 border-dashed border-[#240A07] bg-[#FAF3EE] p-5 text-center transition-colors"
-              :class="dragOver ? 'bg-[#A3D842]/40' : 'hover:bg-[#FAF3EE]/70'"
+              role="button"
+              tabindex="0"
+              class="relative cursor-pointer rounded-[24px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5 text-center transition-colors"
+              :class="dragOver ? 'bg-[var(--tier-accent-soft)]' : 'hover:bg-[var(--kr-surface-elevated)]'"
               @dragover.prevent="dragOver = true"
               @dragleave.prevent="dragOver = false"
               @drop.prevent="handleDrop"
               @click="fileInputRef?.click()"
+              @keydown.enter.prevent="fileInputRef?.click()"
+              @keydown.space.prevent="fileInputRef?.click()"
             >
               <input
                 ref="fileInputRef"
@@ -89,23 +102,23 @@
                 class="hidden"
                 @change="handleFileSelect"
               />
-              <UploadCloud class="mx-auto h-8 w-8 text-[#A8362C]" />
-              <p class="mt-2 text-sm font-bold text-[#240A07] [overflow-wrap:anywhere]">
-                {{ file ? file.name : 'Drop image here or click to browse' }}
+              <UploadCloud class="mx-auto h-8 w-8 text-[var(--kr-crimson)]" />
+              <p class="mt-2 text-sm font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ file ? file.name : t('catalog.dropImagePrompt') }}
               </p>
-              <p class="mt-1 font-mono text-[11px] text-[#4E140E]">
-                Square or vertical image works best • Max 10 MB
+              <p class="mt-1 font-mono text-[11px] text-[var(--tier-muted)]">
+                {{ t('catalog.coverHint') }}
               </p>
             </div>
 
-            <p v-if="errors.photo" class="mt-1.5 font-mono text-xs font-bold text-[#A8362C]">
+            <p v-if="errors.photo" class="mt-1.5 font-mono text-xs font-bold text-[var(--kr-crimson)]">
               {{ errors.photo }}
             </p>
           </div>
 
           <div
             v-if="serverError"
-            class="rounded-[20px] border-2 border-[#240A07] bg-[#FBE2DF] p-3.5 text-sm font-bold text-[#240A07] [overflow-wrap:anywhere]"
+            class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3.5 text-sm font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
           >
             {{ serverError }}
           </div>
@@ -114,53 +127,53 @@
             <button
               type="submit"
               :disabled="submitting"
-              class="btn-street bg-[#A3D842] px-6 py-3 text-sm text-[#240A07] hover:bg-[#8FC837]"
+              class="btn-street bg-[var(--tier-accent)] px-6 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
             >
               <Sparkles class="h-4 w-4" />
-              <span>{{ submitting ? 'Uploading...' : 'Publish Item' }}</span>
+              <span>{{ submitting ? t('catalog.uploading') : t('catalog.publishItem') }}</span>
             </button>
 
             <router-link
               :to="`/categories/${categoryId}/${subcategoryId}`"
-              class="btn-street bg-[#FFFBFB] px-5 py-3 text-sm text-[#240A07]"
+              class="btn-street bg-[var(--kr-surface)] px-5 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--kr-surface-soft)]"
             >
-              Cancel
+              {{ t('common.cancel') }}
             </router-link>
           </div>
         </div>
 
         <!-- Cover Preview -->
         <div class="min-w-0 md:col-span-5">
-          <p class="mb-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-            Card Preview
+          <p class="mb-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+            {{ t('catalog.cardPreviewLabel') }}
           </p>
           <div class="card-poster relative overflow-hidden p-3">
-            <div class="relative aspect-square w-full overflow-hidden rounded-full border-2 border-[#240A07] bg-[#FAF3EE]">
+            <div class="relative aspect-square w-full overflow-hidden rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)]">
               <img
                 v-if="previewUrl"
                 :src="previewUrl"
-                alt="Cover preview"
+                :alt="t('catalog.coverPreviewText')"
                 class="h-full w-full object-cover"
               />
               <div v-else class="bg-halftone flex h-full w-full flex-col items-center justify-center p-6 text-center">
-                <ImageIcon class="h-10 w-10 text-[#240A07]/35" />
-                <span class="mt-2 font-mono text-xs font-bold uppercase text-[#4E140E]/70">
-                  COVER PREVIEW
+                <ImageIcon class="h-10 w-10 text-[var(--tier-muted)]/45" />
+                <span class="mt-2 font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">
+                  {{ t('catalog.coverPreviewText') }}
                 </span>
               </div>
             </div>
 
             <div class="mt-3 flex items-center justify-between gap-2 px-1">
-              <p class="min-w-0 truncate font-display text-base font-extrabold text-[#240A07]">
-                {{ title || 'Untitled Item' }}
+              <p class="min-w-0 truncate font-display text-base font-extrabold text-[var(--tier-ink)]">
+                {{ title || t('catalog.untitledItem') }}
               </p>
               <button
                 v-if="file"
                 type="button"
-                class="shrink-0 rounded-full border border-[#240A07] bg-[#FBE2DF] px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[#240A07]"
+                class="shrink-0 cursor-pointer rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)]"
                 @click="clearFile"
               >
-                Clear
+                {{ t('common.clear') }}
               </button>
             </div>
           </div>
@@ -176,6 +189,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { Image as ImageIcon, Sparkles, UploadCloud } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { toast } from '@/store/toastStore';
+import { t, translateSeededName } from '@/i18n';
 
 const route = useRoute();
 const router = useRouter();
@@ -204,11 +218,11 @@ function validateAndSetFile(selected) {
   errors.photo = '';
   if (!selected) return;
   if (!ALLOWED_TYPES.includes(selected.type)) {
-    errors.photo = 'Only JPEG, PNG, or WEBP images are supported.';
+    errors.photo = t('catalog.photoTypeError');
     return;
   }
   if (selected.size > 10 * 1024 * 1024) {
-    errors.photo = 'Image must be 10 MB or smaller.';
+    errors.photo = t('catalog.photoSizeError');
     return;
   }
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
@@ -241,13 +255,13 @@ async function handleSubmit() {
   serverError.value = '';
 
   if (title.value.length < 2) {
-    errors.title = 'Title must be at least 2 characters.';
+    errors.title = t('catalog.titleMinError');
   }
   if (description.value.length < 3) {
-    errors.description = 'Description must be at least 3 characters.';
+    errors.description = t('catalog.descMinError');
   }
   if (!file.value) {
-    errors.photo = 'Please choose a JPEG, PNG, or WEBP cover image.';
+    errors.photo = t('catalog.photoRequiredError');
   }
   if (errors.title || errors.description || errors.photo) return;
 
@@ -260,10 +274,10 @@ async function handleSubmit() {
     formData.append('photo', file.value);
 
     const { data } = await api.post('/items', formData);
-    toast.success(`"${data.title}" published!`);
+    toast.success(t('toast.itemPublished', { title: data.title }));
     router.push(`/categories/${categoryId.value}/${subcategoryId.value}/${data.id}/rate`);
   } catch (err) {
-    serverError.value = extractApiError(err, 'Failed to publish object.');
+    serverError.value = extractApiError(err, t('errors.publishItem'));
   } finally {
     submitting.value = false;
   }

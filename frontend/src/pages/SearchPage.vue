@@ -1,153 +1,189 @@
 <template>
   <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+    <Teleport to="body">
+      <ChromeStage3D
+        v-if="canUseWebGL"
+        preset="tier"
+        tier-key="unrated"
+        class="pointer-events-none fixed inset-0 z-0 hidden h-full w-full opacity-80 lg:block"
+      />
+    </Teleport>
     <!-- Top ZineFoil Collectible Search Console -->
-    <div class="card-zine-deck relative flex flex-row overflow-visible bg-[#FAF3EE]">
-      <!-- Subtle Floating Sparkle -->
-      <svg
-        class="animate-sparkle pointer-events-none absolute -right-3 -top-3 z-30 h-7 w-7 drop-shadow-[1px_2px_0px_#240A07]"
-        viewBox="0 0 32 32"
-        aria-hidden="true"
-      >
-        <path
-          d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-          fill="#A3D842"
-          stroke="#240A07"
-          stroke-width="1.6"
-          stroke-linejoin="round"
-        />
-      </svg>
+    <div class="card-zine-deck relative flex flex-row overflow-visible bg-[var(--kr-surface-soft)]">
+      <div class="relative flex min-w-0 flex-1 flex-row overflow-hidden rounded-[22px]">
+        <div class="relative min-w-0 flex-1 p-6 sm:p-9">
+          <div
+            class="pointer-events-none absolute inset-0 z-0"
+            aria-hidden="true"
+          >
+            <ShaderStreetCanvas
+              :intensity="0.72"
+              :speed="0.38"
+            />
+          </div>
+          <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
+          <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
+          <div class="relative z-10">
+            <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-[var(--tier-contrast-ink)]">
+              {{ t('search.badge') }}
+            </span>
+            <KineticText
+              :text="t('search.title')"
+              tag="h1"
+              mode="rise"
+              class="mt-3 font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
+            />
+            <p class="mt-2.5 max-w-2xl text-sm font-medium leading-relaxed text-[var(--tier-muted)] sm:text-base">
+              {{ t('search.subtitle') }}
+            </p>
 
-      <div class="relative min-w-0 flex-1 overflow-hidden rounded-l-[22px] p-6 sm:p-9">
-        <div class="relative z-10">
-          <span class="inline-block rounded-full border border-[#240A07] bg-[#A3D842] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-[#240A07]">
-            EXPLORE ALL
-          </span>
-          <h1 class="mt-3 font-display text-3xl font-extrabold text-[#240A07] sm:text-5xl">
-            Search &amp; Filter
-          </h1>
-          <p class="mt-2.5 max-w-2xl text-sm font-medium leading-relaxed text-[#4E140E] sm:text-base">
-            Search anything rated on Kockers by keyword, category, or rank tier.
-          </p>
+            <!-- Search Input + Sort Controls -->
+            <div class="mt-7 grid gap-5 md:grid-cols-12">
+              <div class="min-w-0 md:col-span-8">
+                <label for="archive-search-input" class="mb-2 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+                  {{ t('search.queryLabel') }}
+                </label>
+                <div class="relative">
+                  <Search class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tier-muted)]" />
+                  <input
+                    id="archive-search-input"
+                    v-model="query"
+                    type="search"
+                    :placeholder="t('search.queryPlaceholder')"
+                    class="input-street pl-11"
+                  />
+                </div>
+              </div>
 
-          <!-- Search Input + Sort Controls -->
-          <div class="mt-7 grid gap-5 md:grid-cols-12">
-            <div class="min-w-0 md:col-span-8">
-              <label for="archive-search-input" class="mb-2 block font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-                Keyword Query
-              </label>
-              <div class="relative">
-                <Search class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E140E]" />
-                <input
-                  id="archive-search-input"
-                  v-model="query"
-                  type="search"
-                  placeholder="Search title or description..."
-                  class="input-street pl-11"
+              <div class="min-w-0 md:col-span-4">
+                <label for="archive-sort-select" class="mb-2 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
+                  {{ t('search.sortLabel') }}
+                </label>
+                <StreetSelect
+                  id="archive-sort-select"
+                  v-model="sort"
+                  :options="sortOptions"
+                  :aria-label="t('search.sortLabel')"
                 />
               </div>
             </div>
 
-            <div class="min-w-0 md:col-span-4">
-              <label for="archive-sort-select" class="mb-2 block font-mono text-xs font-bold uppercase tracking-wider text-[#240A07]">
-                Sort Order
-              </label>
-              <StreetSelect
-                id="archive-sort-select"
-                v-model="sort"
-                :options="sortOptions"
-                aria-label="Sort order"
-              />
+            <!-- Category Filter Pills -->
+            <div class="mt-6">
+              <p class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('search.categoryFilter') }}
+              </p>
+              <div class="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  class="btn-street px-4 py-1.5 text-xs"
+                  :class="
+                    categoryId === ''
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="categoryId = ''"
+                >
+                  {{ t('search.allCategories') }}
+                </button>
+                <button
+                  v-for="cat in categories"
+                  :key="cat.id"
+                  type="button"
+                  class="btn-street max-w-full px-4 py-1.5 text-xs"
+                  :class="
+                    categoryId === cat.id
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="categoryId = categoryId === cat.id ? '' : cat.id"
+                >
+                  <span class="min-w-0 truncate">{{ translateSeededName(cat.name) }}</span>
+                </button>
+              </div>
             </div>
-          </div>
 
-          <!-- Category Filter Pills -->
-          <div class="mt-6">
-            <p class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#4E140E]">
-              Category Filter
-            </p>
-            <div class="flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                class="btn-street px-4 py-1.5 text-xs"
-                :class="categoryId === '' ? 'bg-[#A3D842] text-[#240A07]' : 'bg-[#FFFBFB] text-[#240A07]'"
-                @click="categoryId = ''"
-              >
-                All Categories
-              </button>
-              <button
-                v-for="cat in categories"
-                :key="cat.id"
-                type="button"
-                class="btn-street max-w-full px-4 py-1.5 text-xs"
-                :class="categoryId === cat.id ? 'bg-[#A3D842] text-[#240A07]' : 'bg-[#FFFBFB] text-[#240A07]'"
-                @click="categoryId = categoryId === cat.id ? '' : cat.id"
-              >
-                <span class="min-w-0 truncate">{{ cat.name }}</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Rank Filter Pills -->
-          <div class="mt-5">
-            <p class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#4E140E]">
-              Rank Tier
-            </p>
-            <div class="flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                class="btn-street px-4 py-1.5 text-xs"
-                :class="rank === '' ? 'bg-[#A3D842] text-[#240A07]' : 'bg-[#FFFBFB] text-[#240A07]'"
-                @click="rank = ''"
-              >
-                Any Tier
-              </button>
-              <button
-                v-for="tier in rankTiers"
-                :key="tier.key"
-                type="button"
-                class="btn-street gap-2.5 px-4 py-1.5 text-xs uppercase"
-                :style="rank === tier.key ? { backgroundColor: tier.bg, color: tier.text } : { backgroundColor: '#FFFBFB', color: '#240A07' }"
-                @click="rank = rank === tier.key ? '' : tier.key"
-              >
-                <img :src="tier.gif" :alt="tier.label" class="medal-gif h-7 w-7 shrink-0 object-contain" />
-                <span>{{ tier.label }}</span>
-              </button>
+            <!-- Rank Filter Pills -->
+            <div class="mt-5">
+              <p class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('search.rankFilter') }}
+              </p>
+              <div class="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  class="btn-street px-4 py-1.5 text-xs"
+                  :class="
+                    rank === ''
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="rank = ''"
+                >
+                  {{ t('search.anyTier') }}
+                </button>
+                <button
+                  v-for="tier in rankTiers"
+                  :key="tier.key"
+                  type="button"
+                  class="btn-street gap-2.5 px-4 py-1.5 text-xs uppercase"
+                  :style="
+                    rank === tier.key
+                      ? { backgroundColor: tier.bg, color: tier.text }
+                      : { backgroundColor: 'var(--kr-surface)', color: 'var(--tier-ink)' }
+                  "
+                  @click="rank = rank === tier.key ? '' : tier.key"
+                >
+                  <img :src="tier.gif" :alt="tier.label" class="medal-gif h-7 w-7 shrink-0 object-contain" />
+                  <span>{{ tier.label }}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Vertical Right Collectible Foil Spine -->
-      <div
-        class="foil-sheen foil-spine-lime relative hidden w-10 shrink-0 flex-col items-center justify-between overflow-hidden rounded-r-[22px] border-l-2 border-[#240A07] py-6 select-none sm:flex"
-        aria-hidden="true"
-      >
-        <div class="flex flex-col items-center gap-3">
-          <span class="font-display text-xs font-extrabold leading-none">K</span>
-          <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.24em]">
-            SEARCH // ALL
+        <!-- Hairline Divider (separate from rounded container) -->
+        <div
+          class="hidden w-[2px] shrink-0 bg-[var(--kr-outline)] sm:block"
+          aria-hidden="true"
+        />
+
+        <!-- Vertical Right Collectible Foil Spine -->
+        <div
+          class="foil-sheen foil-spine-lime relative hidden w-10 shrink-0 flex-col items-center justify-between overflow-hidden py-6 select-none sm:flex"
+          aria-hidden="true"
+        >
+          <div class="flex flex-col items-center gap-3">
+            <span class="font-display text-xs font-extrabold leading-none">K</span>
+            <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.24em]">
+              {{ t('search.spineLabel') }}
+            </span>
+          </div>
+          <span class="writing-vertical font-mono text-[10px] font-bold uppercase">
+            {{ tp('common.items', total) }}
           </span>
         </div>
-        <span class="writing-vertical font-mono text-[10px] font-bold">
-          {{ total }} ITEMS
-        </span>
       </div>
     </div>
 
     <!-- Results Telemetry Bar -->
     <div class="mt-10 flex flex-wrap items-center justify-between gap-3">
-      <div class="inline-flex items-center gap-2 rounded-full border-2 border-[#240A07] bg-[#FAF3EE] px-4 py-1.5 font-mono text-xs font-bold uppercase text-[#240A07]">
-        <span>SHOWING {{ items.length }} OF {{ total }} ITEMS</span>
+      <div class="inline-flex items-center gap-2 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-1.5 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+        <span>
+          {{ t('search.showingPrefix') }}
+          <CountUpScore :value="items.length" :decimals="0" />
+          {{ t('search.showingMid') }}
+          <CountUpScore :value="total" :decimals="0" />
+        </span>
       </div>
 
       <button
         v-if="hasActiveFilters"
         type="button"
-        class="btn-street bg-[#FFFBFB] px-4 py-2 text-xs text-[#A8362C] hover:bg-[#FBE2DF]"
+        class="btn-street bg-[var(--kr-surface)] px-4 py-2 text-xs text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
         @click="clearFilters"
       >
         <RotateCcw class="h-3.5 w-3.5" />
-        <span>Clear Filters</span>
+        <span>{{ t('search.clearFilters') }}</span>
       </button>
     </div>
 
@@ -157,11 +193,15 @@
     </div>
 
     <!-- Error State -->
-    <div v-else-if="errorMsg" class="card-poster mt-8 bg-[#FBE2DF] p-10 text-center">
-      <p class="font-display text-xl font-extrabold text-[#240A07]">Search Request Failed</p>
-      <p class="mt-2 text-sm text-[#4E140E] [overflow-wrap:anywhere]">{{ errorMsg }}</p>
-      <button type="button" class="btn-street mt-4 bg-[#FFFBFB] px-5 py-2 text-sm text-[#240A07]" @click="runSearch(true)">
-        Retry
+    <div v-else-if="errorMsg" class="card-poster mt-8 bg-[var(--kr-danger-bg)] p-10 text-center">
+      <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('search.failedTitle') }}</p>
+      <p class="mt-2 text-sm text-[var(--tier-muted)] [overflow-wrap:anywhere]">{{ errorMsg }}</p>
+      <button
+        type="button"
+        class="btn-street mt-4 bg-[var(--kr-surface)] px-5 py-2 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+        @click="runSearch(true)"
+      >
+        {{ t('common.retry') }}
       </button>
     </div>
 
@@ -172,50 +212,61 @@
       </div>
 
       <div v-if="items.length < total" class="mt-10 flex justify-center">
-        <button
-          type="button"
-          :disabled="loadingMore"
-          class="btn-street bg-[#A3D842] px-6 py-3 text-sm text-[#240A07]"
-          @click="loadMore"
-        >
-          <span>{{ loadingMore ? 'Loading...' : 'Load More' }}</span>
-        </button>
+        <MagneticWrap>
+          <button
+            type="button"
+            :disabled="loadingMore"
+            class="btn-street bg-[var(--tier-accent)] px-6 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+            @click="loadMore"
+          >
+            <span>{{ loadingMore ? t('common.loading') : t('common.loadMore') }}</span>
+          </button>
+        </MagneticWrap>
       </div>
     </template>
 
     <!-- Empty Results -->
     <div v-else class="card-poster bg-halftone mt-6 flex flex-col items-center gap-3 p-12 text-center">
-      <SearchX class="h-10 w-10 text-[#A8362C]" />
-      <h2 class="font-display text-2xl font-extrabold text-[#240A07]">Nothing Found</h2>
-      <p class="max-w-md text-sm text-[#4E140E]">
-        Try loosening your keyword or clearing one of the active rank/category filters.
+      <SearchX class="h-10 w-10 text-[var(--kr-crimson)]" />
+      <h2 class="font-display text-2xl font-extrabold text-[var(--tier-ink)]">{{ t('search.nothingFound') }}</h2>
+      <p class="max-w-md text-sm text-[var(--tier-muted)]">
+        {{ t('search.nothingFoundHint') }}
       </p>
       <button
         v-if="hasActiveFilters"
         type="button"
-        class="btn-street mt-2 bg-[#A3D842] px-5 py-2.5 text-sm text-[#240A07]"
+        class="btn-street mt-2 bg-[var(--tier-accent)] px-5 py-2.5 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
         @click="clearFilters"
       >
-        Reset All Filters
+        {{ t('search.resetFilters') }}
       </button>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RotateCcw, Search, SearchX } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
-import { RANK_META } from '@/utils/ranking';
+import { t, tp, translateSeededName } from '@/i18n';
+import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import { getRankTiers } from '@/utils/ranking';
 import ItemCard from '@/components/ItemCard.vue';
 import SkeletonCard from '@/components/SkeletonCard.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
+import CountUpScore from '@/components/fx/CountUpScore.vue';
+import KineticText from '@/components/fx/KineticText.vue';
+import MagneticWrap from '@/components/fx/MagneticWrap.vue';
+import ShaderStreetCanvas from '@/components/fx/ShaderStreetCanvas.vue';
 
-const sortOptions = [
-  { value: 'top_rated', label: 'Top Rated First' },
-  { value: 'most_rated', label: 'Most Rated First' },
-  { value: 'newest', label: 'Newest First' },
-];
+const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
+const { canUseWebGL } = usePerformanceTier();
+
+const sortOptions = computed(() => [
+  { value: 'top_rated', label: t('search.sortTopRated') },
+  { value: 'most_rated', label: t('search.sortMostRated') },
+  { value: 'newest', label: t('search.sortNewest') },
+]);
 
 const query = ref('');
 const categoryId = ref('');
@@ -233,14 +284,7 @@ const errorMsg = ref('');
 
 let debounceTimer = null;
 
-const rankTiers = computed(() => [
-  RANK_META.diamond,
-  RANK_META.platinum,
-  RANK_META.gold,
-  RANK_META.silver,
-  RANK_META.bronze,
-  RANK_META.dirt,
-]);
+const rankTiers = computed(() => getRankTiers());
 
 const hasActiveFilters = computed(
   () => Boolean(query.value.trim() || categoryId.value || rank.value || sort.value !== 'top_rated')
@@ -279,7 +323,7 @@ async function runSearch(reset = true) {
     total.value = Number(data?.total ?? nextItems.length);
     items.value = reset ? nextItems : [...items.value, ...nextItems];
   } catch (err) {
-    errorMsg.value = extractApiError(err, 'Could not query search endpoint.');
+    errorMsg.value = extractApiError(err, t('errors.searchFailed'));
   } finally {
     loading.value = false;
     loadingMore.value = false;
@@ -312,5 +356,12 @@ watch([categoryId, rank, sort], () => {
 onMounted(() => {
   fetchCategories();
   runSearch(true);
+});
+
+onUnmounted(() => {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
 });
 </script>

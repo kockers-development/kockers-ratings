@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { t, translateApiError } from '@/i18n';
 
 const api = axios.create({
   baseURL: '/api/v1',
@@ -36,33 +37,52 @@ api.interceptors.response.use(
       }
     }
     return Promise.reject(error);
-  },
+  }
 );
 
 /**
- * Extracts a clean, human-readable message from FastAPI/Axios errors.
+ * Extracts and translates a clean, human-readable message from FastAPI/Axios errors.
  */
-export function extractApiError(err, fallback = 'Request failed. Please try again.') {
-  if (!err) return fallback;
+export function extractApiError(err, fallback = '') {
+  const resolvedFallback = fallback || t('errors.requestFailed');
+  if (!err) return resolvedFallback;
+
+  if (err?.code === 'ECONNABORTED') {
+    return t('errors.timeout');
+  }
+
   const detail = err?.response?.data?.detail;
   if (typeof detail === 'string' && detail.trim()) {
-    return detail.trim();
+    return translateApiError(detail.trim());
   }
+
   if (Array.isArray(detail) && detail.length > 0) {
     const msgs = detail
       .map((entry) => {
-        if (typeof entry === 'string') return entry;
+        if (typeof entry === 'string') return translateApiError(entry);
         if (entry?.msg) {
+          const translated = translateApiError(entry.msg);
           const field = Array.isArray(entry.loc) ? entry.loc[entry.loc.length - 1] : null;
-          return field && field !== 'body' ? `${field}: ${entry.msg}` : entry.msg;
+          return field && field !== 'body' ? `${field}: ${translated}` : translated;
         }
         return null;
       })
       .filter(Boolean);
     if (msgs.length > 0) return msgs.join(' • ');
   }
+
   const message = err?.response?.data?.message || err?.message;
-  return typeof message === 'string' && message.trim() ? message.trim() : fallback;
+  if (typeof message === 'string' && message.trim()) {
+    if (message.trim() === 'Network Error') {
+      return t('errors.network');
+    }
+    if (!err?.response) {
+      return translateApiError(message.trim());
+    }
+    return translateApiError(message.trim());
+  }
+
+  return resolvedFallback;
 }
 
 /**

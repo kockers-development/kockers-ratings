@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 export const CRITERIA_CONFIG = [
   { key: 'idea', label: 'Idea', weight: 0.8, min: 1, max: 5, hint: 'Originality of concept & hook' },
   { key: 'quality', label: 'Quality', weight: 1.0, min: 1, max: 5, hint: 'Craft, polish & technical execution' },
@@ -89,6 +91,14 @@ export const RANK_META = {
   },
 };
 
+export function getCriteriaConfig() {
+  return CRITERIA_CONFIG.map((cfg) => ({
+    ...cfg,
+    label: t(`criteria.${cfg.key}.label`),
+    hint: t(`criteria.${cfg.key}.hint`),
+  }));
+}
+
 export function calculateRatingResult(scores = {}) {
   const idea = Number(scores.idea || 1);
   const quality = Number(scores.quality || 1);
@@ -122,10 +132,24 @@ export function getRankFromScore(score) {
 }
 
 export function getRankMeta(rankOrScore) {
+  let base;
   if (typeof rankOrScore === 'string' && RANK_META[rankOrScore.toLowerCase()]) {
-    return RANK_META[rankOrScore.toLowerCase()];
+    base = RANK_META[rankOrScore.toLowerCase()];
+  } else {
+    base = RANK_META[getRankFromScore(rankOrScore)] || RANK_META.dirt;
   }
-  return RANK_META[getRankFromScore(rankOrScore)] || RANK_META.dirt;
+
+  return {
+    ...base,
+    label: t(`ranking.${base.key}.label`),
+    edition: t(`ranking.${base.key}.edition`),
+  };
+}
+
+export function getRankTiers() {
+  return ['diamond', 'platinum', 'gold', 'silver', 'bronze', 'dirt'].map((key) =>
+    getRankMeta(key)
+  );
 }
 
 export function formatScore(score) {

@@ -131,9 +131,32 @@ def test_profile_includes_user_stats_ratings_and_favorites(
         "ratings_count": 0,
         "avg_score_given": 0.0,
         "favorites_count": 0,
+        "created_items_count": 0,
+        "reviews_written_count": 0,
+        "highest_score": None,
+        "lowest_score": None,
+        "tier_distribution": {
+            "diamond": 0,
+            "platinum": 0,
+            "gold": 0,
+            "silver": 0,
+            "bronze": 0,
+            "dirt": 0,
+        },
+        "avg_attributes": {
+            "idea": 0.0,
+            "quality": 0.0,
+            "emotion": 0.0,
+            "structure": 0.0,
+            "meaning": 0.0,
+            "re_experience": 0.0,
+            "impression": 0.0,
+        },
+        "top_category": None,
     }
     assert empty_data["ratings"] == []
     assert empty_data["favorites"] == []
+    assert empty_data["created_items"] == []
 
     # Create an item, rate it, and favorite it
     item_resp = client.post(
@@ -176,9 +199,18 @@ def test_profile_includes_user_stats_ratings_and_favorites(
     profile = profile_resp.json()
 
     assert profile["user"]["username"] == regular_user["user"].username
+    assert profile["user"]["card_theme"] == "diamond"
+    assert profile["user"]["bio"] is None
+    assert profile["user"]["avatar_url"] is None
     assert profile["stats"]["ratings_count"] == 1
     assert profile["stats"]["avg_score_given"] == 25.0
     assert profile["stats"]["favorites_count"] == 1
+    assert profile["stats"]["created_items_count"] == 1
+    assert profile["stats"]["reviews_written_count"] == 1
+    assert profile["stats"]["highest_score"] == 25.0
+    assert profile["stats"]["lowest_score"] == 25.0
+    assert profile["stats"]["tier_distribution"]["diamond"] == 1
+    assert profile["stats"]["top_category"] == sample_catalog["category"].name
     assert len(profile["ratings"]) == 1
     assert profile["ratings"][0]["result"] == 25.0
     assert profile["ratings"][0]["item"]["id"] == item_id
@@ -187,6 +219,8 @@ def test_profile_includes_user_stats_ratings_and_favorites(
     assert len(profile["favorites"]) == 1
     assert profile["favorites"][0]["id"] == item_id
     assert profile["favorites"][0]["is_favorite"] is True
+    assert len(profile["created_items"]) == 1
+    assert profile["created_items"][0]["id"] == item_id
 
 
 def test_refresh_revokes_old_token_and_issues_working_new_token(

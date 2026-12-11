@@ -39,6 +39,15 @@ function setSession(user, token) {
   }
 }
 
+function setAuth(user, token) {
+  setSession(user, token);
+  state.initialized = true;
+}
+
+function updateUser(user) {
+  state.user = user || null;
+}
+
 function clearSession() {
   setSession(null, null);
 }
@@ -118,5 +127,7 @@ export const authStore = {
   register,
   refresh,
   logout,
+  setAuth,
+  updateUser,
   clearSession,
 };

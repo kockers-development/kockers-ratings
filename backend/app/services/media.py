@@ -15,12 +15,16 @@ _FORMAT_TO_EXT: dict[str, str] = {
 
 THUMBNAIL_SIZE = (400, 700)
 THUMBNAIL_QUALITY = 85
+AVATAR_SIZE = (320, 320)
+AVATAR_QUALITY = 88
+AVATAR_MAX_UPLOAD_SIZE_MB = 5
 
 
 def ensure_storage_dirs() -> Path:
-    """Ensure storage root and item/thumbnail directories exist."""
+    """Ensure storage root and item/thumbnail/avatar directories exist."""
     root = settings.storage_path
     (root / "items" / "thumbnails").mkdir(parents=True, exist_ok=True)
+    (root / "avatars").mkdir(parents=True, exist_ok=True)
     return root
 
 
@@ -39,16 +43,34 @@ def _to_rgb(img: Image.Image) -> Image.Image:
     return img
 
 
-def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
-    """Validate image bytes, save original and 400x700 JPEG thumbnail."""
+async def _read_upload_bytes(upload: UploadFile, max_mb: int) -> bytes:
+    """Stream-read an uploaded file with a hard byte limit."""
+    max_bytes = max_mb * 1024 * 1024
+    chunk_size = 256 * 1024
+    buffer = bytearray()
+    while True:
+        chunk = await upload.read(chunk_size)
+        if not chunk:
+            break
+        buffer.extend(chunk)
+        if len(buffer) > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Image exceeds maximum upload size of {max_mb} MB",
+            )
+    return bytes(buffer)
+
+
+def _validate_and_decode_rgb(data: bytes, max_mb: int) -> tuple[str, Image.Image]:
+    """Validate uploaded image bytes, protect against bombs, and return (format, RGB image)."""
     if not data:
         raise HTTPException(status_code=400, detail="Uploaded image file is empty")
 
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    max_bytes = max_mb * 1024 * 1024
     if len(data) > max_bytes:
         raise HTTPException(
             status_code=413,
-            detail=f"Image exceeds maximum upload size of {settings.MAX_UPLOAD_SIZE_MB} MB",
+            detail=f"Image exceeds maximum upload size of {max_mb} MB",
         )
 
     try:
@@ -64,9 +86,6 @@ def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
         with Image.open(BytesIO(data)) as img:
             img.load()
             rgb_img = _to_rgb(img)
-            thumb = ImageOps.fit(
-                rgb_img, THUMBNAIL_SIZE, method=Image.Resampling.LANCZOS
-            )
     except HTTPException:
         raise
     except Image.DecompressionBombError as exc:
@@ -77,6 +96,16 @@ def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
         raise HTTPException(
             status_code=400, detail=f"Invalid image file: {exc}"
         ) from exc
+
+    return fmt, rgb_img
+
+
+def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
+    """Validate image bytes, save original and 400x700 JPEG thumbnail."""
+    fmt, rgb_img = _validate_and_decode_rgb(data, settings.MAX_UPLOAD_SIZE_MB)
+    thumb = ImageOps.fit(
+        rgb_img, THUMBNAIL_SIZE, method=Image.Resampling.LANCZOS
+    )
 
     storage_root = ensure_storage_dirs()
     file_id = str(uuid.uuid4())
@@ -100,20 +129,47 @@ def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
 
 async def save_uploaded_photo(upload: UploadFile) -> tuple[str, str]:
     """Stream-read with size cap, validate, and store an uploaded image + its 400x700 thumbnail."""
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-    chunk_size = 256 * 1024
-    buffer = bytearray()
-    while True:
-        chunk = await upload.read(chunk_size)
-        if not chunk:
-            break
-        buffer.extend(chunk)
-        if len(buffer) > max_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Image exceeds maximum upload size of {settings.MAX_UPLOAD_SIZE_MB} MB",
-            )
-    return _process_and_store_bytes(bytes(buffer))
+    data = await _read_upload_bytes(upload, settings.MAX_UPLOAD_SIZE_MB)
+    return _process_and_store_bytes(data)
+
+
+async def save_avatar_image(upload: UploadFile) -> str:
+    """Validate, center-crop to 320x320 RGB JPEG, store under storage/avatars/, and return public URL."""
+    data = await _read_upload_bytes(upload, AVATAR_MAX_UPLOAD_SIZE_MB)
+    _, rgb_img = _validate_and_decode_rgb(data, AVATAR_MAX_UPLOAD_SIZE_MB)
+    avatar = ImageOps.fit(
+        rgb_img, AVATAR_SIZE, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5)
+    )
+
+    storage_root = ensure_storage_dirs()
+    file_id = str(uuid.uuid4())
+    rel_avatar = f"avatars/{file_id}.jpg"
+    avatar_path = storage_root / rel_avatar
+
+    avatar.save(avatar_path, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
+    return f"/storage/{rel_avatar}"
+
+
+def delete_avatar_file(avatar_url: str | None) -> None:
+    """Safely delete a stored avatar file inside `storage/avatars/`."""
+    if not avatar_url:
+        return
+
+    prefix = "/storage/avatars/"
+    if not avatar_url.startswith(prefix):
+        return
+
+    rel_name = avatar_url[len(prefix) :]
+    if not rel_name or "/" in rel_name or "\\" in rel_name:
+        return
+
+    avatars_dir = (settings.storage_path / "avatars").resolve()
+    candidate = (avatars_dir / rel_name).resolve()
+    if candidate == avatars_dir or not candidate.is_relative_to(avatars_dir):
+        return
+
+    if candidate.is_file():
+        candidate.unlink(missing_ok=True)
 
 
 def import_seed_image(source_path: Path) -> tuple[str, str]:

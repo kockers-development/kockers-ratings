@@ -4,10 +4,10 @@
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     role="img"
-    :aria-label="ariaLabel || undefined"
-    :aria-hidden="ariaLabel ? undefined : 'true'"
+    :aria-label="resolvedAriaLabel || undefined"
+    :aria-hidden="resolvedAriaLabel ? undefined : 'true'"
     class="transition-colors duration-500"
-    :style="{ color: color || (colorStore.isDynamic ? colorStore.logoColor : '#A8362C') }"
+    :style="{ color: color || (colorStore.isDynamic ? colorStore.logoColor : 'var(--tier-logo, #A8362C)') }"
   >
     <path
       fill-rule="evenodd"
@@ -19,16 +19,20 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { colorStore } from '@/store/colorStore';
+import { t } from '@/i18n';
 
-defineProps({
+const props = defineProps({
   color: {
     type: String,
     default: '',
   },
   ariaLabel: {
     type: String,
-    default: 'Kockers Ratings logo',
+    default: '',
   },
 });
+
+const resolvedAriaLabel = computed(() => props.ariaLabel || t('common.logoAria'));
 </script>

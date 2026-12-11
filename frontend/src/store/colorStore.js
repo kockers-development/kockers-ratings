@@ -1,7 +1,7 @@
 import { reactive } from 'vue';
 import { getContrastInk, getPastelColor, hexToRgba } from '@/utils/colors';
 
-export const TIER_THEMES = {
+export const TIER_THEMES_LIGHT = {
   diamond: {
     bgColor: '#E9F4FA',
     lightColor: '#E6F2FA',
@@ -130,54 +130,231 @@ export const TIER_THEMES = {
   },
 };
 
-export const DEFAULT_PALETTE = {
-  bgColor: '#FFFBFB',
-  lightColor: '#FAF3EE',
-  blockColor: '#FAF3EE',
-  surfaceSoft: '#FAF3EE',
-  accentColor: '#A3D842',
-  accentHover: '#8FC837',
-  accentSoft: '#E6F4C7',
-  logoColor: '#A8362C',
-  barColor: '#A3D842',
-  darkColor: '#240A07',
-  contrastInk: '#240A07',
-  mutedColor: '#4E140E',
+export const TIER_THEMES_DARK = {
+  diamond: {
+    bgColor: '#0C141C',
+    lightColor: '#111C27',
+    blockColor: '#142230',
+    surfaceSoft: '#1B2D3E',
+    accentColor: '#5AEAE2',
+    accentHover: '#3DD8D0',
+    accentSoft: '#16353B',
+    logoColor: '#7FF6EE',
+    barColor: '#5AEAE2',
+    darkColor: '#ECF9FB',
+    contrastInk: '#0C141C',
+    mutedColor: '#99C5D4',
+    orb1: 'rgba(90, 234, 226, 0.24)',
+    orb2: 'rgba(154, 128, 255, 0.24)',
+    orb3: 'rgba(179, 238, 78, 0.14)',
+    ring: 'conic-gradient(from 0deg, rgba(90, 234, 226, 0.32), rgba(154, 128, 255, 0.28), rgba(232, 166, 255, 0.22), rgba(90, 234, 226, 0.32))',
+  },
+  platinum: {
+    bgColor: '#0F1521',
+    lightColor: '#141D2D',
+    blockColor: '#182336',
+    surfaceSoft: '#202E46',
+    accentColor: '#7EB0EA',
+    accentHover: '#639BDD',
+    accentSoft: '#1C2E4A',
+    logoColor: '#A9CDFA',
+    barColor: '#7EB0EA',
+    darkColor: '#EDF3FC',
+    contrastInk: '#0F1521',
+    mutedColor: '#9FB5D4',
+    orb1: 'rgba(126, 176, 234, 0.24)',
+    orb2: 'rgba(168, 188, 235, 0.20)',
+    orb3: 'rgba(82, 124, 184, 0.22)',
+    ring: 'conic-gradient(from 40deg, rgba(126, 176, 234, 0.28), rgba(206, 224, 250, 0.20), rgba(92, 134, 194, 0.24), rgba(126, 176, 234, 0.28))',
+  },
+  gold: {
+    bgColor: '#17130B',
+    lightColor: '#1F1A10',
+    blockColor: '#251F13',
+    surfaceSoft: '#312817',
+    accentColor: '#F0C63D',
+    accentHover: '#DFB224',
+    accentSoft: '#3A2E12',
+    logoColor: '#F7D76B',
+    barColor: '#F0C63D',
+    darkColor: '#FCF4DC',
+    contrastInk: '#17130B',
+    mutedColor: '#D4BE88',
+    orb1: 'rgba(240, 198, 61, 0.24)',
+    orb2: 'rgba(242, 152, 62, 0.18)',
+    orb3: 'rgba(255, 235, 136, 0.16)',
+    ring: 'conic-gradient(from 20deg, rgba(240, 198, 61, 0.28), rgba(240, 148, 56, 0.20), rgba(255, 238, 150, 0.22), rgba(240, 198, 61, 0.28))',
+  },
+  silver: {
+    bgColor: '#12151C',
+    lightColor: '#181C25',
+    blockColor: '#1D222D',
+    surfaceSoft: '#262D3B',
+    accentColor: '#A8BDD6',
+    accentHover: '#8FA8C7',
+    accentSoft: '#253042',
+    logoColor: '#C8DAEE',
+    barColor: '#A8BDD6',
+    darkColor: '#EEF3F9',
+    contrastInk: '#12151C',
+    mutedColor: '#A4B3C7',
+    orb1: 'rgba(168, 189, 214, 0.22)',
+    orb2: 'rgba(208, 220, 238, 0.18)',
+    orb3: 'rgba(130, 154, 186, 0.18)',
+    ring: 'conic-gradient(from 60deg, rgba(168, 189, 214, 0.24), rgba(226, 235, 247, 0.18), rgba(128, 150, 182, 0.20), rgba(168, 189, 214, 0.24))',
+  },
+  bronze: {
+    bgColor: '#18110D',
+    lightColor: '#211812',
+    blockColor: '#271C15',
+    surfaceSoft: '#34251C',
+    accentColor: '#E09B64',
+    accentHover: '#C98249',
+    accentSoft: '#3C2518',
+    logoColor: '#EBB07F',
+    barColor: '#E09B64',
+    darkColor: '#FBF0E6',
+    contrastInk: '#18110D',
+    mutedColor: '#D1A98C',
+    orb1: 'rgba(224, 155, 100, 0.22)',
+    orb2: 'rgba(240, 188, 138, 0.16)',
+    orb3: 'rgba(166, 94, 48, 0.20)',
+    ring: 'conic-gradient(from 10deg, rgba(224, 155, 100, 0.26), rgba(244, 196, 146, 0.18), rgba(164, 92, 46, 0.20), rgba(224, 155, 100, 0.26))',
+  },
+  dirt: {
+    bgColor: '#15120F',
+    lightColor: '#1D1915',
+    blockColor: '#231E19',
+    surfaceSoft: '#2F2821',
+    accentColor: '#C4A07E',
+    accentHover: '#AE8967',
+    accentSoft: '#342A20',
+    logoColor: '#D6B89A',
+    barColor: '#C4A07E',
+    darkColor: '#F2EAE1',
+    contrastInk: '#15120F',
+    mutedColor: '#BBA997',
+    orb1: 'rgba(196, 160, 126, 0.20)',
+    orb2: 'rgba(186, 152, 120, 0.16)',
+    orb3: 'rgba(104, 78, 56, 0.22)',
+    ring: 'conic-gradient(from 90deg, rgba(196, 160, 126, 0.22), rgba(196, 166, 136, 0.16), rgba(102, 74, 52, 0.20), rgba(196, 160, 126, 0.22))',
+  },
+  unrated: {
+    bgColor: '#111014',
+    lightColor: '#18171D',
+    blockColor: '#1C1B22',
+    surfaceSoft: '#25232E',
+    accentColor: '#B3EE4E',
+    accentHover: '#9FDA3B',
+    accentSoft: '#283618',
+    logoColor: '#F06458',
+    barColor: '#B3EE4E',
+    darkColor: '#F5F0EC',
+    contrastInk: '#111014',
+    mutedColor: '#B9AEA8',
+    orb1: 'rgba(179, 238, 78, 0.20)',
+    orb2: 'rgba(240, 100, 88, 0.16)',
+    orb3: 'rgba(120, 96, 196, 0.18)',
+    ring: 'conic-gradient(from 0deg, rgba(179, 238, 78, 0.24), rgba(240, 100, 88, 0.18), rgba(179, 238, 78, 0.20))',
+  },
+};
+
+export const TIER_THEMES = TIER_THEMES_LIGHT;
+
+export const DEFAULT_PALETTE_LIGHT = {
+  ...TIER_THEMES_LIGHT.unrated,
   tierKey: 'unrated',
-  orb1: TIER_THEMES.unrated.orb1,
-  orb2: TIER_THEMES.unrated.orb2,
-  orb3: TIER_THEMES.unrated.orb3,
-  ring: TIER_THEMES.unrated.ring,
   isDynamic: false,
 };
 
-/**
- * Syncs tier chrome and interactive control tokens onto root CSS custom properties.
- */
-export function syncTierCssVars(theme = DEFAULT_PALETTE) {
-  if (typeof document === 'undefined') return;
-  const style = document.documentElement.style;
-  style.setProperty('--tier-bg', theme.bgColor || DEFAULT_PALETTE.bgColor);
-  style.setProperty('--tier-light', theme.lightColor || DEFAULT_PALETTE.lightColor);
-  style.setProperty('--tier-surface', theme.blockColor || DEFAULT_PALETTE.blockColor);
-  style.setProperty('--tier-surface-soft', theme.surfaceSoft || DEFAULT_PALETTE.surfaceSoft);
-  style.setProperty('--tier-accent', theme.accentColor || DEFAULT_PALETTE.accentColor);
-  style.setProperty('--tier-accent-hover', theme.accentHover || DEFAULT_PALETTE.accentHover);
-  style.setProperty('--tier-accent-soft', theme.accentSoft || DEFAULT_PALETTE.accentSoft);
-  style.setProperty('--tier-logo', theme.logoColor || DEFAULT_PALETTE.logoColor);
-  style.setProperty('--tier-bar', theme.barColor || DEFAULT_PALETTE.barColor);
-  style.setProperty('--tier-ink', theme.darkColor || DEFAULT_PALETTE.darkColor);
-  style.setProperty('--tier-contrast-ink', theme.contrastInk || DEFAULT_PALETTE.contrastInk);
-  style.setProperty('--tier-muted', theme.mutedColor || DEFAULT_PALETTE.mutedColor);
+export const DEFAULT_PALETTE_DARK = {
+  ...TIER_THEMES_DARK.unrated,
+  tierKey: 'unrated',
+  isDynamic: false,
+};
+
+export const DEFAULT_PALETTE = DEFAULT_PALETTE_LIGHT;
+
+function isDarkModeActive() {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.dataset.theme === 'dark';
 }
 
-syncTierCssVars(DEFAULT_PALETTE);
+function getDefaultPaletteForCurrentTheme() {
+  return isDarkModeActive() ? DEFAULT_PALETTE_DARK : DEFAULT_PALETTE_LIGHT;
+}
 
-export const colorStore = reactive({ ...DEFAULT_PALETTE });
+export function getTierTheme(tierKey = 'unrated') {
+  const map = isDarkModeActive() ? TIER_THEMES_DARK : TIER_THEMES_LIGHT;
+  return map[tierKey] || map.unrated;
+}
+
+/**
+ * Syncs tier chrome and semantic surface/outline tokens onto root CSS custom properties.
+ */
+export function syncTierCssVars(theme = getDefaultPaletteForCurrentTheme(), isDynamic = false) {
+  if (typeof document === 'undefined') return;
+  const dark = isDarkModeActive();
+  const fallback = dark ? DEFAULT_PALETTE_DARK : DEFAULT_PALETTE_LIGHT;
+  const style = document.documentElement.style;
+
+  style.setProperty('--tier-bg', theme.bgColor || fallback.bgColor);
+  style.setProperty('--tier-light', theme.lightColor || fallback.lightColor);
+  style.setProperty('--tier-surface', theme.blockColor || fallback.blockColor);
+  style.setProperty('--tier-surface-soft', theme.surfaceSoft || fallback.surfaceSoft);
+  style.setProperty('--tier-accent', theme.accentColor || fallback.accentColor);
+  style.setProperty('--tier-accent-hover', theme.accentHover || fallback.accentHover);
+  style.setProperty('--tier-accent-soft', theme.accentSoft || fallback.accentSoft);
+  style.setProperty('--tier-logo', theme.logoColor || fallback.logoColor);
+  style.setProperty('--tier-bar', theme.barColor || fallback.barColor);
+  style.setProperty('--tier-ink', theme.darkColor || fallback.darkColor);
+  style.setProperty('--tier-contrast-ink', theme.contrastInk || fallback.contrastInk);
+  style.setProperty('--tier-muted', theme.mutedColor || fallback.mutedColor);
+
+  if (dark) {
+    style.setProperty('--kr-surface', isDynamic ? theme.blockColor || '#1A1920' : '#1A1920');
+    style.setProperty(
+      '--kr-surface-soft',
+      isDynamic ? theme.surfaceSoft || '#24222C' : '#24222C'
+    );
+    style.setProperty(
+      '--kr-surface-elevated',
+      isDynamic ? theme.surfaceSoft || '#2A2734' : '#2A2734'
+    );
+    style.setProperty(
+      '--kr-outline',
+      isDynamic && theme.darkColor
+        ? hexToRgba(theme.darkColor, 0.24)
+        : 'rgba(245, 240, 236, 0.24)'
+    );
+    style.setProperty('--kr-shadow', '#060609');
+    style.setProperty('--kr-crimson', '#F06458');
+    style.setProperty('--kr-danger-bg', '#3D1C20');
+    style.setProperty('--kr-skeleton', '#2B2835');
+  } else {
+    style.setProperty('--kr-surface', '#FFFBFB');
+    style.setProperty(
+      '--kr-surface-soft',
+      isDynamic ? theme.surfaceSoft || '#FAF3EE' : '#FAF3EE'
+    );
+    style.setProperty('--kr-surface-elevated', '#FFFFFF');
+    style.setProperty('--kr-outline', theme.darkColor || '#240A07');
+    style.setProperty('--kr-shadow', theme.darkColor || '#240A07');
+    style.setProperty('--kr-crimson', '#A8362C');
+    style.setProperty('--kr-danger-bg', '#FBE2DF');
+    style.setProperty('--kr-skeleton', '#EADCD4');
+  }
+}
+
+const initialPalette = getDefaultPaletteForCurrentTheme();
+syncTierCssVars(initialPalette, false);
+
+export const colorStore = reactive({ ...initialPalette });
 
 export function applyTierTheme(tierKey = 'unrated') {
-  const normalized = TIER_THEMES[tierKey] ? tierKey : 'unrated';
-  const theme = TIER_THEMES[normalized];
+  const map = isDarkModeActive() ? TIER_THEMES_DARK : TIER_THEMES_LIGHT;
+  const normalized = map[tierKey] ? tierKey : 'unrated';
+  const theme = map[normalized];
 
   colorStore.bgColor = theme.bgColor;
   colorStore.lightColor = theme.lightColor;
@@ -198,7 +375,7 @@ export function applyTierTheme(tierKey = 'unrated') {
   colorStore.ring = theme.ring;
   colorStore.isDynamic = true;
 
-  syncTierCssVars(theme);
+  syncTierCssVars(theme, true);
   if (typeof document !== 'undefined') {
     document.body.style.backgroundColor = theme.bgColor;
   }
@@ -210,14 +387,39 @@ export function applyVibrantPalette(palette) {
     return;
   }
 
+  const darkMode = isDarkModeActive();
   const vibrantHex = palette.Vibrant?.hex || palette.LightVibrant?.hex || '#A3D842';
+  const contrast = getContrastInk(vibrantHex);
+
+  if (darkMode) {
+    const baseDark = DEFAULT_PALETTE_DARK;
+    colorStore.bgColor = baseDark.bgColor;
+    colorStore.lightColor = baseDark.lightColor;
+    colorStore.blockColor = baseDark.blockColor;
+    colorStore.surfaceSoft = baseDark.surfaceSoft;
+    colorStore.accentColor = vibrantHex;
+    colorStore.accentHover = vibrantHex;
+    colorStore.accentSoft = hexToRgba(vibrantHex, 0.22);
+    colorStore.logoColor = palette.LightVibrant?.hex || '#F06458';
+    colorStore.barColor = vibrantHex;
+    colorStore.darkColor = baseDark.darkColor;
+    colorStore.contrastInk = contrast;
+    colorStore.mutedColor = baseDark.mutedColor;
+    colorStore.isDynamic = true;
+
+    syncTierCssVars(colorStore, true);
+    if (typeof document !== 'undefined') {
+      document.body.style.backgroundColor = baseDark.bgColor;
+    }
+    return;
+  }
+
   const darkHex = palette.DarkVibrant?.hex || palette.DarkMuted?.hex || '#240A07';
   const lightHex = palette.LightVibrant?.hex || palette.LightMuted?.hex || '#FAF3EE';
   const mutedHex = palette.Muted?.hex || palette.Vibrant?.hex || '#FAF3EE';
 
   const pastelLight = getPastelColor(lightHex, 0.86, 0.58);
   const pastelBlock = getPastelColor(mutedHex, 0.82, 0.55);
-  const contrast = getContrastInk(vibrantHex);
 
   colorStore.bgColor = pastelLight;
   colorStore.lightColor = pastelLight;
@@ -233,16 +435,25 @@ export function applyVibrantPalette(palette) {
   colorStore.mutedColor = darkHex;
   colorStore.isDynamic = true;
 
-  syncTierCssVars(colorStore);
+  syncTierCssVars(colorStore, true);
   if (typeof document !== 'undefined') {
     document.body.style.backgroundColor = hexToRgba(pastelLight, 0.72);
   }
 }
 
 export function resetColors() {
-  Object.assign(colorStore, DEFAULT_PALETTE);
-  syncTierCssVars(DEFAULT_PALETTE);
+  const def = getDefaultPaletteForCurrentTheme();
+  Object.assign(colorStore, def);
+  syncTierCssVars(def, false);
   if (typeof document !== 'undefined') {
-    document.body.style.backgroundColor = DEFAULT_PALETTE.bgColor;
+    document.body.style.backgroundColor = def.bgColor;
+  }
+}
+
+export function refreshActiveTheme() {
+  if (colorStore.isDynamic) {
+    applyTierTheme(colorStore.tierKey || 'unrated');
+  } else {
+    resetColors();
   }
 }

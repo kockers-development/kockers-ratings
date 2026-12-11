@@ -3,25 +3,25 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex flex-col border-4 border-[var(--tier-ink)] p-6 md:hidden"
+        class="fixed inset-0 z-50 flex flex-col border-4 border-[var(--kr-outline)] p-6 md:hidden"
         :style="{ backgroundColor: drawerBg }"
       >
-        <div class="flex items-center justify-between border-b-2 border-[var(--tier-ink)] pb-4">
+        <div class="flex items-center justify-between border-b-2 border-[var(--kr-outline)] pb-4">
           <div class="flex items-center gap-2.5">
             <BrandLogo class="h-8 w-8 shrink-0" />
             <span class="font-display text-xl font-extrabold text-[var(--tier-ink)]">RATINGS</span>
           </div>
           <button
             type="button"
-            class="btn-street bg-[#FFFBFB] p-2 text-[var(--tier-ink)]"
-            aria-label="Close menu"
+            class="btn-street bg-[var(--kr-surface)] p-2 text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+            :aria-label="t('nav.closeMenu')"
             @click="emit('close')"
           >
             <X class="h-5 w-5" />
           </button>
         </div>
 
-        <nav class="mt-8 flex flex-1 flex-col gap-3" aria-label="Mobile navigation">
+        <nav class="mt-6 flex flex-1 flex-col gap-3 overflow-y-auto" :aria-label="t('nav.mobileNav')">
           <router-link
             v-for="item in links"
             :key="item.to"
@@ -30,44 +30,73 @@
             :class="
               route.path === item.to || (item.to !== '/' && route.path.startsWith(item.to))
                 ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
-                : 'bg-[#FFFBFB] text-[var(--tier-ink)]'
+                : 'bg-[var(--kr-surface)] text-[var(--tier-ink)]'
             "
             @click="emit('close')"
           >
             <span class="flex items-center gap-3">
-              <component :is="item.icon" class="h-5 w-5" />
-              {{ item.label }}
+              <component :is="item.icon" class="h-5 w-5 shrink-0" />
+              <span>{{ item.label }}</span>
             </span>
-            <ArrowUpRight class="h-4 w-4" />
+            <ArrowUpRight class="h-4 w-4 shrink-0" />
           </router-link>
         </nav>
 
-        <div class="mt-6 border-t-2 border-[var(--tier-ink)] pt-5">
+        <!-- Locale & Theme Controls -->
+        <div class="mt-4 grid grid-cols-2 gap-3 pt-2">
+          <button
+            type="button"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-2.5 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+            :aria-label="t('common.switchLang')"
+            @click="localeStore.toggleLocale()"
+          >
+            <Languages class="h-4 w-4 shrink-0" />
+            <span class="font-mono font-bold uppercase">{{ localeStore.locale.value }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-2.5 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+            :aria-label="t('common.switchTheme')"
+            @click="themeStore.toggleTheme()"
+          >
+            <Sun v-if="themeStore.isDark.value" class="h-4 w-4 shrink-0" />
+            <Moon v-else class="h-4 w-4 shrink-0" />
+            <span>{{ themeStore.isDark.value ? t('common.lightShort') : t('common.darkShort') }}</span>
+          </button>
+        </div>
+
+        <div class="mt-4 border-t-2 border-[var(--kr-outline)] pt-4">
           <template v-if="authStore.isAuth.value">
             <router-link
               to="/profile"
-              class="btn-street w-full bg-[#FFFBFB] px-4 py-3 text-sm text-[var(--tier-ink)]"
+              class="btn-street w-full bg-[var(--kr-surface)] px-4 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
               @click="emit('close')"
             >
-              <img :src="defaultAvatar" alt="Profile" class="h-6 w-6 shrink-0 rounded-full border border-[var(--tier-ink)]" />
-              <span class="min-w-0 truncate">{{ authStore.user.value?.username || 'Profile' }}</span>
+              <img
+                :src="avatarSrc"
+                :alt="t('nav.profile')"
+                class="h-6 w-6 shrink-0 rounded-full border border-[var(--kr-outline)] object-cover"
+                @error="avatarFailed = true"
+              />
+              <span class="min-w-0 truncate">{{ authStore.user.value?.username || t('nav.profile') }}</span>
             </router-link>
           </template>
           <template v-else>
             <div class="grid grid-cols-2 gap-3">
               <router-link
                 to="/login"
-                class="btn-street bg-[#FFFBFB] px-4 py-3 text-sm text-[var(--tier-ink)]"
+                class="btn-street bg-[var(--kr-surface)] px-4 py-3 text-sm text-[var(--tier-ink)]"
                 @click="emit('close')"
               >
-                Sign In
+                {{ t('nav.signIn') }}
               </router-link>
               <router-link
                 to="/registration"
                 class="btn-street bg-[var(--tier-accent)] px-4 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
                 @click="emit('close')"
               >
-                Sign Up
+                {{ t('nav.signUp') }}
               </router-link>
             </div>
           </template>
@@ -78,11 +107,24 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { ArrowUpRight, Flame, FolderKanban, Heart, Search, X } from 'lucide-vue-next';
+import {
+  ArrowUpRight,
+  Flame,
+  FolderKanban,
+  Heart,
+  Languages,
+  Moon,
+  Search,
+  Sun,
+  X,
+} from 'lucide-vue-next';
+import { resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { colorStore } from '@/store/colorStore';
+import { themeStore } from '@/store/themeStore';
+import { localeStore, t } from '@/i18n';
 import BrandLogo from '@/components/BrandLogo.vue';
 import defaultAvatar from '@/assets/default-profile.png';
 
@@ -95,15 +137,33 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 const route = useRoute();
+const avatarFailed = ref(false);
 
-const links = [
-  { label: 'Home', to: '/', icon: Flame },
-  { label: 'Explore Catalog', to: '/categories', icon: FolderKanban },
-  { label: 'Search All', to: '/search', icon: Search },
-  { label: 'Saved Favorites', to: '/favorites', icon: Heart },
-];
+const links = computed(() => [
+  { label: t('nav.home'), to: '/', icon: Flame },
+  { label: t('nav.exploreCatalog'), to: '/categories', icon: FolderKanban },
+  { label: t('nav.searchAll'), to: '/search', icon: Search },
+  { label: t('nav.savedFavorites'), to: '/favorites', icon: Heart },
+]);
 
-const drawerBg = computed(() => (colorStore.isDynamic ? colorStore.lightColor : '#FAF3EE'));
+const avatarSrc = computed(() => {
+  const raw = authStore.user.value?.avatar_url;
+  if (!avatarFailed.value && raw) {
+    return resolveMediaUrl(raw) || defaultAvatar;
+  }
+  return defaultAvatar;
+});
+
+watch(
+  () => authStore.user.value?.avatar_url,
+  () => {
+    avatarFailed.value = false;
+  }
+);
+
+const drawerBg = computed(() =>
+  colorStore.isDynamic ? colorStore.lightColor : 'var(--kr-surface-soft)'
+);
 
 watch(
   () => route.fullPath,

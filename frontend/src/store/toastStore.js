@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { t } from '@/i18n';
 
 let counter = 0;
 
@@ -19,14 +20,17 @@ export function pushToast({ type = 'info', title = '', message = '', duration = 
 }
 
 export function dismissToast(id) {
-  const idx = toastStore.items.findIndex((t) => t.id === id);
+  const idx = toastStore.items.findIndex((item) => item.id === id);
   if (idx !== -1) {
     toastStore.items.splice(idx, 1);
   }
 }
 
 export const toast = {
-  success: (message, title = 'DONE') => pushToast({ type: 'success', title, message }),
-  error: (message, title = 'ERROR') => pushToast({ type: 'error', title, message, duration: 4800 }),
-  info: (message, title = 'INFO') => pushToast({ type: 'info', title, message }),
+  success: (message, title) =>
+    pushToast({ type: 'success', title: title ?? t('toast.done'), message }),
+  error: (message, title) =>
+    pushToast({ type: 'error', title: title ?? t('toast.error'), message, duration: 4800 }),
+  info: (message, title) =>
+    pushToast({ type: 'info', title: title ?? t('toast.info'), message }),
 };

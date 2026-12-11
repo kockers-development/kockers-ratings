@@ -1,5 +1,5 @@
 <template>
-  <div class="relative z-10 min-h-screen flex flex-col">
+  <div class="relative z-10 flex min-h-screen flex-col">
     <!-- Subtle Concrete / Paper Grain Overlay -->
     <div class="grunge-grain" aria-hidden="true" />
 
@@ -7,7 +7,7 @@
     <Transition name="paint-wipe">
       <div
         v-if="showWipe"
-        class="pointer-events-none fixed inset-0 z-50 border-y-4 border-[var(--tier-ink)] bg-[var(--tier-accent)]"
+        class="pointer-events-none fixed inset-0 z-50 border-y-4 border-[var(--kr-outline)] bg-[var(--tier-accent)]"
         aria-hidden="true"
       />
     </Transition>
@@ -22,60 +22,94 @@
       </router-view>
     </main>
 
+    <!-- Premium Street Colophon Footer -->
     <footer
-      class="mt-24 border-t-2 border-[var(--tier-ink)] py-10 transition-colors duration-500"
+      class="relative mt-24 overflow-hidden border-t-2 border-[var(--kr-outline)] py-12 transition-colors duration-500"
       :class="colorStore.isDynamic ? 'backdrop-blur-md' : ''"
       :style="{ backgroundColor: footerBg }"
     >
-      <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8 lg:px-10">
-        <div class="flex items-center gap-3">
-          <BrandLogo class="h-8 w-8 shrink-0" />
-          <div>
-            <p class="font-display text-base font-extrabold text-[var(--tier-ink)] transition-colors duration-500">
-              KOCKERS RATINGS
-            </p>
-            <p class="font-mono text-[11px] font-bold uppercase text-[var(--tier-muted)] transition-colors duration-500">
-              RATE ANYTHING // WEIGHTED 25-PT SCALE
+      <!-- Giant Translucent Typography Watermark -->
+      <div
+        class="pointer-events-none absolute inset-x-0 -bottom-5 flex select-none justify-center overflow-hidden"
+        aria-hidden="true"
+      >
+        <span class="font-display text-[clamp(4.5rem,17vw,11.5rem)] font-extrabold uppercase leading-[0.82] tracking-tighter text-[var(--tier-ink)]/[0.045]">
+          KOCKERS
+        </span>
+      </div>
+
+      <div class="relative z-10 mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8 lg:px-10">
+        <div class="flex items-center gap-3.5">
+          <BrandLogo class="h-9 w-9 shrink-0" />
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="font-display text-base font-extrabold tracking-tight text-[var(--tier-ink)] transition-colors duration-500">
+                KOCKERS
+              </p>
+              <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-shadow)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-accent)] transition-colors duration-500">
+                RATINGS
+              </span>
+            </div>
+            <p class="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--tier-muted)] transition-colors duration-500">
+              {{ t('footer.tagline') }}
             </p>
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-4 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]" aria-label="Footer navigation">
-          <router-link to="/" class="transition-colors hover:text-[var(--tier-logo)] hover:underline">Home</router-link>
-          <router-link to="/categories" class="transition-colors hover:text-[var(--tier-logo)] hover:underline">Catalog</router-link>
-          <router-link to="/search" class="transition-colors hover:text-[var(--tier-logo)] hover:underline">Search</router-link>
-          <router-link to="/favorites" class="transition-colors hover:text-[var(--tier-logo)] hover:underline">Favorites</router-link>
+        <nav
+          class="flex flex-wrap items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+          :aria-label="t('nav.footerNav')"
+        >
+          <router-link
+            v-for="link in footerLinks"
+            :key="link.to"
+            :to="link.to"
+            class="rounded-full border border-transparent px-3.5 py-1.5 transition-all hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+          >
+            {{ link.label }}
+          </router-link>
         </nav>
       </div>
     </footer>
 
     <ToastStack />
+    <ClickSparkLayer />
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { authStore } from '@/store/authStore';
-import { colorStore } from '@/store/colorStore';
+import { colorStore, refreshActiveTheme } from '@/store/colorStore';
+import '@/store/themeStore';
+import { t } from '@/i18n';
+import { usePerformanceTier } from '@/composables/usePerformanceTier';
 import { hexToRgba } from '@/utils/colors';
 import BrandLogo from '@/components/BrandLogo.vue';
+import ClickSparkLayer from '@/components/fx/ClickSparkLayer.vue';
 import Header from '@/components/Header.vue';
 import ToastStack from '@/components/ToastStack.vue';
 
 const router = useRouter();
+const { canAnimate } = usePerformanceTier();
 const showWipe = ref(false);
 let wipeTimer = null;
 
+const footerLinks = computed(() => [
+  { label: t('nav.home'), to: '/' },
+  { label: t('nav.catalog'), to: '/categories' },
+  { label: t('nav.search'), to: '/search' },
+  { label: t('nav.favorites'), to: '/favorites' },
+]);
+
 const footerBg = computed(() =>
-  colorStore.isDynamic ? hexToRgba(colorStore.lightColor, 0.82) : '#FAF3EE'
+  colorStore.isDynamic ? hexToRgba(colorStore.lightColor, 0.84) : 'var(--kr-surface-soft)'
 );
 
 router.beforeResolve((to, from) => {
   if (!from.name || to.path === from.path) return;
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
-  }
+  if (!canAnimate.value) return;
   if (wipeTimer) clearTimeout(wipeTimer);
   showWipe.value = true;
   wipeTimer = setTimeout(() => {
@@ -84,6 +118,14 @@ router.beforeResolve((to, from) => {
 });
 
 onMounted(() => {
+  refreshActiveTheme();
   authStore.init();
+});
+
+onUnmounted(() => {
+  if (wipeTimer) {
+    clearTimeout(wipeTimer);
+    wipeTimer = null;
+  }
 });
 </script>

@@ -10,11 +10,11 @@
       :aria-controls="listboxId"
       :aria-label="ariaLabel || undefined"
       :aria-activedescendant="isOpen && activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined"
-      class="input-street flex items-center justify-between gap-2 border-[var(--tier-ink,#240A07)] text-left text-[var(--tier-ink,#240A07)] cursor-pointer select-none"
+      class="input-street flex cursor-pointer select-none items-center justify-between gap-2 border-[var(--kr-outline)] text-left text-[var(--kr-ink)]"
       :class="[
-        size === 'sm' ? 'py-2.5 px-3.5 text-sm' : '',
+        size === 'sm' ? 'px-3.5 py-2.5 text-sm' : '',
         isOpen
-          ? 'bg-white -translate-x-[1px] -translate-y-[1px] shadow-[4px_4px_0px_var(--tier-accent,#A3D842)]'
+          ? '-translate-x-[1px] -translate-y-[1px] bg-[var(--kr-surface-elevated)] shadow-[4px_4px_0px_var(--tier-accent)]'
           : '',
       ]"
       @click="toggleMenu"
@@ -22,7 +22,7 @@
     >
       <span class="min-w-0 truncate">{{ displayLabel }}</span>
       <ChevronDown
-        class="h-4 w-4 shrink-0 text-[var(--tier-ink,#240A07)] transition-transform duration-150"
+        class="h-4 w-4 shrink-0 text-[var(--kr-ink)] transition-transform duration-150"
         :class="isOpen ? 'rotate-180' : ''"
         aria-hidden="true"
       />
@@ -38,7 +38,7 @@
           :aria-label="ariaLabel || undefined"
           tabindex="-1"
           :style="menuStyle"
-          class="fixed z-[80] max-h-64 space-y-1 overflow-y-auto rounded-[24px] border-2 border-[var(--tier-ink,#240A07)] bg-[#FFFBFB] p-2 shadow-[5px_5px_0px_var(--tier-ink,#240A07)] focus:outline-none"
+          class="fixed z-[80] max-h-64 space-y-1 overflow-y-auto rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-2 shadow-[5px_5px_0px_var(--kr-shadow)] focus:outline-none"
           @keydown="handleKeydown"
         >
           <li
@@ -51,10 +51,10 @@
             :class="[
               size === 'sm' ? 'text-sm' : 'text-sm sm:text-base',
               opt.value === modelValue
-                ? 'border-[var(--tier-ink,#240A07)] bg-[var(--tier-accent,#A3D842)] font-bold text-[var(--tier-contrast-ink,#240A07)] shadow-[2px_2px_0px_var(--tier-ink,#240A07)]'
+                ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] font-bold text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
                 : activeIndex === idx
-                  ? 'border-transparent bg-[var(--tier-accent-soft,#E6F4C7)] text-[var(--tier-ink,#240A07)]'
-                  : 'border-transparent text-[var(--tier-ink,#240A07)]',
+                  ? 'border-transparent bg-[var(--tier-accent-soft)] text-[var(--kr-ink)]'
+                  : 'border-transparent text-[var(--kr-ink)]',
             ]"
             @mouseenter="activeIndex = idx"
             @mousedown.prevent
@@ -76,6 +76,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Check, ChevronDown } from 'lucide-vue-next';
+import { t } from '@/i18n';
 
 const props = defineProps({
   modelValue: {
@@ -101,7 +102,7 @@ const props = defineProps({
   },
   placeholder: {
     type: String,
-    default: 'Select...',
+    default: '',
   },
 });
 
@@ -120,7 +121,7 @@ const selectedIndex = computed(() =>
 
 const displayLabel = computed(() => {
   const match = selectedIndex.value >= 0 ? props.options[selectedIndex.value] : null;
-  return match ? match.label : props.placeholder;
+  return match ? match.label : props.placeholder || t('common.selectPlaceholder');
 });
 
 function updatePosition() {

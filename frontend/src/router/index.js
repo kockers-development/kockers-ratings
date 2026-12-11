@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
+import { t } from '@/i18n';
 
 import HomePage from '@/pages/HomePage.vue';
 import SearchPage from '@/pages/SearchPage.vue';
@@ -90,7 +91,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !authStore.isAuth.value) {
-    toast.info('Please sign in to access this page.');
+    toast.info(t('toast.authRequired'));
     return { name: 'login', query: { redirect: to.fullPath } };
   }
 

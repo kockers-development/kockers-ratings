@@ -1,237 +1,253 @@
 <template>
   <div class="card-tier-arch-host h-full min-w-0">
-    <router-link
-      :to="rateRoute"
-      class="card-tier card-tier-arch group relative flex h-full min-w-0 flex-col overflow-visible"
-      :class="`card-tier-${tierKey}`"
+    <TiltHoloCard
+      :max-tilt="5"
+      :scale="1.012"
+      :tier="tierKey"
+      class="h-full min-w-0"
     >
-      <!-- Floating 4-Point Chrome Sparkles (Diamond: 3, Platinum: 2, Gold: 1) -->
-      <svg
-        v-if="hasRatings && rankMeta.sparkles >= 1"
-        class="animate-sparkle pointer-events-none absolute z-30 h-7 w-7 drop-shadow-[1px_2px_0px_#240A07]"
-        :class="showFavorite ? 'left-1 top-6' : 'right-1 top-6'"
-        viewBox="0 0 32 32"
-        aria-hidden="true"
+      <router-link
+        :to="rateRoute"
+        class="card-tier card-tier-arch group relative flex h-full min-w-0 flex-col overflow-visible"
+        :class="`card-tier-${tierKey}`"
       >
-      <path
-        d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-        :fill="sparkleFill"
-        stroke="#240A07"
-        stroke-width="1.6"
-        stroke-linejoin="round"
-      />
-    </svg>
-
-    <svg
-      v-if="hasRatings && rankMeta.sparkles >= 2"
-      class="animate-sparkle-delay pointer-events-none absolute -bottom-3 -left-2.5 z-30 h-6 w-6 drop-shadow-[1px_2px_0px_#240A07]"
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-    >
-      <path
-        d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-        :fill="sparkleSecondaryFill"
-        stroke="#240A07"
-        stroke-width="1.6"
-        stroke-linejoin="round"
-      />
-    </svg>
-
-    <svg
-      v-if="hasRatings && rankMeta.sparkles >= 3"
-      class="animate-sparkle pointer-events-none absolute -left-2.5 top-[48%] z-30 h-5 w-5 drop-shadow-[1px_1px_0px_#240A07]"
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-    >
-      <path
-        d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-        fill="#A3D842"
-        stroke="#240A07"
-        stroke-width="1.6"
-        stroke-linejoin="round"
-      />
-    </svg>
-
-    <!-- Inner Clipped Tier Texture Layer -->
-    <div
-      class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-      aria-hidden="true"
-    >
-      <div
-        v-if="tierKey === 'diamond' || tierKey === 'platinum'"
-        class="foil-glitter-light h-full w-full opacity-35"
-      />
-      <div
-        v-else-if="tierKey === 'gold'"
-        class="foil-glitter-gold h-full w-full opacity-75"
-      />
-      <div
-        v-else-if="tierKey === 'dirt'"
-        class="bg-halftone h-full w-full opacity-45"
-      />
-    </div>
-
-    <!-- Top Arch Dome: Concentric Circular Cover + Score + Medal -->
-    <div class="relative z-10 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
-      <div class="relative mx-auto aspect-square w-full">
+        <!-- Inner Clipped Tier Texture Layer -->
         <div
-          class="foil-sheen absolute inset-0 overflow-hidden rounded-full border-2 border-[#240A07] bg-[#FAF3EE]"
-          :class="coverRingClass"
+          class="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[inherit]"
+          aria-hidden="true"
         >
-          <img
-            v-if="coverUrl && !imgFailed"
-            :src="coverUrl"
-            :alt="item.title"
-            loading="lazy"
-            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            @error="imgFailed = true"
+          <div
+            v-if="tierKey === 'diamond' || tierKey === 'platinum'"
+            class="foil-glitter-light h-full w-full opacity-35"
           />
+          <div
+            v-else-if="tierKey === 'gold'"
+            class="foil-glitter-gold h-full w-full opacity-75"
+          />
+          <div
+            v-else-if="tierKey === 'dirt'"
+            class="bg-halftone h-full w-full opacity-45"
+          />
+          <div
+            v-else-if="tierKey === 'unrated'"
+            class="bg-halftone h-full w-full opacity-25"
+          />
+        </div>
+
+        <!-- Inner Clipped Specular Foil Glare Layer (strictly inside 2px arch outline) -->
+        <div
+          class="pointer-events-none absolute inset-0 z-[15] overflow-hidden rounded-[inherit]"
+          aria-hidden="true"
+        >
+          <div
+            class="card-foil-glare"
+            :class="`card-foil-glare-${tierKey}`"
+          />
+        </div>
+
+        <!-- Vinyl Arch Bleed: Full-bleed Arch Dome Cover -->
+        <div class="vinyl-arch-cover foil-sheen relative z-10 aspect-[1/1.02] w-full shrink-0 overflow-hidden border-b-2 border-[var(--kr-outline)]">
+          <template v-if="coverUrl && !imgFailed">
+            <img
+              :src="coverUrl"
+              :alt="item.title"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+              @error="imgFailed = true"
+            />
+            <!-- Subtle bottom scrim ONLY when real cover photo exists -->
+            <div
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140A12]/40 to-transparent"
+              aria-hidden="true"
+            />
+          </template>
+
+          <!-- Tier-Adaptive Vinyl No-Cover Placeholder (zero dark scrim) -->
           <div
             v-else
-            class="bg-halftone flex h-full w-full flex-col items-center justify-center p-5 text-center"
+            class="relative flex h-full w-full flex-col items-center justify-center p-5 text-center"
+            :class="isDarkCardSurface ? 'bg-[#141A29]' : 'bg-[#FAF3EE]'"
           >
-            <span class="font-display text-2xl font-extrabold tracking-tight text-[#240A07]/30">
-              KOCKERS
-            </span>
-            <span class="mt-1 font-mono text-[10px] uppercase tracking-widest text-[#4E140E]/60">
-              NO COVER
-            </span>
+            <div
+              class="pointer-events-none absolute inset-0"
+              :class="isDarkCardSurface ? 'opacity-20' : 'bg-halftone opacity-85'"
+              :style="
+                isDarkCardSurface
+                  ? {
+                      backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.24) 1.2px, transparent 1.2px)',
+                      backgroundSize: '12px 12px',
+                    }
+                  : undefined
+              "
+              aria-hidden="true"
+            />
+            <div
+              class="relative z-10 flex aspect-square w-[76%] flex-col items-center justify-center rounded-full border-2 border-dashed p-3"
+              :class="isDarkCardSurface ? 'border-white/20' : 'border-[#240A07]/22'"
+            >
+              <span
+                class="font-display text-xl font-extrabold tracking-tight"
+                :class="isDarkCardSurface ? 'text-white/30' : 'text-[#240A07]/28'"
+              >
+                KOCKERS
+              </span>
+              <span
+                class="mt-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest"
+                :class="
+                  isDarkCardSurface
+                    ? 'border-white/25 bg-white/10 text-white/80'
+                    : 'border-[#240A07]/35 bg-[#FFFBFB] text-[#4E140E]'
+                "
+              >
+                {{ t('common.noCover') }}
+              </span>
+            </div>
           </div>
 
-          <!-- Subtle bottom scrim for clean badge/medal contrast -->
+          <!-- Optional Favorite Toggle (top-right inside arch) -->
+          <button
+            v-if="showFavorite"
+            type="button"
+            class="btn-street absolute right-3 top-3 z-20 h-9 w-9 p-0"
+            :class="
+              isFav
+                ? 'bg-[var(--kr-crimson)] text-[#FFFBFB]'
+                : 'bg-[var(--kr-surface)] text-[var(--kr-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]'
+            "
+            :aria-label="isFav ? t('rate.removeFavorite') : t('rate.saveFavorite')"
+            @click.prevent.stop="onFavoriteClick"
+          >
+            <Heart class="h-4 w-4" :class="isFav ? 'fill-current' : ''" />
+          </button>
+        </div>
+
+        <!-- Seam Stickers (anchored on cover/footer seam, never blocking center artwork) -->
+        <div class="relative z-20 -mt-5 flex items-center justify-between gap-2 px-4">
           <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#140A12]/60 via-[#140A12]/10 to-transparent"
-          />
+            v-if="hasRatings"
+            class="inline-flex items-center rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1 font-mono text-sm font-bold leading-tight tracking-tight tabular-nums"
+            :class="isDarkCardSurface ? 'sticker-diecut-sm' : 'shadow-[3px_3px_0px_var(--kr-shadow)]'"
+            :style="{ backgroundColor: rankMeta.bg, color: rankMeta.text }"
+          >
+            {{ formatScore(item.avg_result) }}
+          </div>
+          <div
+            v-else
+            class="inline-flex items-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]"
+          >
+            {{ t('common.openVote') }}
+          </div>
+
+          <!-- Floating 3D Spinning Medal + Starburst -->
+          <div
+            v-if="hasRatings"
+            class="tilt-parallax-medal pointer-events-none -my-4 -mr-1 flex h-[78px] w-[78px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[84px]"
+          >
+            <img
+              :src="rankMeta.svg"
+              alt=""
+              aria-hidden="true"
+              class="animate-spin-slow group-hover-spin-fast absolute inset-0 h-full w-full object-contain"
+              :class="
+                tierKey === 'platinum'
+                  ? 'drop-shadow-[0_0_8px_rgba(185,214,248,0.65)]'
+                  : 'drop-shadow-[3px_3px_0px_var(--kr-shadow)]'
+              "
+            />
+            <img
+              :src="rankMeta.gif"
+              :alt="rankMeta.label"
+              class="medal-gif medal-gif-hover relative z-10 h-[62px] w-[62px] object-contain sm:h-[68px] sm:w-[68px]"
+            />
+          </div>
         </div>
 
-        <!-- Bottom-left Score Stamp Pill -->
-        <div
-          class="absolute bottom-1 left-0 z-20 inline-flex items-center gap-1.5 rounded-full border-2 border-[#240A07] px-3 py-1 shadow-[3px_3px_0px_#240A07]"
-          :style="hasRatings ? { backgroundColor: rankMeta.bg, color: rankMeta.text } : { backgroundColor: '#FAF3EE', color: '#240A07' }"
-        >
-          <span class="font-mono text-xs font-bold tracking-tight">
-            {{ hasRatings ? formatScore(item.avg_result) : 'UNRATED' }}
-          </span>
+        <!-- Clean Uncluttered Lower Content Area -->
+        <div class="relative z-10 flex min-w-0 flex-1 flex-col justify-between gap-3 px-4 pb-4 pt-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                v-if="item.subcategory?.name"
+                class="max-w-[min(100%,140px)] truncate rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                :class="
+                  isDarkCardSurface
+                    ? 'border-white/25 bg-white/10 text-[#E6F7FF]'
+                    : 'border-[#240A07] bg-[#FFFBFB]/85 text-[#4E140E]'
+                "
+              >
+                {{ translateSeededName(item.subcategory.name) }}
+              </span>
+              <span
+                v-if="hasRatings"
+                class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                :class="`foil-spine-${tierKey}`"
+              >
+                {{ rankMeta.label }}
+              </span>
+              <span
+                v-else
+                class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--kr-ink)]"
+              >
+                {{ t('common.firstVote') }}
+              </span>
+            </div>
+
+            <h3
+              class="mt-2 line-clamp-2 [overflow-wrap:anywhere] font-display text-[17px] font-extrabold leading-snug transition-colors sm:text-lg"
+              :class="
+                isDarkCardSurface
+                  ? 'text-[#FFFBFB] group-hover:text-[var(--tier-accent)]'
+                  : 'text-[#240A07] group-hover:text-[#A8362C]'
+              "
+            >
+              {{ item.title }}
+            </h3>
+          </div>
+
+          <!-- Bottom Mini Score Scale + Action Row -->
+          <div class="pt-1">
+            <div
+              class="h-2 w-full overflow-hidden rounded-full border"
+              :class="isDarkCardSurface ? 'border-white/25 bg-white/10' : 'border-[#240A07]/30 bg-[#240A07]/8'"
+            >
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                :style="{
+                  width: `${scorePercent}%`,
+                  backgroundColor: hasRatings ? rankMeta.bg : 'var(--tier-accent, #A3D842)',
+                }"
+              />
+            </div>
+
+            <div class="mt-2.5 flex items-center justify-between gap-2">
+              <span
+                class="font-mono text-[11px] font-bold uppercase tracking-wider"
+                :class="isDarkCardSurface ? 'text-white/80' : 'text-[#4E140E]'"
+              >
+                {{ votesLabel }}
+              </span>
+
+              <span
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              >
+                <ArrowUpRight class="h-4 w-4" />
+              </span>
+            </div>
+          </div>
         </div>
-
-        <!-- Optional Favorite Toggle -->
-        <button
-          v-if="showFavorite"
-          type="button"
-          class="btn-street absolute right-1 top-1 z-20 h-9 w-9 p-0"
-          :class="isFav ? 'bg-[#A8362C] text-[#FFFBFB]' : 'bg-[#FFFBFB] text-[#240A07] hover:bg-[#A3D842]'"
-          :aria-label="isFav ? 'Remove from favorites' : 'Save to favorites'"
-          @click.prevent.stop="emit('toggle-favorite', item)"
-        >
-          <Heart class="h-4 w-4" :class="isFav ? 'fill-current' : ''" />
-        </button>
-
-        <!-- Bottom-right 3D Spinning Medal + Starburst -->
-        <div
-          v-if="hasRatings"
-          class="pointer-events-none absolute -bottom-3 -right-1 z-20 flex h-[84px] w-[84px] items-center justify-center sm:h-[90px] sm:w-[90px]"
-        >
-          <img
-            :src="rankMeta.svg"
-            alt=""
-            aria-hidden="true"
-            class="animate-spin-slow group-hover-spin-fast absolute inset-0 h-full w-full object-contain"
-            :class="
-              tierKey === 'platinum'
-                ? 'drop-shadow-[0_0_8px_rgba(185,214,248,0.65)]'
-                : 'drop-shadow-[3px_3px_0px_#240A07]'
-            "
-          />
-          <img
-            :src="rankMeta.gif"
-            :alt="rankMeta.label"
-            class="medal-gif medal-gif-hover relative z-10 h-[66px] w-[66px] object-contain sm:h-[72px] sm:w-[72px]"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- Lower Content Area -->
-    <div class="relative z-10 flex min-w-0 flex-1 flex-col justify-between gap-3 px-4 pb-4 pt-5">
-      <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span
-            v-if="item.subcategory?.name"
-            class="max-w-[min(100%,140px)] truncate rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
-            :class="
-              isDarkFooter
-                ? 'border-white/30 bg-white/10 text-[#E6F7FF]'
-                : 'border-[#240A07] bg-[#FFFBFB]/85 text-[#4E140E]'
-            "
-          >
-            {{ item.subcategory.name }}
-          </span>
-          <span
-            class="inline-flex items-center gap-1 rounded-full border border-[#240A07] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
-            :class="`foil-spine-${tierKey}`"
-          >
-            {{ hasRatings ? rankMeta.label : 'OPEN' }}
-          </span>
-        </div>
-
-        <h3
-          class="mt-2 line-clamp-2 [overflow-wrap:anywhere] font-display text-base font-extrabold leading-snug transition-colors sm:text-[17px]"
-          :class="
-            isDarkFooter
-              ? 'text-[#FFFBFB] group-hover:text-[#A4FBF4]'
-              : 'text-[#240A07] group-hover:text-[#A8362C]'
-          "
-        >
-          {{ item.title }}
-        </h3>
-      </div>
-
-      <!-- Bottom Telemetry Row -->
-      <div
-        class="flex items-end justify-between gap-2 border-t pt-2.5"
-        :class="isDarkFooter ? 'border-white/20' : 'border-dashed border-[#240A07]/30'"
-      >
-        <div class="min-w-0">
-          <p
-            class="font-mono text-[9px] font-bold uppercase tracking-widest"
-            :class="isDarkFooter ? 'text-white/75' : 'text-[#4E140E]/80'"
-          >
-            {{ hasRatings ? 'EDITION' : 'STATUS' }}
-          </p>
-          <p
-            class="truncate font-mono text-[11px] font-bold uppercase tracking-wider"
-            :class="isDarkFooter ? 'text-[#A4FBF4]' : 'text-[#240A07]'"
-          >
-            {{ hasRatings ? rankMeta.edition : 'FIRST VOTE' }}
-          </p>
-        </div>
-
-        <div class="shrink-0 text-right">
-          <p
-            class="font-mono text-[9px] font-bold uppercase tracking-widest"
-            :class="isDarkFooter ? 'text-white/75' : 'text-[#4E140E]/80'"
-          >
-            {{ votesLabel }}
-          </p>
-          <span
-            class="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase transition-transform group-hover:translate-x-0.5"
-            :class="isDarkFooter ? 'text-[#A3D842]' : 'text-[#240A07]'"
-          >
-            RATE
-            <ArrowRight class="h-3 w-3" />
-          </span>
-        </div>
-      </div>
-    </div>
-    </router-link>
+      </router-link>
+    </TiltHoloCard>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
-import { ArrowRight, Heart } from 'lucide-vue-next';
+import { ArrowUpRight, Heart } from 'lucide-vue-next';
 import { resolveMediaUrl } from '@/api/client';
+import { themeStore } from '@/store/themeStore';
+import { t, tp, translateSeededName } from '@/i18n';
 import { formatScore, getRankMeta } from '@/utils/ranking';
+import TiltHoloCard from '@/components/fx/TiltHoloCard.vue';
 
 const props = defineProps({
   item: {
@@ -268,35 +284,42 @@ const hasRatings = computed(
 
 const rankMeta = computed(() => getRankMeta(props.item?.icon || props.item?.avg_result));
 const tierKey = computed(() => (hasRatings.value ? rankMeta.value.key : 'unrated'));
-const isDarkFooter = computed(() => hasRatings.value && Boolean(rankMeta.value.isDarkCard));
+const isDarkCardSurface = computed(
+  () => themeStore.isDark.value || (hasRatings.value && Boolean(rankMeta.value.isDarkCard))
+);
 
-const coverRingClass = computed(() => {
-  if (!hasRatings.value) return '';
-  if (tierKey.value === 'diamond') return 'cover-ring-diamond';
-  if (tierKey.value === 'platinum') return 'cover-ring-platinum';
-  if (tierKey.value === 'gold') return 'cover-ring-gold';
-  return '';
-});
-
-const sparkleFill = computed(() => {
-  if (tierKey.value === 'diamond') return '#9CF7F1';
-  if (tierKey.value === 'platinum') return '#DCEBFF';
-  return '#FFE97D';
-});
-
-const sparkleSecondaryFill = computed(() => {
-  if (tierKey.value === 'diamond') return '#E5B4FF';
-  return '#A5C7F0';
+const scorePercent = computed(() => {
+  if (!hasRatings.value) return 0;
+  const val = Number(props.item?.avg_result || 0);
+  if (!Number.isFinite(val) || val <= 0) return 0;
+  return Math.min(100, Math.max(4, Math.round((val / 25) * 100)));
 });
 
 const isFav = computed(() =>
   props.favorited !== null ? props.favorited : Boolean(props.item?.is_favorite)
 );
 
+function onFavoriteClick(e) {
+  if (typeof window !== 'undefined') {
+    const dark = themeStore.isDark.value;
+    window.dispatchEvent(
+      new CustomEvent('kockers:spark', {
+        detail: {
+          x: e?.clientX,
+          y: e?.clientY,
+          count: 12,
+          color: isFav.value ? (dark ? '#F5F0EC' : '#240A07') : dark ? '#F06458' : '#A8362C',
+          boost: true,
+        },
+      })
+    );
+  }
+  emit('toggle-favorite', props.item);
+}
+
 const votesLabel = computed(() => {
   const count = Number(props.item?.ratings_count || 0);
-  if (count === 0) return '0 VOTES';
-  return count === 1 ? '1 VOTE' : `${count} VOTES`;
+  return tp('common.votes', count);
 });
 
 const rateRoute = computed(() => {

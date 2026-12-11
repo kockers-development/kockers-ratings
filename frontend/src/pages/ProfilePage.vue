@@ -1,273 +1,692 @@
 <template>
   <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
-    <!-- Loading -->
+    <Teleport to="body">
+      <ChromeStage3D
+        v-if="canUseWebGL"
+        preset="tier"
+        :tier-key="activeCardTheme"
+        class="pointer-events-none fixed inset-0 z-0 hidden h-full w-full opacity-80 lg:block"
+      />
+    </Teleport>
+
+    <!-- Loading Skeleton -->
     <div v-if="loading" class="space-y-8">
-      <div class="h-48 animate-pulse rounded-[24px] border-2 border-[#240A07]/20 bg-[#FAF3EE]" />
-      <div class="grid gap-6 sm:grid-cols-3">
-        <div v-for="n in 3" :key="n" class="h-28 animate-pulse rounded-[24px] bg-[#FAF3EE]" />
+      <div class="h-64 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)]" />
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="h-80 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)] lg:col-span-5" />
+        <div class="h-80 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)] lg:col-span-7" />
+      </div>
+      <div class="grid gap-6 md:grid-cols-2">
+        <div v-for="n in 2" :key="n" class="h-44 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)]" />
       </div>
     </div>
 
-    <!-- Error -->
-    <div v-else-if="errorMsg" class="card-poster bg-[#FBE2DF] p-10 text-center">
-      <h1 class="font-display text-2xl font-extrabold text-[#240A07]">Could Not Load Profile</h1>
-      <p class="mt-2 text-sm text-[#4E140E] [overflow-wrap:anywhere]">{{ errorMsg }}</p>
-      <button type="button" class="btn-street mt-4 bg-[#FFFBFB] px-6 py-2.5 text-sm text-[#240A07]" @click="fetchProfile">
-        Retry
+    <!-- Error State -->
+    <div
+      v-else-if="errorMsg"
+      class="card-poster bg-[var(--kr-danger-bg)] p-10 text-center"
+    >
+      <h1 class="font-display text-2xl font-extrabold text-[var(--tier-ink)]">
+        {{ t('profile.loadErrorTitle') }}
+      </h1>
+      <p class="mt-2 text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+        {{ errorMsg }}
+      </p>
+      <button
+        type="button"
+        class="btn-street mt-5 bg-[var(--kr-surface)] px-6 py-2.5 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+        @click="fetchProfile"
+      >
+        {{ t('common.retry') }}
       </button>
     </div>
 
     <template v-else-if="profile">
-      <!-- ZineFoil Collectible Critic Pass -->
-      <div class="card-tier card-tier-diamond relative flex flex-row overflow-visible">
-        <div
-          class="street-tape pointer-events-none absolute -top-2.5 left-10 z-20 h-5 w-24 -rotate-2 rounded-full"
-          aria-hidden="true"
-        />
-        <svg
-          class="animate-sparkle pointer-events-none absolute -right-3 -top-3 z-30 h-8 w-8 drop-shadow-[2px_2px_0px_#240A07]"
-          viewBox="0 0 32 32"
-          aria-hidden="true"
-        >
-          <path
-            d="M16 1 C17.2 10.5 21.5 14.8 31 16 C21.5 17.2 17.2 21.5 16 31 C14.8 21.5 10.5 17.2 1 16 C10.5 14.8 14.8 10.5 16 1 Z"
-            fill="#9CF7F1"
-            stroke="#240A07"
-            stroke-width="1.6"
-            stroke-linejoin="round"
-          />
-        </svg>
+      <!-- 1. Collectible ZineFoil Critic Pass 2.0 -->
+      <ProfileHeroCard
+        :user="effectiveUser"
+        :stats="profile.stats"
+        :logging-out="loggingOut"
+        :uploading-avatar="uploadingAvatar"
+        @open-edit="openEditModal"
+        @upload-avatar="handleQuickAvatarUpload"
+        @logout="handleLogout"
+      />
 
-        <div class="relative min-w-0 flex-1 overflow-hidden rounded-[22px] p-6 sm:rounded-r-none sm:p-9">
-          <div class="foil-glitter-light pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
+      <!-- 2. Taste DNA, Tier Distribution & Achievements Bento -->
+      <ProfileTasteAnalytics
+        :stats="profile.stats"
+        :active-tier-filter="ratingTierFilter"
+        @toggle-tier-filter="toggleTierFromAnalytics"
+      />
 
-          <div class="relative z-10 flex flex-wrap items-center justify-between gap-6">
-            <div class="flex min-w-0 max-w-full items-center gap-5">
-              <img
-                :src="defaultAvatar"
-                alt="Profile avatar"
-                class="h-20 w-20 shrink-0 rounded-full border-2 border-[#240A07] bg-[#FFFBFB] object-cover shadow-[4px_4px_0px_#240A07]"
-              />
-              <div class="min-w-0 flex-1">
-                <span class="inline-block rounded-full border border-[#240A07] bg-[#A3D842] px-3 py-0.5 font-mono text-[11px] font-bold uppercase text-[#240A07]">
-                  MEMBER PROFILE
-                </span>
-                <h1 class="mt-2 font-display text-3xl font-extrabold text-[#FFFBFB] [overflow-wrap:anywhere] sm:text-4xl">
-                  {{ profile.user?.username }}
-                </h1>
-                <p class="mt-0.5 font-mono text-xs font-bold text-[#A4FBF4] [overflow-wrap:anywhere]">
-                  {{ profile.user?.email }}
-                </p>
-              </div>
-            </div>
-
+      <!-- 3. Content Hub with Pill Tabs -->
+      <section ref="contentHubRef" class="mt-14">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--kr-outline)] pb-4">
+          <!-- Pill Tabs -->
+          <div class="flex flex-wrap items-center gap-2.5" role="tablist">
             <button
+              v-for="tab in contentTabs"
+              :key="tab.key"
               type="button"
-              :disabled="loggingOut"
-              class="btn-street bg-[#FFFBFB] px-5 py-3 text-sm text-[#A8362C] hover:bg-[#FBE2DF]"
-              @click="handleLogout"
+              role="tab"
+              :aria-selected="activeTab === tab.key"
+              class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[var(--kr-outline)] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider transition-all duration-150"
+              :class="
+                activeTab === tab.key
+                  ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]'
+                  : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+              "
+              @click="activeTab = tab.key"
             >
-              <LogOut class="h-4 w-4" />
-              <span>{{ loggingOut ? 'Signing Out...' : 'Logout' }}</span>
+              <component :is="tab.icon" class="h-3.5 w-3.5 shrink-0" />
+              <span>{{ tab.label }}</span>
+              <span
+                class="rounded-full border border-[var(--kr-outline)]/40 px-2 py-0.5 text-[10px] font-bold tabular-nums"
+                :class="
+                  activeTab === tab.key
+                    ? 'bg-black/15 text-current'
+                    : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)]'
+                "
+              >
+                {{ tab.count }}
+              </span>
             </button>
           </div>
 
-          <!-- 3 Stat Stamps -->
-          <div class="relative z-10 mt-8 grid gap-4 sm:grid-cols-3">
-            <div class="rounded-2xl border-2 border-[#240A07] bg-[#FFFBFB] p-4 sm:p-5 shadow-[3px_3px_0px_#240A07]">
-              <p class="font-mono text-[11px] font-bold uppercase text-[#4E140E]">VERDICTS GIVEN</p>
-              <p class="mt-1 font-mono text-3xl font-bold text-[#240A07]">
-                {{ profile.stats?.ratings_count ?? 0 }}
-              </p>
-            </div>
-            <div class="rounded-2xl border-2 border-[#240A07] bg-[#FFFBFB] p-4 sm:p-5 shadow-[3px_3px_0px_#240A07]">
-              <p class="font-mono text-[11px] font-bold uppercase text-[#4E140E]">AVG SCORE GIVEN</p>
-              <p class="mt-1 font-mono text-3xl font-bold text-[#240A07]">
-                {{ formatScore(profile.stats?.avg_score_given) }}
-              </p>
-            </div>
-            <div class="rounded-2xl border-2 border-[#240A07] bg-[#FFFBFB] p-4 sm:p-5 shadow-[3px_3px_0px_#240A07]">
-              <p class="font-mono text-[11px] font-bold uppercase text-[#4E140E]">SAVED FAVORITES</p>
-              <p class="mt-1 font-mono text-3xl font-bold text-[#240A07]">
-                {{ profile.stats?.favorites_count ?? 0 }}
-              </p>
-            </div>
-          </div>
-        </div>
+          <!-- Contextual Action Link -->
+          <router-link
+            v-if="activeTab === 'verdicts'"
+            to="/categories"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-2 font-mono text-xs uppercase text-[var(--kr-crimson)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+          >
+            <Plus class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('profile.rateSomethingNew') }}</span>
+          </router-link>
 
-        <!-- Vertical Collectible Foil Spine -->
-        <div
-          class="foil-sheen foil-spine-diamond relative hidden w-10 shrink-0 flex-col items-center justify-between overflow-hidden rounded-r-[22px] border-l-2 border-[#240A07] py-6 select-none sm:flex"
-          aria-hidden="true"
-        >
-          <div class="flex flex-col items-center gap-3">
-            <span class="font-display text-xs font-extrabold leading-none">K</span>
-            <span class="writing-vertical font-mono text-[10px] font-bold uppercase tracking-[0.24em]">
-              KOCKERS // ID
-            </span>
-          </div>
-          <span class="writing-vertical font-mono text-[10px] font-bold">
-            ID
-          </span>
-        </div>
-      </div>
+          <router-link
+            v-else-if="activeTab === 'favorites'"
+            to="/favorites"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-2 font-mono text-xs uppercase text-[var(--kr-crimson)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+          >
+            <Heart class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('profile.viewAllFavorites') }}</span>
+          </router-link>
 
-      <!-- My Ratings Wall -->
-      <section class="mt-16">
-        <div class="flex items-center justify-between border-b-2 border-[#240A07] pb-4">
-          <h2 class="font-display text-2xl font-extrabold text-[#240A07] sm:text-3xl">
-            My Verdicts ({{ ratings.length }})
-          </h2>
-          <router-link to="/categories" class="font-mono text-xs font-bold uppercase text-[#A8362C] hover:underline">
-            Rate Something New
+          <router-link
+            v-else
+            to="/categories"
+            class="btn-street bg-[var(--tier-accent)] px-4 py-2 font-mono text-xs uppercase text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+          >
+            <Plus class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('profile.addNewItem') }}</span>
           </router-link>
         </div>
 
-        <div v-if="ratings.length > 0" class="mt-7 grid gap-6 md:grid-cols-2">
-          <article
-            v-for="r in ratings"
-            :key="r.id"
-            class="card-poster flex min-w-0 flex-col justify-between gap-4 overflow-hidden p-5"
+        <!-- TAB 1: MY VERDICTS -->
+        <div v-if="activeTab === 'verdicts'" class="mt-7">
+          <!-- Filter Bar -->
+          <div
+            v-if="ratings.length > 0"
+            class="rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-4 shadow-[4px_4px_0px_var(--kr-shadow)] sm:p-5"
           >
-            <div class="flex min-w-0 items-start justify-between gap-3">
-              <div class="min-w-0">
-                <router-link
-                  :to="ratingItemRoute(r)"
-                  class="block truncate font-display text-xl font-extrabold text-[#240A07] hover:text-[#A8362C] hover:underline"
-                >
-                  {{ r.item?.title || `Object #${String(r.item_id).slice(0, 8)}` }}
-                </router-link>
-                <p class="mt-0.5 font-mono text-[11px] text-[#4E140E]">
-                  {{ formatDate(r.created_at) }}
-                </p>
+            <div class="grid gap-3 md:grid-cols-12 md:items-center">
+              <!-- Search -->
+              <div class="relative min-w-0 md:col-span-5">
+                <Search class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tier-muted)]" />
+                <input
+                  v-model="ratingSearch"
+                  type="search"
+                  :placeholder="t('profile.searchRatingsPlaceholder')"
+                  class="input-street py-2.5 pl-11 text-sm"
+                  :aria-label="t('profile.searchRatingsPlaceholder')"
+                />
               </div>
 
-              <div class="flex shrink-0 items-center gap-2.5">
-                <img
-                  :src="getRankMeta(r.icon || r.result).gif"
-                  :alt="getRankMeta(r.icon || r.result).label"
-                  class="medal-gif h-11 w-11 shrink-0 object-contain"
+              <!-- Tier Filter -->
+              <div class="min-w-0 md:col-span-3">
+                <StreetSelect
+                  v-model="ratingTierFilter"
+                  :options="tierFilterOptions"
+                  size="sm"
+                  :aria-label="t('search.rankFilter')"
                 />
-                <div
-                  class="inline-flex flex-col items-end rounded-full border-2 border-[#240A07] px-3.5 py-1 shadow-[2px_2px_0px_#240A07]"
-                  :style="{
-                    backgroundColor: getRankMeta(r.icon || r.result).bg,
-                    color: getRankMeta(r.icon || r.result).text,
-                  }"
-                >
-                  <span class="font-mono text-[9px] font-bold uppercase leading-none opacity-85">
-                    {{ getRankMeta(r.icon || r.result).label }}
-                  </span>
-                  <span class="font-mono text-sm font-bold leading-tight">{{ formatScore(r.result) }}</span>
-                </div>
+              </div>
 
-                <button
-                  type="button"
-                  :disabled="deletingId === r.id"
-                  class="btn-street bg-[#FBE2DF] p-2 text-[#A8362C]"
-                  aria-label="Delete rating"
-                  @click="deleteRating(r.id)"
-                >
-                  <Trash2 class="h-4 w-4" />
-                </button>
+              <!-- Sort Select -->
+              <div class="min-w-0 md:col-span-4">
+                <StreetSelect
+                  v-model="ratingSort"
+                  :options="ratingSortOptions"
+                  size="sm"
+                  :aria-label="t('search.sortLabel')"
+                />
               </div>
             </div>
 
-            <div v-if="r.description" class="min-w-0">
-              <p class="line-clamp-3 text-sm font-medium leading-relaxed text-[#240A07] [overflow-wrap:anywhere]">
-                {{ markdownToPreviewText(r.description) }}
+            <!-- Secondary Filter Row: Only With Review Chip + Results Counter + Reset -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-all"
+                  :class="
+                    onlyWithReview
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                      : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  :aria-pressed="onlyWithReview"
+                  @click="onlyWithReview = !onlyWithReview"
+                >
+                  <MessageSquareText class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('profile.filterWithReview') }}</span>
+                </button>
+
+                <span class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)] px-3 py-1 font-mono text-[11px] font-bold tabular-nums text-[var(--tier-muted)]">
+                  {{ t('search.showingResults', { shown: filteredRatings.length, total: ratings.length }) }}
+                </span>
+              </div>
+
+              <button
+                v-if="hasActiveRatingFilters"
+                type="button"
+                class="btn-street bg-[var(--kr-surface-soft)] px-3.5 py-1.5 text-xs text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
+                @click="resetRatingFilters"
+              >
+                <RotateCcw class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ t('profile.resetRatingFilters') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ratings Grid -->
+          <div v-if="filteredRatings.length > 0" class="mt-6 grid gap-6 md:grid-cols-2">
+            <ScrollReveal
+              v-for="(r, idx) in filteredRatings"
+              :key="r.id"
+              :y="18"
+              :delay="Math.min(idx * 0.035, 0.18)"
+              class="min-w-0"
+            >
+              <SpotlightCard
+                as="article"
+                clip-class="rounded-[24px]"
+                class="card-poster flex h-full min-w-0 flex-col justify-between gap-4 overflow-hidden p-5"
+              >
+                <!-- Card Top: Mini Cover + Title/Date + Medal/Score/2-Step Delete -->
+                <div class="flex min-w-0 flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
+                  <div class="flex min-w-0 flex-1 items-start gap-3.5">
+                    <!-- Mini Object Cover -->
+                    <router-link
+                      v-if="getRatingCoverUrl(r)"
+                      :to="ratingItemRoute(r)"
+                      class="shrink-0 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] shadow-[2px_2px_0px_var(--kr-shadow)]"
+                    >
+                      <img
+                        :src="getRatingCoverUrl(r)"
+                        :alt="ratingItemTitle(r)"
+                        loading="lazy"
+                        class="h-20 w-14 object-cover transition-transform duration-300 hover:scale-105 sm:h-24 sm:w-16"
+                        @error="markRatingCoverFailed(r.id)"
+                      />
+                    </router-link>
+
+                    <div class="min-w-0 flex-1">
+                      <router-link
+                        :to="ratingItemRoute(r)"
+                        class="block font-display text-lg font-extrabold leading-snug text-[var(--tier-ink)] [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline sm:text-xl"
+                      >
+                        {{ ratingItemTitle(r) }}
+                      </router-link>
+                      <p class="mt-1 font-mono text-[11px] font-bold text-[var(--tier-muted)]">
+                        {{ formatDate(r.created_at) }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- Right: Medal + Score Pill + 2-Step Safe Delete -->
+                  <div class="flex shrink-0 items-center gap-2">
+                    <img
+                      :src="getRankMeta(r.icon || r.result).gif"
+                      :alt="getRankMeta(r.icon || r.result).label"
+                      class="medal-gif h-11 w-11 shrink-0 object-contain"
+                    />
+
+                    <div
+                      class="inline-flex flex-col items-end rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1 shadow-[2px_2px_0px_var(--kr-shadow)]"
+                      :style="{
+                        backgroundColor: getRankMeta(r.icon || r.result).bg,
+                        color: getRankMeta(r.icon || r.result).text,
+                      }"
+                    >
+                      <span class="font-mono text-[9px] font-bold uppercase leading-none opacity-85">
+                        {{ getRankMeta(r.icon || r.result).label }}
+                      </span>
+                      <span class="font-mono text-sm font-bold leading-tight tabular-nums">
+                        {{ formatScore(r.result) }}
+                      </span>
+                    </div>
+
+                    <!-- Safe 2-Step Delete Button -->
+                    <div v-if="confirmDeleteId === r.id" class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        :disabled="deletingId === r.id"
+                        class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-[#FFFBFB]"
+                        :aria-label="confirmDeleteAria"
+                        @click="deleteRating(r.id)"
+                      >
+                        <Loader2 v-if="deletingId === r.id" class="h-3.5 w-3.5 animate-spin" />
+                        <span>{{ deletingId === r.id ? t('common.deleting') : confirmDeleteLabel }}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        :disabled="deletingId === r.id"
+                        class="btn-street h-8 w-8 bg-[var(--kr-surface-soft)] p-0 text-[var(--tier-ink)] hover:bg-[var(--kr-surface-elevated)]"
+                        :aria-label="t('common.cancel')"
+                        @click="confirmDeleteId = ''"
+                      >
+                        <X class="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <button
+                      v-else
+                      type="button"
+                      :disabled="deletingId === r.id"
+                      class="btn-street h-9 w-9 bg-[var(--kr-danger-bg)] p-0 text-[var(--kr-crimson)] hover:bg-[var(--kr-crimson)] hover:text-[#FFFBFB]"
+                      :aria-label="t('rate.deleteRating')"
+                      @click="confirmDeleteId = r.id"
+                    >
+                      <Trash2 class="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Review Text Preview + Full Review Trigger -->
+                <div v-if="r.description" class="min-w-0">
+                  <p class="line-clamp-3 text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                    {{ markdownToPreviewText(r.description) }}
+                  </p>
+                  <button
+                    type="button"
+                    class="mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface-soft)] px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-ink)] transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                    @click="activeReview = r"
+                  >
+                    <Maximize2 class="h-3 w-3 shrink-0" />
+                    <span>{{ t(isExpandableReview(r.description) ? 'review.readFull' : 'review.openReview') }}</span>
+                  </button>
+                </div>
+
+                <!-- 7 Criteria Chips -->
+                <div class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="cfg in criteriaList"
+                    :key="cfg.key"
+                    class="rounded-full border border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tabular-nums text-[var(--tier-muted)]"
+                  >
+                    {{ cfg.label }} {{ r[cfg.key] }}/{{ cfg.max }}
+                  </span>
+                </div>
+              </SpotlightCard>
+            </ScrollReveal>
+          </div>
+
+          <!-- Empty Ratings (No ratings at all) -->
+          <div v-else-if="ratings.length === 0" class="card-poster bg-halftone mt-6 p-10 text-center">
+            <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('profile.noRatingsTitle') }}
+            </p>
+            <p class="mt-1.5 text-sm font-medium text-[var(--tier-muted)]">
+              {{ t('profile.noRatingsDesc') }}
+            </p>
+            <router-link
+              to="/categories"
+              class="btn-street mt-5 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+            >
+              {{ t('profile.rateSomethingNew') }}
+            </router-link>
+          </div>
+
+          <!-- Empty Search/Filter Result -->
+          <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
+            <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('profile.noMatchingRatings') }}
+            </p>
+            <button
+              type="button"
+              class="btn-street mt-4 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              @click="resetRatingFilters"
+            >
+              <RotateCcw class="h-3.5 w-3.5 shrink-0" />
+              <span>{{ t('profile.resetRatingFilters') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: FAVORITES -->
+        <div v-else-if="activeTab === 'favorites'" class="mt-7">
+          <template v-if="favorites.length > 0">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative min-w-0 flex-1 sm:max-w-sm">
+                <Search class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tier-muted)]" />
+                <input
+                  v-model="favoritesSearch"
+                  type="search"
+                  :placeholder="favoritesSearchPlaceholder"
+                  class="input-street py-2.5 pl-11 text-sm"
+                  :aria-label="favoritesSearchPlaceholder"
+                />
+              </div>
+
+              <span class="rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface)] px-3.5 py-1.5 font-mono text-xs font-bold tabular-nums text-[var(--tier-muted)]">
+                {{ t('search.showingResults', { shown: filteredFavorites.length, total: favorites.length }) }}
+              </span>
+            </div>
+
+            <div
+              v-if="filteredFavorites.length > 0"
+              class="mt-7 grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4"
+            >
+              <ItemCard
+                v-for="fav in filteredFavorites"
+                :key="fav.id"
+                :item="fav"
+                :show-favorite="true"
+                :favorited="true"
+                @toggle-favorite="toggleFavoriteOnItem"
+              />
+            </div>
+
+            <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
+              <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+                {{ favoritesNoMatchText }}
               </p>
               <button
                 type="button"
-                class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#240A07]/30 bg-[#FAF3EE] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#240A07] transition-colors hover:border-[#240A07] hover:bg-[#A3D842]"
-                @click="activeReview = r"
+                class="btn-street mt-4 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)]"
+                @click="favoritesSearch = ''"
               >
-                <Maximize2 class="h-3 w-3" />
-                <span>{{ isExpandableReview(r.description) ? 'Read full review' : 'Open review' }}</span>
+                {{ t('common.clear') }}
               </button>
             </div>
+          </template>
 
-            <div class="flex flex-wrap gap-1.5">
-              <span
-                v-for="cfg in CRITERIA_CONFIG"
-                :key="cfg.key"
-                class="rounded-full border border-[#240A07]/20 bg-[#FAF3EE] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#4E140E]"
-              >
-                {{ cfg.label }} {{ r[cfg.key] }}/{{ cfg.max }}
-              </span>
-            </div>
-          </article>
+          <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
+            <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('profile.noFavoritesTitle') }}
+            </p>
+            <p class="mt-1.5 text-sm font-medium text-[var(--tier-muted)]">
+              {{ t('profile.noFavoritesDesc') }}
+            </p>
+            <router-link
+              to="/categories"
+              class="btn-street mt-5 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+            >
+              {{ t('nav.exploreCatalog') }}
+            </router-link>
+          </div>
         </div>
 
-        <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
-          <p class="font-display text-xl font-extrabold text-[#240A07]">No Ratings Yet</p>
-          <p class="mt-1 text-sm text-[#4E140E]">Explore the catalog and submit your first rating.</p>
-        </div>
-      </section>
+        <!-- TAB 3: CREATED OBJECTS -->
+        <div v-else class="mt-7">
+          <div
+            v-if="createdItems.length > 0"
+            class="grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4"
+          >
+            <ItemCard
+              v-for="obj in createdItems"
+              :key="obj.id"
+              :item="obj"
+              :show-favorite="true"
+              @toggle-favorite="toggleFavoriteOnItem"
+            />
+          </div>
 
-      <!-- Saved Favorites Grid -->
-      <section class="mt-16">
-        <div class="flex items-center justify-between border-b-2 border-[#240A07] pb-4">
-          <h2 class="font-display text-2xl font-extrabold text-[#240A07] sm:text-3xl">
-            Saved Favorites ({{ favorites.length }})
-          </h2>
-          <router-link to="/favorites" class="font-mono text-xs font-bold uppercase text-[#A8362C] hover:underline">
-            View All Favorites
-          </router-link>
-        </div>
-
-        <div v-if="favorites.length > 0" class="mt-8 grid grid-cols-1 gap-7 sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
-          <ItemCard
-            v-for="fav in favorites"
-            :key="fav.id"
-            :item="fav"
-            :show-favorite="true"
-            :favorited="true"
-            @toggle-favorite="unfavoriteFromProfile"
-          />
-        </div>
-
-        <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
-          <p class="font-display text-xl font-extrabold text-[#240A07]">No Favorites Pinned</p>
-          <p class="mt-1 text-sm text-[#4E140E]">Hit Save on any object page to bookmark it here.</p>
+          <div v-else class="card-poster bg-halftone mt-6 p-10 text-center">
+            <p class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('profile.noCreatedItemsTitle') }}
+            </p>
+            <p class="mt-1.5 text-sm font-medium text-[var(--tier-muted)]">
+              {{ t('profile.noCreatedItemsDesc') }}
+            </p>
+            <router-link
+              to="/categories"
+              class="btn-street mt-5 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+            >
+              <Plus class="h-4 w-4 shrink-0" />
+              <span>{{ t('profile.addNewItem') }}</span>
+            </router-link>
+          </div>
         </div>
       </section>
     </template>
 
-    <!-- Full Markdown Review Modal styled to Reviewer's Tier -->
+    <!-- Full Markdown Review Modal -->
     <ReviewModal
       :open="Boolean(activeReview)"
       :rating="activeReview"
       :item-title="activeReview?.item?.title || ''"
-      :fallback-author="profile?.user?.username || 'Anonymous'"
+      :fallback-author="profile?.user?.username || t('common.anonymous')"
       @close="activeReview = null"
+    />
+
+    <!-- Profile Edit & Security Modal -->
+    <ProfileEditModal
+      :open="editModalOpen"
+      :user="profile?.user || null"
+      :initial-tab="editModalTab"
+      @close="closeEditModal"
+      @user-updated="handleUserUpdated"
+      @preview-theme="handlePreviewTheme"
     />
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { LogOut, Maximize2, Trash2 } from 'lucide-vue-next';
-import api, { extractApiError } from '@/api/client';
+import {
+  Heart,
+  Layers,
+  Loader2,
+  Maximize2,
+  MessageSquareText,
+  Plus,
+  RotateCcw,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-vue-next';
+import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { CRITERIA_CONFIG, formatScore, getRankMeta } from '@/utils/ranking';
+import { formatDate, localeStore, t, translateSeededName } from '@/i18n';
+import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import {
+  formatScore,
+  getCriteriaConfig,
+  getRankFromScore,
+  getRankMeta,
+  getRankTiers,
+} from '@/utils/ranking';
 import { isExpandableReview, markdownToPreviewText } from '@/utils/markdown';
-import defaultAvatar from '@/assets/default-profile.png';
 import ItemCard from '@/components/ItemCard.vue';
 import ReviewModal from '@/components/ReviewModal.vue';
+import StreetSelect from '@/components/StreetSelect.vue';
+import ScrollReveal from '@/components/fx/ScrollReveal.vue';
+import SpotlightCard from '@/components/fx/SpotlightCard.vue';
+import ProfileEditModal from '@/components/profile/ProfileEditModal.vue';
+import ProfileHeroCard from '@/components/profile/ProfileHeroCard.vue';
+import ProfileTasteAnalytics from '@/components/profile/ProfileTasteAnalytics.vue';
+
+const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
+const { canUseWebGL } = usePerformanceTier();
+
+const ALLOWED_THEMES = ['diamond', 'platinum', 'gold', 'silver', 'bronze', 'dirt'];
 
 const router = useRouter();
 const profile = ref(null);
 const loading = ref(true);
 const errorMsg = ref('');
 const loggingOut = ref(false);
+const uploadingAvatar = ref(false);
 const deletingId = ref('');
+const confirmDeleteId = ref('');
 const activeReview = ref(null);
+
+const activeTab = ref('verdicts');
+const contentHubRef = ref(null);
+
+const ratingSearch = ref('');
+const ratingTierFilter = ref('');
+const ratingSort = ref('newest');
+const onlyWithReview = ref(false);
+const favoritesSearch = ref('');
+
+const failedRatingCovers = ref({});
+
+const editModalOpen = ref(false);
+const editModalTab = ref('profile');
+const previewTheme = ref('');
 
 const ratings = computed(() => profile.value?.ratings || []);
 const favorites = computed(() => profile.value?.favorites || []);
+const createdItems = computed(() => profile.value?.created_items || []);
+
+const effectiveUser = computed(() => {
+  if (!profile.value?.user) return null;
+  if (previewTheme.value && ALLOWED_THEMES.includes(previewTheme.value)) {
+    return { ...profile.value.user, card_theme: previewTheme.value };
+  }
+  return profile.value.user;
+});
+
+const activeCardTheme = computed(() => {
+  const raw = String(effectiveUser.value?.card_theme || 'diamond').toLowerCase();
+  return ALLOWED_THEMES.includes(raw) ? raw : 'diamond';
+});
+
+const criteriaList = computed(() => getCriteriaConfig());
+
+const contentTabs = computed(() => [
+  {
+    key: 'verdicts',
+    label: t('profile.tabVerdicts'),
+    count: ratings.value.length,
+    icon: Star,
+  },
+  {
+    key: 'favorites',
+    label: t('profile.tabFavorites'),
+    count: favorites.value.length,
+    icon: Heart,
+  },
+  {
+    key: 'created',
+    label: t('profile.tabCreated'),
+    count: createdItems.value.length,
+    icon: Layers,
+  },
+]);
+
+const tierFilterOptions = computed(() => [
+  { value: '', label: t('profile.filterAllRanks') },
+  ...getRankTiers().map((tier) => ({
+    value: tier.key,
+    label: tier.label,
+  })),
+]);
+
+const ratingSortOptions = computed(() => [
+  { value: 'newest', label: t('profile.sortNewest') },
+  { value: 'oldest', label: t('profile.sortOldest') },
+  { value: 'highest', label: t('profile.sortHighest') },
+  { value: 'lowest', label: t('profile.sortLowest') },
+]);
+
+const hasActiveRatingFilters = computed(() =>
+  Boolean(ratingSearch.value.trim() || ratingTierFilter.value || onlyWithReview.value)
+);
+
+const confirmDeleteLabel = computed(() =>
+  localeStore.isRu.value ? 'Удалить?' : 'Delete?'
+);
+const confirmDeleteAria = computed(() =>
+  localeStore.isRu.value ? 'Подтвердить удаление' : 'Confirm deletion'
+);
+const favoritesSearchPlaceholder = computed(() =>
+  localeStore.isRu.value ? 'Найти в избранном…' : 'Search favorites...'
+);
+const favoritesNoMatchText = computed(() =>
+  localeStore.isRu.value
+    ? 'В избранном по этому запросу ничего не нашлось'
+    : 'No saved items match your search'
+);
+
+const filteredRatings = computed(() => {
+  const query = ratingSearch.value.trim().toLowerCase();
+  const tier = ratingTierFilter.value;
+  const reviewOnly = onlyWithReview.value;
+
+  const list = ratings.value.filter((r) => {
+    if (tier) {
+      const rTier = String(r.icon || getRankFromScore(r.result)).toLowerCase();
+      if (rTier !== tier) return false;
+    }
+    if (reviewOnly && (!r.description || !r.description.trim())) {
+      return false;
+    }
+    if (query) {
+      const title = String(r.item?.title || '').toLowerCase();
+      const desc = String(r.description || '').toLowerCase();
+      if (!title.includes(query) && !desc.includes(query)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const sorted = [...list];
+  sorted.sort((a, b) => {
+    if (ratingSort.value === 'oldest') {
+      return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+    }
+    if (ratingSort.value === 'highest') {
+      return Number(b.result || 0) - Number(a.result || 0);
+    }
+    if (ratingSort.value === 'lowest') {
+      return Number(a.result || 0) - Number(b.result || 0);
+    }
+    return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+  });
+
+  return sorted;
+});
+
+const filteredFavorites = computed(() => {
+  const query = favoritesSearch.value.trim().toLowerCase();
+  if (!query) return favorites.value;
+
+  return favorites.value.filter((item) => {
+    const title = String(item.title || '').toLowerCase();
+    const desc = String(item.description || '').toLowerCase();
+    const subName = String(item.subcategory?.name || '').toLowerCase();
+    const catName = String(item.subcategory?.category?.name || '').toLowerCase();
+    const subRu = translateSeededName(item.subcategory?.name || '').toLowerCase();
+    const catRu = translateSeededName(item.subcategory?.category?.name || '').toLowerCase();
+    return (
+      title.includes(query) ||
+      desc.includes(query) ||
+      subName.includes(query) ||
+      catName.includes(query) ||
+      subRu.includes(query) ||
+      catRu.includes(query)
+    );
+  });
+});
 
 function ratingItemRoute(r) {
   const catId =
@@ -279,17 +698,73 @@ function ratingItemRoute(r) {
   return `/categories/${catId}/${subId}/${r.item_id}/rate`;
 }
 
-function formatDate(iso) {
-  if (!iso) return '';
-  try {
-    return new Date(iso).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  } catch {
-    return '';
+function ratingItemTitle(r) {
+  return (
+    r.item?.title ||
+    t('profile.objectFallback', { id: String(r.item_id).slice(0, 8) })
+  );
+}
+
+function getRatingCoverUrl(r) {
+  if (failedRatingCovers.value[r.id]) return '';
+  const raw =
+    r.item?.photo?.thumbnail_url ||
+    r.item?.photo?.url ||
+    r.item?.photo?.preview_url ||
+    r.item?.photo?.image_url ||
+    '';
+  return resolveMediaUrl(raw);
+}
+
+function markRatingCoverFailed(ratingId) {
+  failedRatingCovers.value = { ...failedRatingCovers.value, [ratingId]: true };
+}
+
+function resetRatingFilters() {
+  ratingSearch.value = '';
+  ratingTierFilter.value = '';
+  ratingSort.value = 'newest';
+  onlyWithReview.value = false;
+}
+
+async function toggleTierFromAnalytics(tierKey) {
+  const next = ratingTierFilter.value === tierKey ? '' : tierKey;
+  ratingTierFilter.value = next;
+  if (next) {
+    activeTab.value = 'verdicts';
+    await nextTick();
+    if (contentHubRef.value && typeof window !== 'undefined') {
+      const rect = contentHubRef.value.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.85) {
+        contentHubRef.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
   }
+}
+
+function openEditModal(tab = 'profile') {
+  editModalTab.value = tab === 'security' ? 'security' : 'profile';
+  previewTheme.value = '';
+  editModalOpen.value = true;
+}
+
+function closeEditModal() {
+  editModalOpen.value = false;
+  previewTheme.value = '';
+}
+
+function handlePreviewTheme(themeKey) {
+  previewTheme.value = themeKey;
+}
+
+function handleUserUpdated(updatedUser) {
+  if (profile.value && updatedUser) {
+    profile.value = {
+      ...profile.value,
+      user: updatedUser,
+    };
+  }
+  previewTheme.value = '';
 }
 
 async function fetchProfile() {
@@ -298,33 +773,75 @@ async function fetchProfile() {
   try {
     const { data } = await api.get('/auth/profile');
     profile.value = data;
+    if (data?.user) {
+      authStore.updateUser(data.user);
+    }
   } catch (err) {
-    errorMsg.value = extractApiError(err, 'Unable to load profile.');
+    errorMsg.value = extractApiError(err, t('errors.loadProfile'));
   } finally {
     loading.value = false;
   }
 }
 
+async function refreshProfileSilent() {
+  try {
+    const { data } = await api.get('/auth/profile');
+    profile.value = data;
+    if (data?.user) {
+      authStore.updateUser(data.user);
+    }
+  } catch (err) {
+    toast.error(extractApiError(err, t('errors.loadProfile')));
+  }
+}
+
+async function handleQuickAvatarUpload(file) {
+  if (!file || uploadingAvatar.value) return;
+  uploadingAvatar.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post('/auth/profile/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    authStore.updateUser(data);
+    if (profile.value) {
+      profile.value = { ...profile.value, user: data };
+    }
+    toast.success(t('toast.avatarUpdated'));
+  } catch (err) {
+    toast.error(extractApiError(err, t('errors.updateProfile')));
+  } finally {
+    uploadingAvatar.value = false;
+  }
+}
+
 async function deleteRating(id) {
+  if (deletingId.value) return;
   deletingId.value = id;
   try {
     await api.delete(`/ratings/${id}`);
-    toast.info('Rating deleted.');
-    await fetchProfile();
+    confirmDeleteId.value = '';
+    toast.info(t('toast.ratingDeleted'));
+    await refreshProfileSilent();
   } catch (err) {
-    toast.error(extractApiError(err, 'Failed to delete rating.'));
+    toast.error(extractApiError(err, t('errors.deleteRating')));
   } finally {
     deletingId.value = '';
   }
 }
 
-async function unfavoriteFromProfile(item) {
+async function toggleFavoriteOnItem(item) {
   try {
-    await api.post(`/items/${item.id}/favorite`);
-    toast.info(`Removed "${item.title}" from favorites.`);
-    await fetchProfile();
+    const { data } = await api.post(`/items/${item.id}/favorite`);
+    if (data?.is_favorite) {
+      toast.success(t('toast.addedFavorite', { title: item.title }));
+    } else {
+      toast.info(t('toast.removedFavorite', { title: item.title }));
+    }
+    await refreshProfileSilent();
   } catch (err) {
-    toast.error(extractApiError(err, 'Failed to update favorite.'));
+    toast.error(extractApiError(err, t('errors.updateFavorite')));
   }
 }
 
@@ -332,7 +849,7 @@ async function handleLogout() {
   loggingOut.value = true;
   try {
     await authStore.logout();
-    toast.info('Signed out cleanly.');
+    toast.info(t('toast.signedOut'));
     router.push('/');
   } finally {
     loggingOut.value = false;

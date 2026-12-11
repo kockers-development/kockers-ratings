@@ -25,6 +25,11 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="user", nullable=False)
+    bio: Mapped[str | None] = mapped_column(String(280), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    card_theme: Mapped[str] = mapped_column(
+        String(20), default="diamond", nullable=False
+    )
     token_valid_after: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )

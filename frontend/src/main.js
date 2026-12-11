@@ -1,6 +1,8 @@
 import { createApp } from 'vue';
 import '@fontsource/syne/700.css';
 import '@fontsource/syne/800.css';
+import '@fontsource/unbounded/700.css';
+import '@fontsource/unbounded/800.css';
 import '@fontsource/space-grotesk/400.css';
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';

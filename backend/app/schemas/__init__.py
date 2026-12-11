@@ -1,4 +1,13 @@
-from app.schemas.auth import AuthPayload, LoginRequest, RegisterRequest, UserBrief, UserOut
+from app.schemas.auth import (
+    ALLOWED_CARD_THEMES,
+    AuthPayload,
+    LoginRequest,
+    PasswordChangeRequest,
+    ProfileUpdateRequest,
+    RegisterRequest,
+    UserBrief,
+    UserOut,
+)
 from app.schemas.catalog import (
     CategoryBrief,
     CategoryCreate,
@@ -27,8 +36,11 @@ from app.schemas.rating import (
 )
 
 __all__ = [
+    "ALLOWED_CARD_THEMES",
     "RegisterRequest",
     "LoginRequest",
+    "ProfileUpdateRequest",
+    "PasswordChangeRequest",
     "UserBrief",
     "UserOut",
     "AuthPayload",

@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import BACKEND_DIR, settings
-from app.database import Base, SessionLocal, engine
+from app.database import Base, SessionLocal, engine, ensure_schema_upgrades
 import app.models  # noqa: F401
 from app.routers import (
     api_health_router,
@@ -26,6 +26,7 @@ from app.services.seeder import seed_database
 async def lifespan(_app: FastAPI):
     ensure_storage_dirs()
     Base.metadata.create_all(bind=engine)
+    ensure_schema_upgrades(engine)
     with SessionLocal() as db:
         seed_database(db)
     yield

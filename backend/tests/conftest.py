@@ -36,6 +36,7 @@ def tmp_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[Pa
     """Provide an isolated temporary storage directory and bind `/storage` StaticFiles to it."""
     storage_root = tmp_path / "storage"
     (storage_root / "items" / "thumbnails").mkdir(parents=True, exist_ok=True)
+    (storage_root / "avatars").mkdir(parents=True, exist_ok=True)
     monkeypatch.setattr(settings, "STORAGE_DIR", str(storage_root))
 
     storage_mount = next((r for r in fastapi_app.routes if getattr(r, "name", None) == "storage"), None)
