@@ -25,9 +25,10 @@ import { themeStore } from '@/store/themeStore';
 import { hexToRgb01, usePerformanceTier } from '@/composables/usePerformanceTier';
 
 const props = defineProps({
-  inkColor: { type: String, default: '#240A07' },
-  accentColor: { type: String, default: '#A3D842' },
-  secondaryColor: { type: String, default: '#A8362C' },
+  inkColor: { type: String, default: '#0B1536' },
+  accentColor: { type: String, default: '#32E05B' },
+  secondaryColor: { type: String, default: '#FF4D8D' },
+  surfaceDark: { type: Boolean, default: false },
   density: { type: Number, default: 1.0 },
   intensity: { type: Number, default: 0.85 },
   speed: { type: Number, default: 0.45 },
@@ -51,10 +52,11 @@ const useWebGL = computed(() => canUseWebGL.value && !webglFailed.value);
 
 const resolvedColors = computed(() => {
   const dark = themeStore.isDark.value;
+  const onDarkSurface = dark || props.surfaceDark;
   return {
-    ink: props.inkColor === '#240A07' && dark ? '#E6DDD7' : props.inkColor,
-    accent: props.accentColor === '#A3D842' && dark ? '#B3EE4E' : props.accentColor,
-    secondary: props.secondaryColor === '#A8362C' && dark ? '#F06458' : props.secondaryColor,
+    ink: props.inkColor === '#0B1536' && onDarkSurface ? '#E8EEFF' : props.inkColor,
+    accent: props.accentColor === '#32E05B' && dark ? '#3DF066' : props.accentColor,
+    secondary: props.secondaryColor === '#FF4D8D' && dark ? '#FF5C97' : props.secondaryColor,
   };
 });
 
@@ -66,9 +68,9 @@ function rgbaStr(hex, alpha) {
 const fallbackStyle = computed(() => {
   const spacing = Math.max(12, Math.min(28, Math.round(20 / Math.max(0.5, props.density))));
   const half = spacing / 2;
-  const dark = themeStore.isDark.value;
-  const inkAlpha = Math.min(0.14, Math.max(0.04, props.intensity * (dark ? 0.085 : 0.13))).toFixed(3);
-  const accAlpha = Math.min(0.18, Math.max(0.05, props.intensity * (dark ? 0.13 : 0.16))).toFixed(3);
+  const dark = themeStore.isDark.value || props.surfaceDark;
+  const inkAlpha = Math.min(0.16, Math.max(0.04, props.intensity * (dark ? 0.11 : 0.13))).toFixed(3);
+  const accAlpha = Math.min(0.18, Math.max(0.05, props.intensity * (dark ? 0.14 : 0.16))).toFixed(3);
 
   return {
     backgroundImage: [
@@ -189,10 +191,10 @@ const FRAGMENT_SHADER = `
     vec3 lineColor = mix(uInk, uAccent, smoothstep(0.55, 0.88, warp.y + pointerFocus * 0.3));
     lineColor = mix(lineColor, uSecondary, contourB * 0.42);
 
-    // Clean diagonal paper sheen (adapts cleanly to light paper vs dark obsidian)
+    // Clean diagonal paper sheen (adapts cleanly to light paper vs cobalt/midnight surface)
     float sheen = smoothstep(0.32, 0.78, (vUv.x * 0.75 + vUv.y * 0.55) + (warp.x - 0.5) * 0.22);
     float sheenLine = exp(-abs(vUv.x * 0.8 + vUv.y * 0.45 - 0.72 - sin(t * 0.35) * 0.06) * 14.0);
-    vec3 paperReflect = mix(vec3(0.985, 0.99, 1.0), vec3(0.20, 0.21, 0.28), uIsDark);
+    vec3 paperReflect = mix(vec3(0.96, 0.98, 1.0), vec3(0.32, 0.52, 1.0), uIsDark);
 
     // Keep right/top edge airy and left typography zone ultra-clean for 100% contrast
     float edgeVignette = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.82, vUv.x) * 0.35 + 0.65;
@@ -271,7 +273,7 @@ function syncTargetsFromProps() {
 }
 
 watch(
-  () => [props.inkColor, props.accentColor, props.secondaryColor, themeStore.isDark.value],
+  () => [props.inkColor, props.accentColor, props.secondaryColor, props.surfaceDark, themeStore.isDark.value],
   syncTargetsFromProps
 );
 
@@ -353,7 +355,7 @@ function renderTick(now) {
   u.uDensity.value = props.density;
   u.uIntensity.value = currentIntensity;
   u.uSpeed.value = props.speed;
-  u.uIsDark.value = themeStore.isDark.value ? 1.0 : 0.0;
+  u.uIsDark.value = themeStore.isDark.value || props.surfaceDark ? 1.0 : 0.0;
 
   renderer.render({ scene: mesh });
 
@@ -530,7 +532,7 @@ async function initWebGL() {
         uDensity: { value: props.density },
         uIntensity: { value: currentIntensity },
         uSpeed: { value: props.speed },
-        uIsDark: { value: themeStore.isDark.value ? 1.0 : 0.0 },
+        uIsDark: { value: themeStore.isDark.value || props.surfaceDark ? 1.0 : 0.0 },
       },
     });
 

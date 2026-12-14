@@ -1,7 +1,8 @@
 <template>
   <header
     class="sticky top-0 z-40 h-[88px]"
-    :style="{ '--blur-p': blurP }"
+    :class="overPosterHero ? 'header-on-poster' : ''"
+    :style="{ '--blur-p': blurP, '--poster-p': posterP }"
   >
     <!-- Progressive blur curtain: no border line, blur fades out below the header -->
     <div v-show="blurP > 0" class="header-blur-curtain" aria-hidden="true">
@@ -11,7 +12,8 @@
       <span class="header-blur-layer header-blur-layer-4" />
       <span class="header-blur-layer header-blur-layer-5" />
       <span class="header-blur-layer header-blur-layer-6" />
-      <span class="header-blur-tint" :style="blurTintStyle" />
+      <span class="header-blur-tint" :style="pageBlurTintStyle" />
+      <span class="header-blur-tint header-blur-tint-poster" :style="posterBlurTintStyle" />
     </div>
     <div class="header-solid" aria-hidden="true" />
     <div class="header-top-line" aria-hidden="true" />
@@ -24,7 +26,10 @@
           class="group flex shrink-0 items-center gap-2.5 focus:outline-none"
         >
           <BrandLogo class="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:-rotate-3 sm:h-10 sm:w-10" />
-          <span class="font-display text-lg font-extrabold tracking-tight text-[var(--tier-ink)] transition-colors duration-500 sm:text-xl">
+          <span
+            class="font-display text-lg font-extrabold tracking-tight transition-[color,filter] duration-400 ease-out sm:text-xl"
+            :class="overPosterHero ? 'text-white drop-shadow-[2px_2px_0px_#08112B]' : 'text-[var(--tier-ink)] drop-shadow-none'"
+          >
             Ratings
           </span>
         </router-link>
@@ -102,7 +107,12 @@
         <template v-else>
           <router-link
             to="/login"
-            class="hidden whitespace-nowrap rounded-full border-2 border-transparent px-4 py-1.5 text-sm font-bold text-[var(--tier-ink)] transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent-soft)] md:inline-flex"
+            class="hidden whitespace-nowrap rounded-full border-2 border-transparent px-4 py-1.5 text-sm font-bold transition-colors md:inline-flex"
+            :class="
+              overPosterHero
+                ? 'text-white hover:border-white/70 hover:bg-white/15'
+                : 'text-[var(--tier-ink)] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent-soft)]'
+            "
           >
             {{ t('nav.signIn') }}
           </router-link>
@@ -187,9 +197,13 @@ watch(
 );
 
 const blurP = ref(0);
+const posterP = ref(route.name === 'home' ? 1 : 0);
 
-const blurTintStyle = computed(() => {
-  const baseHex = colorStore.bgColor || (themeStore.isDark.value ? '#111014' : '#FFFBFB');
+const overPosterHero = computed(() => {
+  return route.name === 'home' && posterP.value > 0.45;
+});
+
+function buildBlurGradient(baseHex) {
   const stops = themeStore.isDark.value
     ? [
         [0, 0.84],
@@ -219,10 +233,37 @@ const blurTintStyle = computed(() => {
     .map(([pos, alpha]) => `${alpha === 0 ? 'transparent' : hexToRgba(baseHex, alpha)} ${pos}%`)
     .join(', ');
   return { background: `linear-gradient(to bottom, ${gradient})` };
+}
+
+const pageBlurTintStyle = computed(() => {
+  const baseHex = colorStore.bgColor || (themeStore.isDark.value ? '#0A1330' : '#F3F6FF');
+  return buildBlurGradient(baseHex);
 });
+
+const posterBlurTintStyle = computed(() => {
+  const baseHex = themeStore.isDark.value ? '#0E277A' : '#1646CE';
+  return buildBlurGradient(baseHex);
+});
+
+function updatePosterProgress() {
+  if (route.name !== 'home' || typeof document === 'undefined') {
+    posterP.value = 0;
+    return;
+  }
+  const heroEl = document.querySelector('.poster-hero-bg');
+  if (!heroEl) {
+    posterP.value = window.scrollY < 540 ? 1 : 0;
+    return;
+  }
+  const bottom = heroEl.getBoundingClientRect().bottom;
+  // Smoothly crossfade from cobalt poster tint (1) to page tint (0)
+  // as the bottom edge of the Hero passes through the header zone (220px -> 48px)
+  posterP.value = Math.min(Math.max((bottom - 48) / 172, 0), 1);
+}
 
 function onScroll() {
   blurP.value = Math.min(Math.max(window.scrollY / 48, 0), 1);
+  updatePosterProgress();
 }
 
 const pillStyle = computed(() => ({
@@ -275,6 +316,7 @@ watch(
   async () => {
     await nextTick();
     updateNavPill(pillState.value.visible);
+    updatePosterProgress();
   }
 );
 

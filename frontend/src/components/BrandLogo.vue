@@ -7,7 +7,7 @@
     :aria-label="resolvedAriaLabel || undefined"
     :aria-hidden="resolvedAriaLabel ? undefined : 'true'"
     class="transition-colors duration-500"
-    :style="{ color: color || (colorStore.isDynamic ? colorStore.logoColor : 'var(--tier-logo, #A8362C)') }"
+    :style="{ color: color || (colorStore.isDynamic ? colorStore.logoColor : 'var(--tier-logo, #FF4D8D)') }"
   >
     <path
       fill-rule="evenodd"

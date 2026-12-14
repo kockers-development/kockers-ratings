@@ -33,15 +33,15 @@ function readThemeColors() {
   const dark = themeStore.isDark.value;
   if (typeof document === 'undefined') {
     return {
-      accent: dark ? '#B3EE4E' : '#A3D842',
-      ink: dark ? '#060609' : '#240A07',
-      starLight: dark ? '#F5F0EC' : '#FFFBFB',
+      accent: dark ? '#3DF066' : '#32E05B',
+      ink: dark ? '#040818' : '#0B1536',
+      starLight: dark ? '#F5F8FF' : '#FFFFFF',
     };
   }
   const styles = getComputedStyle(document.documentElement);
-  const accent = styles.getPropertyValue('--tier-accent').trim() || (dark ? '#B3EE4E' : '#A3D842');
-  const ink = dark ? '#060609' : styles.getPropertyValue('--tier-ink').trim() || '#240A07';
-  const starLight = dark ? '#F5F0EC' : '#FFFBFB';
+  const accent = styles.getPropertyValue('--tier-accent').trim() || (dark ? '#3DF066' : '#32E05B');
+  const ink = dark ? '#040818' : styles.getPropertyValue('--tier-ink').trim() || '#0B1536';
+  const starLight = dark ? '#F5F8FF' : '#FFFFFF';
   return { accent, ink, starLight };
 }
 

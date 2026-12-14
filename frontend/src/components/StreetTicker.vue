@@ -4,7 +4,7 @@
     :class="
       themeStore.isDark.value
         ? 'bg-[var(--kr-surface-elevated)] text-[var(--kr-ink)]'
-        : 'bg-[#240A07] text-[#FFFBFB]'
+        : 'bg-[#0B1536] text-white'
     "
     :aria-label="t('ticker.ariaLabel')"
   >
@@ -26,7 +26,7 @@
             :class="
               themeStore.isDark.value
                 ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)]'
-                : 'border-[#FFFBFB]/85 bg-[var(--tier-accent)]'
+                : 'border-white/90 bg-[var(--tier-accent)]'
             "
           >
             <span class="inline-block h-1.5 w-1.5 rounded-full bg-[var(--tier-contrast-ink)]" />
@@ -54,7 +54,7 @@
           :class="
             themeStore.isDark.value
               ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)]'
-              : 'border-[#FFFBFB]/85 bg-[var(--tier-accent)]'
+              : 'border-white/90 bg-[var(--tier-accent)]'
           "
         >
           <span class="inline-block h-1.5 w-1.5 rounded-full bg-[var(--tier-contrast-ink)]" />

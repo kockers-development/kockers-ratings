@@ -272,7 +272,7 @@
                       <button
                         type="button"
                         :disabled="deletingId === r.id"
-                        class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-[#FFFBFB]"
+                        class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-[#0B1536]"
                         :aria-label="confirmDeleteAria"
                         @click="deleteRating(r.id)"
                       >
@@ -295,7 +295,7 @@
                       v-else
                       type="button"
                       :disabled="deletingId === r.id"
-                      class="btn-street h-9 w-9 bg-[var(--kr-danger-bg)] p-0 text-[var(--kr-crimson)] hover:bg-[var(--kr-crimson)] hover:text-[#FFFBFB]"
+                      class="btn-street h-9 w-9 bg-[var(--kr-danger-bg)] p-0 text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-[#0B1536]"
                       :aria-label="t('rate.deleteRating')"
                       @click="confirmDeleteId = r.id"
                     >

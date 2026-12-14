@@ -1,9 +1,13 @@
 <template>
   <div>
     <!-- Split Street-Poster Hero -->
-    <section class="relative overflow-hidden border-b-2 border-[var(--kr-outline)] bg-[var(--kr-bg)] transition-colors duration-300">
+    <section class="poster-hero-bg relative -mt-[88px] overflow-hidden border-b-2 border-[var(--kr-outline)] pt-[88px] transition-colors duration-300">
       <ShaderStreetCanvas
-        :intensity="0.9"
+        ink-color="#FFFFFF"
+        accent-color="#32E05B"
+        secondary-color="#FF4D8D"
+        :surface-dark="true"
+        :intensity="0.95"
         :speed="0.42"
         class="z-0"
       />
@@ -14,9 +18,13 @@
         :tier-key="popularTierKey"
         class="pointer-events-none absolute inset-0 z-[1] hidden h-full w-full lg:block"
       />
-      <!-- Print Fold Line & Corner Registration Crop Marks -->
+      <!-- Print Fold Lines & Corner Registration Crop Marks -->
       <div
         class="poster-fold-line left-1/2 hidden -translate-x-1/2 lg:block"
+        aria-hidden="true"
+      />
+      <div
+        class="poster-fold-line-h top-1/2 -translate-y-1/2"
         aria-hidden="true"
       />
       <div class="poster-crop-mark left-4 top-4" aria-hidden="true" />
@@ -26,29 +34,29 @@
 
       <!-- Far-Right Vertical Street Poster Spine Typography -->
       <div
-        class="pointer-events-none absolute inset-y-0 right-5 z-10 hidden select-none flex-col items-center justify-center gap-3 xl:flex"
+        class="pointer-events-none absolute inset-y-0 right-5 z-10 hidden select-none flex-col items-center justify-center gap-4 xl:flex"
         aria-hidden="true"
       >
-        <span class="h-12 w-[1.5px] bg-[var(--kr-outline)]/40" />
-        <span class="writing-vertical font-mono text-[11px] font-bold uppercase tracking-[0.34em] text-[var(--tier-muted)]/60">
-          RATINGS
+        <span class="h-14 w-[1.5px] bg-white/30" />
+        <span class="writing-vertical font-display text-sm font-extrabold uppercase tracking-[0.38em] text-[#FF4D8D]/85">
+          KOCKERS
         </span>
-        <span class="h-12 w-[1.5px] bg-[var(--kr-outline)]/40" />
+        <span class="h-14 w-[1.5px] bg-white/30" />
       </div>
 
       <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-12 lg:gap-20 lg:px-10 lg:py-32">
         <!-- Left Hero Copy -->
         <div class="relative z-10 lg:col-span-7">
+          <div class="mb-5 inline-flex items-center gap-2 rounded-full border-2 border-[#0B1536] bg-white px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#0B1536] shadow-[0_0_0_2px_rgba(255,255,255,0.35),4px_4px_0px_#08112B]">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-full border border-[#0B1536] bg-[#32E05B]" />
+            <span>OPEN_BETA 0.2.0</span>
+          </div>
+
           <h1 class="flex flex-col items-start">
             <img
               :src="rateGraphic"
               alt="RATE"
-              class="h-32 w-auto select-none sm:h-44 lg:h-52 xl:h-56"
-              :class="
-                themeStore.isDark.value
-                  ? 'drop-shadow-[0_0_2px_rgba(245,240,236,0.65)] drop-shadow-[5px_5px_0px_var(--tier-accent)]'
-                  : 'drop-shadow-[0_0_2px_#FFFBFB] drop-shadow-[5px_5px_0px_#240A07]'
-              "
+              class="h-32 w-auto select-none drop-shadow-[0_0_2px_#FFFFFF] drop-shadow-[5px_5px_0px_#08112B] sm:h-44 lg:h-52 xl:h-56"
             />
             <KineticText
               text="ME."
@@ -57,13 +65,13 @@
               split-by="chars"
               :delay="0.1"
               :stagger="0.065"
-              class="-mt-2 font-display text-7xl font-extrabold leading-[0.85] tracking-tight text-[var(--tier-ink)] sm:-mt-3 sm:text-[6.5rem] lg:text-[7.75rem] xl:text-[8.75rem]"
+              class="-mt-2 font-display text-7xl font-extrabold leading-[0.85] tracking-tight text-white drop-shadow-[4px_4px_0px_#08112B] sm:-mt-3 sm:text-[6.5rem] lg:text-[7.75rem] xl:text-[8.75rem]"
             />
           </h1>
 
-          <p class="mt-8 max-w-xl text-base font-medium leading-relaxed text-[var(--tier-muted)] sm:mt-10 sm:text-xl">
+          <p class="mt-8 max-w-xl text-base font-medium leading-relaxed text-white/90 sm:mt-10 sm:text-xl">
             {{ t('home.heroSubtitlePrefix') }}
-            <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-sm font-bold leading-none text-[var(--tier-contrast-ink)]">
+            <span class="inline-block rounded-full border-2 border-[#0B1536] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-sm font-bold leading-none text-[#0B1536] shadow-[2px_2px_0px_#08112B]">
               <ScrambleText text="25.00" trigger="mount" :duration="520" />
             </span>
             {{ t('home.heroSubtitleSuffix') }}
@@ -74,7 +82,7 @@
             <MagneticWrap :strength="0.22" :max-offset="7">
               <router-link
                 to="/categories"
-                class="btn-street bg-[var(--tier-accent)] px-7 py-3.5 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                class="btn-street border-[#0B1536] bg-[var(--tier-accent)] px-7 py-3.5 text-sm text-[#0B1536] shadow-[4px_4px_0px_#08112B] hover:bg-[var(--tier-accent-hover)]"
               >
                 <span>{{ t('home.ctaExplore') }}</span>
                 <ArrowRight class="h-4 w-4" />
@@ -84,7 +92,7 @@
             <MagneticWrap :strength="0.22" :max-offset="7">
               <router-link
                 to="/search"
-                class="btn-street bg-[var(--kr-surface)] px-6 py-3.5 text-sm text-[var(--tier-ink)] hover:bg-[var(--kr-surface-soft)]"
+                class="btn-street border-[#0B1536] bg-white px-6 py-3.5 text-sm text-[#0B1536] shadow-[4px_4px_0px_#08112B] hover:bg-[#E6EEFF]"
               >
                 <Search class="h-4 w-4" />
                 <span>{{ t('home.ctaSearch') }}</span>
@@ -94,7 +102,7 @@
             <MagneticWrap :strength="0.22" :max-offset="7">
               <router-link
                 :to="authStore.isAuth.value ? '/categories/create' : '/registration'"
-                class="btn-street bg-[var(--kr-ink)] px-6 py-3.5 text-sm text-[var(--kr-bg)] hover:opacity-90"
+                class="btn-street border-[#0B1536] bg-[#FF4D8D] px-6 py-3.5 text-sm text-[#0B1536] shadow-[4px_4px_0px_#08112B] hover:bg-[#FF337C]"
               >
                 <Plus class="h-4 w-4" />
                 <span>{{ authStore.isAuth.value ? t('home.ctaAddCategory') : t('home.ctaJoinRate') }}</span>
@@ -200,7 +208,7 @@
                   />
                   <!-- Subtle bottom scrim ONLY when real photo exists -->
                   <div
-                    class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#140A12]/45 to-transparent"
+                    class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B1536]/45 to-transparent"
                     aria-hidden="true"
                   />
                 </template>
@@ -209,7 +217,7 @@
                 <div
                   v-else
                   class="relative flex h-full w-full flex-col items-center justify-center p-6 text-center"
-                  :class="popularIsDarkCard ? 'bg-[#141A29]' : 'bg-[#FAF3EE]'"
+                  :class="popularIsDarkCard ? 'bg-[#0D1635]' : 'bg-[#E6EEFF]'"
                 >
                   <div
                     class="pointer-events-none absolute inset-0"
@@ -226,11 +234,11 @@
                   />
                   <div
                     class="relative z-10 flex aspect-square w-[76%] flex-col items-center justify-center rounded-full border-2 border-dashed p-4"
-                    :class="popularIsDarkCard ? 'border-white/20' : 'border-[#240A07]/22'"
+                    :class="popularIsDarkCard ? 'border-white/20' : 'border-[#0B1536]/22'"
                   >
                     <span
                       class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl"
-                      :class="popularIsDarkCard ? 'text-white/30' : 'text-[#240A07]/28'"
+                      :class="popularIsDarkCard ? 'text-white/30' : 'text-[#0B1536]/28'"
                     >
                       KOCKERS
                     </span>
@@ -239,7 +247,7 @@
                       :class="
                         popularIsDarkCard
                           ? 'border-white/25 bg-white/10 text-white/75'
-                          : 'border-[#240A07]/35 bg-[#FFFBFB] text-[#4E140E]'
+                          : 'border-[#0B1536]/35 bg-[#FFFFFF] text-[#33457A]'
                       "
                     >
                       {{ t('rate.editionNoCover') }}
@@ -252,7 +260,11 @@
               <div class="relative z-20 -mt-6 flex items-center justify-between gap-2 px-5">
                 <div
                   class="rounded-full border-2 border-[var(--kr-outline)] px-4 py-1.5"
-                  :class="popularIsDarkCard ? 'sticker-diecut-sm' : 'shadow-[3px_3px_0px_var(--kr-shadow)]'"
+                  :class="
+                    themeStore.isDark.value
+                      ? 'shadow-[0_0_0_2px_rgba(245,248,255,0.9),3px_3px_0_1px_var(--kr-shadow)]'
+                      : 'shadow-[0_0_0_2px_#FFFFFF,3px_3px_0_1px_var(--kr-shadow)]'
+                  "
                   :style="
                     popularHasScore
                       ? { backgroundColor: popularRankMeta.bg, color: popularRankMeta.text }
@@ -305,7 +317,7 @@
                     :class="
                       popularIsDarkCard
                         ? 'border-white/30 bg-white/10 text-[#E6F7FF]'
-                        : 'border-[#240A07] bg-[#FFFBFB]/85 text-[#4E140E]'
+                        : 'border-[#0B1536] bg-[#FFFFFF]/90 text-[#33457A]'
                     "
                   >
                     {{ translateSeededName(popularItem.subcategory.name) }}
@@ -322,8 +334,8 @@
                   class="line-clamp-2 font-display text-xl font-extrabold leading-tight transition-colors [overflow-wrap:anywhere] sm:text-2xl"
                   :class="
                     popularIsDarkCard
-                      ? 'text-[#FFFBFB] group-hover:text-[var(--tier-accent)]'
-                      : 'text-[#240A07] group-hover:text-[#A8362C]'
+                      ? 'text-[#F5F8FF] group-hover:text-[var(--tier-accent)]'
+                      : 'text-[#0B1536] group-hover:text-[var(--kr-crimson-ink)]'
                   "
                 >
                   {{ popularItem.title }}
@@ -333,7 +345,7 @@
                 <div class="pt-0.5">
                   <div
                     class="h-2 w-full overflow-hidden rounded-full border"
-                    :class="popularIsDarkCard ? 'border-white/25 bg-white/10' : 'border-[#240A07]/30 bg-[#240A07]/8'"
+                    :class="popularIsDarkCard ? 'border-white/25 bg-white/10' : 'border-[#0B1536]/30 bg-[#0B1536]/8'"
                   >
                     <div
                       class="h-full rounded-full transition-all duration-300"
@@ -347,7 +359,7 @@
                   <div class="mt-2.5 flex items-center justify-between gap-3">
                     <p
                       class="font-mono text-xs font-bold"
-                      :class="popularIsDarkCard ? 'text-white/80' : 'text-[#4E140E]'"
+                      :class="popularIsDarkCard ? 'text-white/80' : 'text-[#33457A]'"
                     >
                       {{ popularVotesText }}
                     </p>
@@ -362,9 +374,9 @@
           </div>
 
           <!-- Graceful Empty Featured Poster -->
-          <div v-else class="card-poster relative w-full max-w-sm -rotate-1 p-6 text-center">
+          <div v-else class="card-poster relative w-full max-w-sm -rotate-1 overflow-visible p-6 text-center">
             <div
-              class="street-tape pointer-events-none absolute -top-3 left-1/2 h-5 w-24 -translate-x-1/2 rounded-full"
+              class="street-tape pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-24 -translate-x-1/2 rounded-full"
               aria-hidden="true"
             />
             <span class="mt-1 inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)]">
@@ -395,14 +407,14 @@
       <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-2">
-            <Layers class="h-4 w-4 text-[var(--kr-crimson)]" />
+            <Layers class="h-4 w-4 text-[var(--kr-crimson-ink)]" />
             <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--tier-ink)]">
               {{ t('catalog.categoriesTitle') }}
             </span>
           </div>
           <router-link
             to="/categories"
-            class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-[var(--kr-crimson)] hover:underline"
+            class="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase text-[var(--kr-crimson-ink)] hover:underline"
           >
             {{ t('home.allCategories') }}
             <ArrowRight class="h-3.5 w-3.5" />
@@ -417,7 +429,7 @@
               selectedCategoryId === ''
                 ? themeStore.isDark.value
                   ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]'
-                  : 'bg-[#240A07] text-[#A3D842] shadow-[3px_3px_0px_#A3D842]'
+                  : 'bg-[var(--kr-ink)] text-[var(--tier-accent)] shadow-[3px_3px_0px_var(--tier-accent)]'
                 : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
             "
             @click="selectedCategoryId = ''"
@@ -434,7 +446,7 @@
               selectedCategoryId === cat.id
                 ? themeStore.isDark.value
                   ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]'
-                  : 'bg-[#240A07] text-[#A3D842] shadow-[3px_3px_0px_#A3D842]'
+                  : 'bg-[var(--kr-ink)] text-[var(--tier-accent)] shadow-[3px_3px_0px_var(--tier-accent)]'
                 : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
             "
             @click="selectedCategoryId = selectedCategoryId === cat.id ? '' : cat.id"
@@ -446,7 +458,7 @@
                 selectedCategoryId === cat.id
                   ? themeStore.isDark.value
                     ? 'border-[var(--tier-contrast-ink)]/30 bg-[var(--kr-surface)] text-[var(--kr-ink)]'
-                    : 'border-[#A3D842] bg-[#A3D842] text-[#240A07]'
+                    : 'border-[var(--tier-accent)] bg-[var(--tier-accent)] text-[var(--kr-ink)]'
                   : 'border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)] text-[var(--tier-ink)]'
               "
             >

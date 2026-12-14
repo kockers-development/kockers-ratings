@@ -52,7 +52,7 @@ const TIER_CHROME_TINTS_LIGHT = {
   silver: { main: '#F8FAFC', accent: '#E5ECF5', ring: '#D5E0EE' },
   bronze: { main: '#FFF7ED', accent: '#FED7AA', ring: '#F2C094' },
   dirt: { main: '#F7F2EC', accent: '#E6DACD', ring: '#D4C3B2' },
-  unrated: { main: '#F8FAFC', accent: '#E5F7C3', ring: '#E6ECF5' },
+  unrated: { main: '#F6F8FF', accent: '#A8F7BC', ring: '#FFC2D9' },
 };
 
 const TIER_CHROME_TINTS_DARK = {
@@ -62,7 +62,7 @@ const TIER_CHROME_TINTS_DARK = {
   silver: { main: '#CFDCEB', accent: '#A8BDD6', ring: '#89A1BF' },
   bronze: { main: '#EBC29D', accent: '#D88D56', ring: '#BA713E' },
   dirt: { main: '#D4C0AC', accent: '#B89574', ring: '#8F6E51' },
-  unrated: { main: '#DCE3EE', accent: '#B3EE4E', ring: '#9FB3CC' },
+  unrated: { main: '#DCE6FF', accent: '#3DF066', ring: '#FF5C97' },
 };
 
 const {
@@ -350,7 +350,7 @@ function createChromeDiamondGeometry(radius = 0.24, topH = 0.14, bottomH = 0.36,
  */
 function buildStudioEnvMap(r) {
   const studio = new Scene();
-  studio.background = new Color('#98A5B8');
+  studio.background = new Color('#8FA4CF');
 
   const tmpGeoms = [];
   const tmpMats = [];
@@ -370,22 +370,22 @@ function buildStudioEnvMap(r) {
 
   // Large overhead key softbox for dazzling silver-mirror specular peaks
   addPanel('#FFFFFF', 3.4, [0, 7, 1.5], [16, 13], [Math.PI / 2, 0, 0]);
-  // Crisp front-left warm paper softbox
-  addPanel('#FFFDFB', 2.6, [-7.5, 2.2, 4.5], [9, 13], [0, Math.PI / 2.25, 0]);
+  // Crisp front-left white poster softbox
+  addPanel('#F7FAFF', 2.6, [-7.5, 2.2, 4.5], [9, 13], [0, Math.PI / 2.25, 0]);
   // Cool pearl fill panel on right
   addPanel('#EEF6FF', 2.4, [7.5, 2.0, 4.0], [9, 13], [0, -Math.PI / 2.25, 0]);
-  // Soft warm cream floor bounce
-  addPanel('#EFE7DF', 1.65, [0, -7, 2], [16, 12], [-Math.PI / 2, 0, 0]);
+  // Cool cobalt-ice floor bounce
+  addPanel('#DCE6FF', 1.75, [0, -7, 2], [16, 12], [-Math.PI / 2, 0, 0]);
 
-  // Chromatic dispersion accent ribbons (cyan, violet, acid-lime, warm coral)
-  addPanel('#5DF2EB', 2.4, [4.2, 4.2, -5.5], [9, 5], [Math.PI / 5, 0, 0]);
-  addPanel('#9F8CFF', 2.3, [-4.2, -3.2, -5.0], [9, 5], [-Math.PI / 5, 0, 0]);
-  addPanel('#A3D842', 2.0, [6.0, -3.5, 3.2], [7, 5.5], [0, -Math.PI / 2.5, 0]);
-  addPanel('#EE9A90', 1.8, [-6.0, 3.5, -3.0], [7, 4.2], [0, Math.PI / 2.8, 0]);
+  // Chromatic dispersion accent ribbons (prism cyan, cobalt blue, spray green, hot pink)
+  addPanel('#5DF2EB', 2.2, [4.2, 4.2, -5.5], [9, 5], [Math.PI / 5, 0, 0]);
+  addPanel('#2E66FF', 2.4, [-4.2, -3.2, -5.0], [9, 5], [-Math.PI / 5, 0, 0]);
+  addPanel('#32E05B', 2.1, [6.0, -3.5, 3.2], [7, 5.5], [0, -Math.PI / 2.5, 0]);
+  addPanel('#FF4D8D', 2.2, [-6.0, 3.5, -3.0], [7, 4.2], [0, Math.PI / 2.8, 0]);
 
-  // Defined graphite-steel horizon reflection bands for unmistakable liquid-chrome bevels (no pitch-black void)
-  addPanel('#364152', 0.85, [0, -1.3, -6.8], [16, 2.3], [0, 0, 0]);
-  addPanel('#3D2A28', 0.85, [0, 1.4, 6.8], [16, 2.1], [0, 0, 0]);
+  // Defined cobalt-graphite horizon reflection bands for unmistakable liquid-chrome bevels (no pitch-black void)
+  addPanel('#25365C', 0.9, [0, -1.3, -6.8], [16, 2.3], [0, 0, 0]);
+  addPanel('#1E2A4D', 0.9, [0, 1.4, 6.8], [16, 2.1], [0, 0, 0]);
 
   const pmrem = new PMREMGenerator(r);
   pmrem.compileEquirectangularShader();
@@ -485,7 +485,7 @@ function buildSceneContent() {
   rootGroup = new Group();
   scene.add(rootGroup);
 
-  const hemiLight = new HemisphereLight('#FFFFFF', '#EFE6DE', 0.95);
+  const hemiLight = new HemisphereLight('#FFFFFF', '#E6EEFF', 0.95);
   scene.add(hemiLight);
   lights.push(hemiLight);
 
@@ -499,7 +499,7 @@ function buildSceneContent() {
   scene.add(fillLight);
   lights.push(fillLight);
 
-  const rimLight = new DirectionalLight('#F4FFD6', 0.55);
+  const rimLight = new DirectionalLight('#D6FFE0', 0.55);
   rimLight.position.set(5, -4, 3);
   scene.add(rimLight);
   lights.push(rimLight);

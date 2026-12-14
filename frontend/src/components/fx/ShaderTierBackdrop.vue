@@ -38,7 +38,7 @@ const TIER_SHADER_PALETTES_LIGHT = {
     bg: '#E9F4FA',
     colorA: '#54F0E8',
     colorB: '#9A80FF',
-    colorC: '#A3D842',
+    colorC: '#32E05B',
     rayColor: '#CCF8F5',
   },
   platinum: {
@@ -77,11 +77,11 @@ const TIER_SHADER_PALETTES_LIGHT = {
     rayColor: '#EADACE',
   },
   unrated: {
-    bg: '#FFFBFB',
-    colorA: '#A3D842',
-    colorB: '#F4D2C6',
-    colorC: '#A8362C',
-    rayColor: '#FAF3EE',
+    bg: '#F3F6FF',
+    colorA: '#32E05B',
+    colorB: '#93B2FF',
+    colorC: '#FF4D8D',
+    rayColor: '#E6EEFF',
   },
 };
 
@@ -129,11 +129,11 @@ const TIER_SHADER_PALETTES_DARK = {
     rayColor: '#8A6E55',
   },
   unrated: {
-    bg: '#111014',
-    colorA: '#436619',
-    colorB: '#632622',
-    colorC: '#2F2450',
-    rayColor: '#85B336',
+    bg: '#0A1330',
+    colorA: '#17753C',
+    colorB: '#1646CE',
+    colorC: '#80234E',
+    rayColor: '#3DF066',
   },
 };
 
@@ -200,7 +200,7 @@ function rgbArrayToRgba(rgb, alpha) {
 const fallbackGradientStyle = computed(() => {
   const pal = resolveTargetPalette();
   const dark = themeStore.isDark.value;
-  const dotColor = dark ? 'rgba(245, 240, 236, 0.055)' : 'rgba(36, 10, 7, 0.08)';
+  const dotColor = dark ? 'rgba(147, 179, 255, 0.08)' : 'rgba(22, 70, 206, 0.09)';
   return {
     backgroundImage: [
       `radial-gradient(ellipse 75% 48% at 50% 0%, ${rgbArrayToRgba(pal.rayColor, dark ? 0.34 : 0.56)} 0%, transparent 72%)`,

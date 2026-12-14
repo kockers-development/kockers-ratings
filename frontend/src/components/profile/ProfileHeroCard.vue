@@ -82,7 +82,7 @@
                     @error="avatarFailed = true"
                   />
                   <span
-                    class="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[#111014]/65 text-[#FFFBFB] transition-opacity duration-200"
+                    class="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[#0A1330]/65 text-[#FFFFFF] transition-opacity duration-200"
                     :class="uploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100'"
                   >
                     <Loader2 v-if="uploadingAvatar" class="h-6 w-6 animate-spin" />
@@ -117,7 +117,7 @@
                   <!-- Role Pill (admin / moderator) -->
                   <span
                     v-if="roleLabel"
-                    class="inline-flex max-w-full items-center gap-1 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#FFFBFB] shadow-[2px_2px_0px_var(--kr-shadow)]"
+                    class="inline-flex max-w-full items-center gap-1 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0B1536] shadow-[2px_2px_0px_var(--kr-shadow)]"
                   >
                     <ShieldCheck class="h-3.5 w-3.5 shrink-0" />
                     <span>{{ roleLabel }}</span>
@@ -128,8 +128,8 @@
                     class="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
                     :class="
                       isDarkFoilCard
-                        ? 'border-white/25 bg-black/25 text-[#FFFBFB]'
-                        : 'border-[#240A07]/25 bg-[#FFFBFB]/80 text-[#240A07]'
+                        ? 'border-white/25 bg-black/25 text-[#F5F8FF]'
+                        : 'border-[#0B1536]/25 bg-[#FFFFFF]/85 text-[#0B1536]'
                     "
                   >
                     <span>{{ skinRankMeta.label }} · {{ skinRankMeta.edition }}</span>
@@ -139,7 +139,7 @@
                 <!-- Username -->
                 <h1
                   class="mt-2.5 font-display text-3xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-4xl"
-                  :class="isDarkFoilCard ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
+                  :class="isDarkFoilCard ? 'text-[#F5F8FF]' : 'text-[#0B1536]'"
                 >
                   {{ user?.username }}
                 </h1>
@@ -151,7 +151,7 @@
                     :class="
                       isDarkFoilCard
                         ? 'border-white/20 bg-black/25 text-white/90'
-                        : 'border-[#240A07]/20 bg-[#FFFBFB]/75 text-[#240A07]'
+                        : 'border-[#0B1536]/20 bg-[#FFFFFF]/80 text-[#0B1536]'
                     "
                   >
                     {{ user.bio }}
@@ -164,7 +164,7 @@
                     :class="
                       isDarkFoilCard
                         ? 'border-white/35 bg-white/10 text-white/85 hover:bg-white/20'
-                        : 'border-[#240A07]/35 bg-[#FFFBFB]/70 text-[#4E140E] hover:bg-[#FFFBFB]'
+                        : 'border-[#0B1536]/35 bg-[#FFFFFF]/75 text-[#33457A] hover:bg-[#FFFFFF]'
                     "
                     @click="emit('open-edit', 'profile')"
                   >
@@ -186,7 +186,7 @@
                   <span
                     v-if="joinedFormatted"
                     class="inline-flex items-center gap-1.5 font-mono text-xs font-bold"
-                    :class="isDarkFoilCard ? 'text-white/75' : 'text-[#4E140E]'"
+                    :class="isDarkFoilCard ? 'text-white/75' : 'text-[#33457A]'"
                   >
                     <Calendar class="h-3.5 w-3.5 shrink-0" />
                     <span>{{ joinedLabel }}</span>
@@ -197,8 +197,8 @@
                     class="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-[11px] font-bold"
                     :class="
                       isDarkFoilCard
-                        ? 'border-white/25 bg-white/10 text-[#FFFBFB]'
-                        : 'border-[#240A07]/25 bg-[#FFFBFB]/80 text-[#240A07]'
+                        ? 'border-white/25 bg-white/10 text-[#F5F8FF]'
+                        : 'border-[#0B1536]/25 bg-[#FFFFFF]/85 text-[#0B1536]'
                     "
                   >
                     <Tag class="h-3 w-3 shrink-0" />
@@ -435,7 +435,7 @@ const DARK_FOIL_ACCENT_TEXT = {
 const mutedAccentClass = computed(() =>
   isDarkFoilCard.value
     ? DARK_FOIL_ACCENT_TEXT[activeCardTheme.value] || 'text-[#A4FBF4]'
-    : 'text-[#4E140E]'
+    : 'text-[#33457A]'
 );
 
 const avatarSrc = computed(() => {

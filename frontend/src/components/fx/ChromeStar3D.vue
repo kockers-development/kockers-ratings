@@ -96,7 +96,7 @@
     <!-- Bold Street Ink Outline -->
     <path
       d="M 22 2 Q 24.4 29.2 41.5 34 Q 24.4 38.8 22 66 Q 19.6 38.8 2.5 34 Q 19.6 29.2 22 2 Z"
-      stroke="var(--kr-shadow, #240A07)"
+      stroke="var(--kr-shadow, #0B1536)"
       :stroke-width="size === 'xs' ? 2.2 : 1.65"
       stroke-linejoin="round"
     />
@@ -154,18 +154,18 @@ const PALETTES = {
   },
   street: {
     tl0: '#FFFFFF',
-    tl1: '#F1F5F9',
-    tl2: '#D9F99D',
-    tr0: '#A3D842',
-    tr1: '#E2E8F0',
-    tr2: '#FCA5A5',
-    bl0: '#CBD5E1',
-    bl1: '#64748B',
-    bl2: '#A3D842',
-    br0: '#CBD5E1',
-    br1: '#94A3B8',
-    br2: '#475569',
-    glint: '#A3D842',
+    tl1: '#E6EEFF',
+    tl2: '#A8F7BC',
+    tr0: '#32E05B',
+    tr1: '#D8E3FF',
+    tr2: '#FF4D8D',
+    bl0: '#C7D6F5',
+    bl1: '#50679E',
+    bl2: '#32E05B',
+    br0: '#C7D6F5',
+    br1: '#7E94C9',
+    br2: '#273A6B',
+    glint: '#32E05B',
   },
 };
 

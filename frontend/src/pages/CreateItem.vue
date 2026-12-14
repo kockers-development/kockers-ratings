@@ -19,9 +19,9 @@
       <span>{{ t('catalog.addItem') }}</span>
     </nav>
 
-    <div class="card-poster relative mt-4 overflow-hidden p-6 sm:p-8">
+    <div class="card-poster relative mt-4 overflow-visible p-6 sm:p-8">
       <div
-        class="street-tape pointer-events-none absolute -top-2 right-10 h-5 w-24 rotate-2 rounded-full"
+        class="street-tape pointer-events-none absolute -top-2.5 right-10 z-20 h-5 w-24 rotate-2 rounded-full"
         aria-hidden="true"
       />
 

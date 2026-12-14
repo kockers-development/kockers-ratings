@@ -165,11 +165,11 @@
                 <div v-else class="bg-halftone relative flex h-full w-full flex-col items-center justify-center p-4 text-center">
                   <div
                     class="flex aspect-square w-[86%] flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--kr-outline)]/40 p-3"
-                    :class="heroIsDark ? 'bg-[#141A29]/90' : 'bg-[#FFFBFB]/80'"
+                    :class="heroIsDark ? 'bg-[#0D1635]/90' : 'bg-[#FFFFFF]/85'"
                   >
                     <span
                       class="font-display text-xl font-extrabold tracking-tight"
-                      :class="heroIsDark ? 'text-white/40' : 'text-[#240A07]/60'"
+                      :class="heroIsDark ? 'text-white/40' : 'text-[#0B1536]/60'"
                     >
                       KOCKERS
                     </span>
@@ -188,8 +188,8 @@
                   :class="
                     item.is_favorite
                       ? themeStore.isDark.value
-                        ? 'bg-[var(--tier-logo)] text-[#111014]'
-                        : 'bg-[var(--tier-logo)] text-[#FFFBFB]'
+                        ? 'bg-[var(--tier-logo)] text-[#08112B]'
+                        : 'bg-[var(--tier-logo)] text-[#FFFFFF]'
                       : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]'
                   "
                   @click="toggleFavorite"
@@ -209,7 +209,7 @@
                   :class="
                     heroIsDark
                       ? 'border-white/30 bg-white/10 text-[#E6F7FF]'
-                      : 'border-[#240A07] bg-[#FFFBFB]/85 text-[var(--tier-muted)]'
+                      : 'border-[#0B1536] bg-[#FFFFFF]/90 text-[var(--tier-muted)]'
                   "
                 >
                   {{ translateSeededName(item.subcategory.category.name) }}
@@ -227,7 +227,7 @@
                   :class="
                     heroIsDark
                       ? 'border-[#A4FBF4]/50 bg-[#13162D] text-[#A4FBF4]'
-                      : 'border-[#240A07] bg-[var(--tier-surface)] text-[var(--tier-ink)]'
+                      : 'border-[#0B1536] bg-[var(--tier-surface)] text-[var(--tier-ink)]'
                   "
                 >
                   <ScrambleText :text="currentRankMeta.edition" trigger="mount" />
@@ -236,7 +236,7 @@
 
               <h1
                 class="mt-3 font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl"
-                :class="heroIsDark ? 'text-[#FFFBFB]' : 'text-[var(--tier-ink)]'"
+                :class="heroIsDark ? 'text-[#F5F8FF]' : 'text-[var(--tier-ink)]'"
               >
                 {{ item.title }}
               </h1>
@@ -797,7 +797,7 @@
                             ? 'text-[#A4FBF4]'
                             : previewIsDark
                               ? 'text-[var(--tier-accent)]'
-                              : 'text-[#4E140E]'
+                              : 'text-[#33457A]'
                         "
                       >
                         {{ t('rate.livePreviewBadge') }}
@@ -806,7 +806,7 @@
                       <div class="mt-1 flex items-baseline gap-1.5">
                         <span
                           class="font-mono text-4xl font-bold tracking-tight tabular-nums"
-                          :class="previewIsDark ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
+                          :class="previewIsDark ? 'text-[#F5F8FF]' : 'text-[#0B1536]'"
                         >
                           <CountUpScore
                             :value="previewScore"
@@ -816,7 +816,7 @@
                         </span>
                         <span
                           class="font-mono text-xs font-bold"
-                          :class="previewIsDark ? 'text-white/65' : 'text-[#4E140E]'"
+                          :class="previewIsDark ? 'text-white/65' : 'text-[#33457A]'"
                         >
                           {{ t('common.outOf25') }}
                         </span>
@@ -854,10 +854,10 @@
                   <!-- Next Tier Progress Hint -->
                   <div
                     class="relative z-10 mt-4 border-t pt-3"
-                    :class="previewIsDark ? 'border-white/20' : 'border-dashed border-[#240A07]/25'"
+                    :class="previewIsDark ? 'border-white/20' : 'border-dashed border-[#0B1536]/25'"
                   >
                     <div class="flex items-center justify-between font-mono text-[10px] font-bold uppercase">
-                      <span :class="previewIsDark ? 'text-white/75' : 'text-[#4E140E]'">
+                      <span :class="previewIsDark ? 'text-white/75' : 'text-[#33457A]'">
                         {{ nextTierHint }}
                       </span>
                       <span
@@ -866,7 +866,7 @@
                             ? 'text-[#A4FBF4]'
                             : previewIsDark
                               ? 'text-[var(--tier-accent)]'
-                              : 'text-[#240A07]'
+                              : 'text-[#0B1536]'
                         "
                       >
                         {{ previewPercent }}%
@@ -874,7 +874,7 @@
                     </div>
                     <div
                       class="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-[var(--kr-outline)]"
-                      :class="previewIsDark ? 'bg-white/10' : 'bg-[#FFFBFB]/90'"
+                      :class="previewIsDark ? 'bg-white/10' : 'bg-[#FFFFFF]/90'"
                     >
                       <div
                         class="h-full rounded-full bg-[var(--tier-accent)] transition-all duration-200"
@@ -1576,7 +1576,7 @@ async function toggleFavorite(e) {
           x: e.clientX,
           y: e.clientY,
           count: 14,
-          color: previous ? (dark ? '#F5F0EC' : '#240A07') : colorStore.logoColor || (dark ? '#F06458' : '#A8362C'),
+          color: previous ? (dark ? '#F5F8FF' : '#0B1536') : colorStore.logoColor || (dark ? '#FF5C97' : '#FF4D8D'),
           boost: true,
         },
       })

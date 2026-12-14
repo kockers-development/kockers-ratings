@@ -15,7 +15,7 @@ function normalizeHex(hex) {
 
 function hexToRgb(hex) {
   const normalized = normalizeHex(hex);
-  if (!normalized) return { r: 250, g: 243, b: 238 };
+  if (!normalized) return { r: 230, g: 238, b: 255 };
   const num = parseInt(normalized, 16);
   return {
     r: (num >> 16) & 255,
@@ -91,7 +91,7 @@ function hslToHex(h, s, l) {
  */
 export function getPastelColor(hex, brightness = 0.78, saturation = 0.72) {
   const normalized = normalizeHex(hex);
-  if (!normalized) return '#FAF3EE';
+  if (!normalized) return '#E6EEFF';
   const { r, g, b } = hexToRgb(normalized);
   const hsl = rgbToHsl(r, g, b);
   const nextS = Math.min(1, Math.max(0.08, hsl.s * saturation));
@@ -109,7 +109,7 @@ export function hexToRgba(hex, opacity = 1) {
 }
 
 /**
- * Computes high-contrast ink color (#240A07 or #FFFBFB) for WCAG AA compliance.
+ * Computes high-contrast ink color (#0B1536 or #FFFFFF) for WCAG AA compliance.
  */
 export function getContrastInk(hex) {
   const { r, g, b } = hexToRgb(hex);
@@ -118,5 +118,5 @@ export function getContrastInk(hex) {
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   };
   const lum = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-  return lum > 0.34 ? '#240A07' : '#FFFBFB';
+  return lum > 0.34 ? '#0B1536' : '#FFFFFF';
 }

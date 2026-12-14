@@ -92,7 +92,7 @@ const staggerActive = ref(true);
 let observer = null;
 let staggerTimer = null;
 
-const barColor = computed(() => props.progressColor || 'var(--tier-accent, #A3D842)');
+const barColor = computed(() => props.progressColor || 'var(--tier-accent, #32E05B)');
 const isBarActive = computed(() => revealed.value || !canAnimate.value);
 
 const rows = computed(() => {

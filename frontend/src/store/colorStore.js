@@ -17,8 +17,8 @@ export const TIER_THEMES_LIGHT = {
     mutedColor: '#2A3958',
     orb1: 'rgba(84, 240, 232, 0.56)',
     orb2: 'rgba(154, 128, 255, 0.50)',
-    orb3: 'rgba(163, 216, 66, 0.34)',
-    ring: 'conic-gradient(from 0deg, rgba(84, 240, 232, 0.52), rgba(154, 128, 255, 0.48), rgba(232, 166, 255, 0.44), rgba(163, 216, 66, 0.36), rgba(84, 240, 232, 0.52))',
+    orb3: 'rgba(50, 224, 91, 0.30)',
+    ring: 'conic-gradient(from 0deg, rgba(84, 240, 232, 0.52), rgba(154, 128, 255, 0.48), rgba(232, 166, 255, 0.44), rgba(50, 224, 91, 0.32), rgba(84, 240, 232, 0.52))',
   },
   platinum: {
     bgColor: '#ECF2FA',
@@ -111,22 +111,22 @@ export const TIER_THEMES_LIGHT = {
     ring: 'conic-gradient(from 90deg, rgba(154, 118, 88, 0.42), rgba(196, 166, 136, 0.38), rgba(102, 74, 52, 0.36), rgba(154, 118, 88, 0.42))',
   },
   unrated: {
-    bgColor: '#FFFBFB',
-    lightColor: '#FAF3EE',
-    blockColor: '#FAF3EE',
-    surfaceSoft: '#FAF3EE',
-    accentColor: '#A3D842',
-    accentHover: '#8FC837',
-    accentSoft: '#E6F4C7',
-    logoColor: '#A8362C',
-    barColor: '#A3D842',
-    darkColor: '#240A07',
-    contrastInk: '#240A07',
-    mutedColor: '#4E140E',
-    orb1: 'rgba(163, 216, 66, 0.34)',
-    orb2: 'rgba(244, 210, 198, 0.44)',
-    orb3: 'rgba(168, 54, 44, 0.16)',
-    ring: 'conic-gradient(from 0deg, rgba(163, 216, 66, 0.34), rgba(244, 210, 198, 0.36), rgba(163, 216, 66, 0.28))',
+    bgColor: '#F3F6FF',
+    lightColor: '#E6EEFF',
+    blockColor: '#FFFFFF',
+    surfaceSoft: '#E6EEFF',
+    accentColor: '#32E05B',
+    accentHover: '#22CC4B',
+    accentSoft: '#D9FCE2',
+    logoColor: '#FF4D8D',
+    barColor: '#32E05B',
+    darkColor: '#0B1536',
+    contrastInk: '#0B1536',
+    mutedColor: '#33457A',
+    orb1: 'rgba(50, 224, 91, 0.30)',
+    orb2: 'rgba(22, 70, 206, 0.20)',
+    orb3: 'rgba(255, 77, 141, 0.22)',
+    ring: 'conic-gradient(from 0deg, rgba(50, 224, 91, 0.34), rgba(22, 70, 206, 0.26), rgba(255, 77, 141, 0.26), rgba(50, 224, 91, 0.34))',
   },
 };
 
@@ -146,7 +146,7 @@ export const TIER_THEMES_DARK = {
     mutedColor: '#99C5D4',
     orb1: 'rgba(90, 234, 226, 0.24)',
     orb2: 'rgba(154, 128, 255, 0.24)',
-    orb3: 'rgba(179, 238, 78, 0.14)',
+    orb3: 'rgba(61, 240, 102, 0.14)',
     ring: 'conic-gradient(from 0deg, rgba(90, 234, 226, 0.32), rgba(154, 128, 255, 0.28), rgba(232, 166, 255, 0.22), rgba(90, 234, 226, 0.32))',
   },
   platinum: {
@@ -240,22 +240,22 @@ export const TIER_THEMES_DARK = {
     ring: 'conic-gradient(from 90deg, rgba(196, 160, 126, 0.22), rgba(196, 166, 136, 0.16), rgba(102, 74, 52, 0.20), rgba(196, 160, 126, 0.22))',
   },
   unrated: {
-    bgColor: '#111014',
-    lightColor: '#18171D',
-    blockColor: '#1C1B22',
-    surfaceSoft: '#25232E',
-    accentColor: '#B3EE4E',
-    accentHover: '#9FDA3B',
-    accentSoft: '#283618',
-    logoColor: '#F06458',
-    barColor: '#B3EE4E',
-    darkColor: '#F5F0EC',
-    contrastInk: '#111014',
-    mutedColor: '#B9AEA8',
-    orb1: 'rgba(179, 238, 78, 0.20)',
-    orb2: 'rgba(240, 100, 88, 0.16)',
-    orb3: 'rgba(120, 96, 196, 0.18)',
-    ring: 'conic-gradient(from 0deg, rgba(179, 238, 78, 0.24), rgba(240, 100, 88, 0.18), rgba(179, 238, 78, 0.20))',
+    bgColor: '#0A1330',
+    lightColor: '#101D47',
+    blockColor: '#101D47',
+    surfaceSoft: '#16265C',
+    accentColor: '#3DF066',
+    accentHover: '#2AD953',
+    accentSoft: '#113826',
+    logoColor: '#FF5C97',
+    barColor: '#3DF066',
+    darkColor: '#F5F8FF',
+    contrastInk: '#08112B',
+    mutedColor: '#A8B9E8',
+    orb1: 'rgba(61, 240, 102, 0.20)',
+    orb2: 'rgba(22, 70, 206, 0.26)',
+    orb3: 'rgba(255, 92, 151, 0.18)',
+    ring: 'conic-gradient(from 0deg, rgba(61, 240, 102, 0.24), rgba(255, 92, 151, 0.20), rgba(22, 70, 206, 0.24), rgba(61, 240, 102, 0.24))',
   },
 };
 
@@ -312,37 +312,39 @@ export function syncTierCssVars(theme = getDefaultPaletteForCurrentTheme(), isDy
   style.setProperty('--tier-muted', theme.mutedColor || fallback.mutedColor);
 
   if (dark) {
-    style.setProperty('--kr-surface', isDynamic ? theme.blockColor || '#1A1920' : '#1A1920');
+    style.setProperty('--kr-surface', isDynamic ? theme.blockColor || '#101D47' : '#101D47');
     style.setProperty(
       '--kr-surface-soft',
-      isDynamic ? theme.surfaceSoft || '#24222C' : '#24222C'
+      isDynamic ? theme.surfaceSoft || '#16265C' : '#16265C'
     );
     style.setProperty(
       '--kr-surface-elevated',
-      isDynamic ? theme.surfaceSoft || '#2A2734' : '#2A2734'
+      isDynamic ? theme.surfaceSoft || '#1B2F6E' : '#1B2F6E'
     );
     style.setProperty(
       '--kr-outline',
       isDynamic && theme.darkColor
-        ? hexToRgba(theme.darkColor, 0.24)
-        : 'rgba(245, 240, 236, 0.24)'
+        ? hexToRgba(theme.darkColor, 0.28)
+        : 'rgba(245, 248, 255, 0.28)'
     );
-    style.setProperty('--kr-shadow', '#060609');
-    style.setProperty('--kr-crimson', '#F06458');
-    style.setProperty('--kr-danger-bg', '#3D1C20');
-    style.setProperty('--kr-skeleton', '#2B2835');
+    style.setProperty('--kr-shadow', '#040818');
+    style.setProperty('--kr-crimson', '#FF5C97');
+    style.setProperty('--kr-crimson-ink', '#FF78AA');
+    style.setProperty('--kr-danger-bg', '#3E142B');
+    style.setProperty('--kr-skeleton', '#1B2D66');
   } else {
-    style.setProperty('--kr-surface', '#FFFBFB');
+    style.setProperty('--kr-surface', '#FFFFFF');
     style.setProperty(
       '--kr-surface-soft',
-      isDynamic ? theme.surfaceSoft || '#FAF3EE' : '#FAF3EE'
+      isDynamic ? theme.surfaceSoft || '#E6EEFF' : '#E6EEFF'
     );
     style.setProperty('--kr-surface-elevated', '#FFFFFF');
-    style.setProperty('--kr-outline', theme.darkColor || '#240A07');
-    style.setProperty('--kr-shadow', theme.darkColor || '#240A07');
-    style.setProperty('--kr-crimson', '#A8362C');
-    style.setProperty('--kr-danger-bg', '#FBE2DF');
-    style.setProperty('--kr-skeleton', '#EADCD4');
+    style.setProperty('--kr-outline', theme.darkColor || '#0B1536');
+    style.setProperty('--kr-shadow', theme.darkColor || '#0B1536');
+    style.setProperty('--kr-crimson', '#FF4D8D');
+    style.setProperty('--kr-crimson-ink', '#D9266B');
+    style.setProperty('--kr-danger-bg', '#FFE2EC');
+    style.setProperty('--kr-skeleton', '#D7E2FF');
   }
 }
 
@@ -388,7 +390,8 @@ export function applyVibrantPalette(palette) {
   }
 
   const darkMode = isDarkModeActive();
-  const vibrantHex = palette.Vibrant?.hex || palette.LightVibrant?.hex || '#A3D842';
+  const vibrantHex =
+    palette.Vibrant?.hex || palette.LightVibrant?.hex || (darkMode ? '#3DF066' : '#32E05B');
   const contrast = getContrastInk(vibrantHex);
 
   if (darkMode) {
@@ -400,7 +403,7 @@ export function applyVibrantPalette(palette) {
     colorStore.accentColor = vibrantHex;
     colorStore.accentHover = vibrantHex;
     colorStore.accentSoft = hexToRgba(vibrantHex, 0.22);
-    colorStore.logoColor = palette.LightVibrant?.hex || '#F06458';
+    colorStore.logoColor = palette.LightVibrant?.hex || '#FF5C97';
     colorStore.barColor = vibrantHex;
     colorStore.darkColor = baseDark.darkColor;
     colorStore.contrastInk = contrast;
@@ -414,9 +417,9 @@ export function applyVibrantPalette(palette) {
     return;
   }
 
-  const darkHex = palette.DarkVibrant?.hex || palette.DarkMuted?.hex || '#240A07';
-  const lightHex = palette.LightVibrant?.hex || palette.LightMuted?.hex || '#FAF3EE';
-  const mutedHex = palette.Muted?.hex || palette.Vibrant?.hex || '#FAF3EE';
+  const darkHex = palette.DarkVibrant?.hex || palette.DarkMuted?.hex || '#0B1536';
+  const lightHex = palette.LightVibrant?.hex || palette.LightMuted?.hex || '#E6EEFF';
+  const mutedHex = palette.Muted?.hex || palette.Vibrant?.hex || '#E6EEFF';
 
   const pastelLight = getPastelColor(lightHex, 0.86, 0.58);
   const pastelBlock = getPastelColor(mutedHex, 0.82, 0.55);

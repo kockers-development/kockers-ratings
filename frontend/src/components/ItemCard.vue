@@ -57,7 +57,7 @@
             />
             <!-- Subtle bottom scrim ONLY when real cover photo exists -->
             <div
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#140A12]/40 to-transparent"
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B1536]/40 to-transparent"
               aria-hidden="true"
             />
           </template>
@@ -66,7 +66,7 @@
           <div
             v-else
             class="relative flex h-full w-full flex-col items-center justify-center p-5 text-center"
-            :class="isDarkCardSurface ? 'bg-[#141A29]' : 'bg-[#FAF3EE]'"
+            :class="isDarkCardSurface ? 'bg-[#0D1635]' : 'bg-[#E6EEFF]'"
           >
             <div
               class="pointer-events-none absolute inset-0"
@@ -83,11 +83,11 @@
             />
             <div
               class="relative z-10 flex aspect-square w-[76%] flex-col items-center justify-center rounded-full border-2 border-dashed p-3"
-              :class="isDarkCardSurface ? 'border-white/20' : 'border-[#240A07]/22'"
+              :class="isDarkCardSurface ? 'border-white/20' : 'border-[#0B1536]/22'"
             >
               <span
                 class="font-display text-xl font-extrabold tracking-tight"
-                :class="isDarkCardSurface ? 'text-white/30' : 'text-[#240A07]/28'"
+                :class="isDarkCardSurface ? 'text-white/30' : 'text-[#0B1536]/28'"
               >
                 KOCKERS
               </span>
@@ -96,7 +96,7 @@
                 :class="
                   isDarkCardSurface
                     ? 'border-white/25 bg-white/10 text-white/80'
-                    : 'border-[#240A07]/35 bg-[#FFFBFB] text-[#4E140E]'
+                    : 'border-[#0B1536]/35 bg-[#FFFFFF] text-[#33457A]'
                 "
               >
                 {{ t('common.noCover') }}
@@ -111,7 +111,7 @@
             class="btn-street absolute right-3 top-3 z-20 h-9 w-9 p-0"
             :class="
               isFav
-                ? 'bg-[var(--kr-crimson)] text-[#FFFBFB]'
+                ? 'bg-[var(--kr-crimson)] text-[#FFFFFF]'
                 : 'bg-[var(--kr-surface)] text-[var(--kr-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]'
             "
             :aria-label="isFav ? t('rate.removeFavorite') : t('rate.saveFavorite')"
@@ -125,15 +125,14 @@
         <div class="relative z-20 -mt-5 flex items-center justify-between gap-2 px-4">
           <div
             v-if="hasRatings"
-            class="inline-flex items-center rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1 font-mono text-sm font-bold leading-tight tracking-tight tabular-nums"
-            :class="isDarkCardSurface ? 'sticker-diecut-sm' : 'shadow-[3px_3px_0px_var(--kr-shadow)]'"
+            class="score-badge-pill"
             :style="{ backgroundColor: rankMeta.bg, color: rankMeta.text }"
           >
             {{ formatScore(item.avg_result) }}
           </div>
           <div
             v-else
-            class="inline-flex items-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-contrast-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]"
+            class="score-badge-pill bg-[var(--tier-accent)] text-xs uppercase tracking-wider text-[var(--tier-contrast-ink)]"
           >
             {{ t('common.openVote') }}
           </div>
@@ -172,7 +171,7 @@
                 :class="
                   isDarkCardSurface
                     ? 'border-white/25 bg-white/10 text-[#E6F7FF]'
-                    : 'border-[#240A07] bg-[#FFFBFB]/85 text-[#4E140E]'
+                    : 'border-[#0B1536] bg-[#FFFFFF]/90 text-[#33457A]'
                 "
               >
                 {{ translateSeededName(item.subcategory.name) }}
@@ -196,8 +195,8 @@
               class="mt-2 line-clamp-2 [overflow-wrap:anywhere] font-display text-[17px] font-extrabold leading-snug transition-colors sm:text-lg"
               :class="
                 isDarkCardSurface
-                  ? 'text-[#FFFBFB] group-hover:text-[var(--tier-accent)]'
-                  : 'text-[#240A07] group-hover:text-[#A8362C]'
+                  ? 'text-[#F5F8FF] group-hover:text-[var(--tier-accent)]'
+                  : 'text-[#0B1536] group-hover:text-[var(--kr-crimson-ink)]'
               "
             >
               {{ item.title }}
@@ -208,13 +207,13 @@
           <div class="pt-1">
             <div
               class="h-2 w-full overflow-hidden rounded-full border"
-              :class="isDarkCardSurface ? 'border-white/25 bg-white/10' : 'border-[#240A07]/30 bg-[#240A07]/8'"
+              :class="isDarkCardSurface ? 'border-white/25 bg-white/10' : 'border-[#0B1536]/30 bg-[#0B1536]/8'"
             >
               <div
                 class="h-full rounded-full transition-all duration-300"
                 :style="{
                   width: `${scorePercent}%`,
-                  backgroundColor: hasRatings ? rankMeta.bg : 'var(--tier-accent, #A3D842)',
+                  backgroundColor: hasRatings ? rankMeta.bg : 'var(--tier-accent, #32E05B)',
                 }"
               />
             </div>
@@ -222,7 +221,7 @@
             <div class="mt-2.5 flex items-center justify-between gap-2">
               <span
                 class="font-mono text-[11px] font-bold uppercase tracking-wider"
-                :class="isDarkCardSurface ? 'text-white/80' : 'text-[#4E140E]'"
+                :class="isDarkCardSurface ? 'text-white/80' : 'text-[#33457A]'"
               >
                 {{ votesLabel }}
               </span>
@@ -308,7 +307,7 @@ function onFavoriteClick(e) {
           x: e?.clientX,
           y: e?.clientY,
           count: 12,
-          color: isFav.value ? (dark ? '#F5F0EC' : '#240A07') : dark ? '#F06458' : '#A8362C',
+          color: isFav.value ? (dark ? '#F5F8FF' : '#0B1536') : dark ? '#FF5C97' : '#FF4D8D',
           boost: true,
         },
       })

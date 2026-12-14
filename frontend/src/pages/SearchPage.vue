@@ -9,7 +9,7 @@
       />
     </Teleport>
     <!-- Top ZineFoil Collectible Search Console -->
-    <div class="card-zine-deck relative flex flex-row overflow-visible bg-[var(--kr-surface-soft)]">
+    <div class="card-zine-deck relative flex flex-row overflow-visible">
       <div class="relative flex min-w-0 flex-1 flex-row overflow-hidden rounded-[22px]">
         <div class="relative min-w-0 flex-1 p-6 sm:p-9">
           <div

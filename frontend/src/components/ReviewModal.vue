@@ -11,7 +11,7 @@
       >
         <!-- Tinted Backdrop with Subtle Tier Ambient Glow -->
         <div
-          class="pointer-events-none fixed inset-0 bg-[#0A080C]/75 backdrop-blur-sm"
+          class="pointer-events-none fixed inset-0 bg-[#040818]/75 backdrop-blur-sm"
           aria-hidden="true"
         />
         <div
@@ -49,7 +49,7 @@
               <!-- Modal Tier Header -->
               <div
                 class="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b-2 px-5 py-5 sm:px-7"
-                :class="isDarkCardSurface ? 'border-white/15' : 'border-[#240A07]/20'"
+                :class="isDarkCardSurface ? 'border-white/15' : 'border-[#0B1536]/20'"
               >
                 <div class="flex min-w-0 flex-1 items-center gap-3.5">
                   <!-- Spinning 3D Medal of THIS User's Score -->
@@ -86,7 +86,7 @@
                         :class="
                           isDarkCardSurface
                             ? 'border-white/25 bg-white/10 text-[#E6F7FF]'
-                            : 'border-[#240A07]/30 bg-[#FFFBFB]/80 text-[#4E140E]'
+                            : 'border-[#0B1536]/30 bg-[#FFFFFF]/85 text-[#33457A]'
                         "
                       >
                         {{ itemTitle }}
@@ -95,13 +95,13 @@
 
                     <h2
                       class="mt-1.5 truncate font-display text-xl font-extrabold sm:text-2xl"
-                      :class="isDarkCardSurface ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
+                      :class="isDarkCardSurface ? 'text-[#F5F8FF]' : 'text-[#0B1536]'"
                     >
                       {{ authorName }}
                     </h2>
                     <p
                       class="font-mono text-[11px] font-bold"
-                      :class="isDarkCardSurface ? 'text-white/65' : 'text-[#4E140E]'"
+                      :class="isDarkCardSurface ? 'text-white/65' : 'text-[#33457A]'"
                     >
                       {{ formattedDate }}
                     </p>
@@ -129,11 +129,11 @@
                     :class="
                       isDarkCardSurface
                         ? 'border-white/20 bg-white/10 text-[#E6F7FF]'
-                        : 'border-[#240A07]/25 bg-[#FFFBFB]/85 text-[#240A07]'
+                        : 'border-[#0B1536]/25 bg-[#FFFFFF]/85 text-[#0B1536]'
                     "
                   >
                     {{ cfg.label }}:
-                    <strong :class="isDarkCardSurface ? 'text-[var(--tier-accent)]' : 'text-[#A8362C]'">
+                    <strong :class="isDarkCardSurface ? 'text-[var(--tier-accent)]' : 'text-[var(--kr-crimson-ink)]'">
                       {{ rating[cfg.key] }}/{{ cfg.max }}
                     </strong>
                   </span>

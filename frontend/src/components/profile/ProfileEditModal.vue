@@ -12,7 +12,7 @@
       >
         <!-- Backdrop -->
         <div
-          class="pointer-events-none fixed inset-0 bg-[#0A080C]/75 backdrop-blur-sm"
+          class="pointer-events-none fixed inset-0 bg-[#040818]/75 backdrop-blur-sm"
           aria-hidden="true"
         />
 
@@ -143,7 +143,7 @@
                         v-if="user?.avatar_url"
                         type="button"
                         :disabled="avatarBusy"
-                        class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson)] hover:bg-[var(--kr-crimson)] hover:text-[#FFFBFB]"
+                        class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-[#0B1536]"
                         @click="removeAvatar"
                       >
                         <Trash2 class="h-3.5 w-3.5 shrink-0" />
@@ -255,13 +255,13 @@
                     <div class="min-w-0">
                       <p
                         class="font-mono text-[10px] font-bold uppercase tracking-widest opacity-80"
-                        :class="previewIsDark ? 'text-white/80' : 'text-[#4E140E]'"
+                        :class="previewIsDark ? 'text-white/80' : 'text-[#33457A]'"
                       >
                         {{ previewLabel }}
                       </p>
                       <p
                         class="mt-0.5 truncate font-display text-base font-extrabold"
-                        :class="previewIsDark ? 'text-[#FFFBFB]' : 'text-[#240A07]'"
+                        :class="previewIsDark ? 'text-[#F5F8FF]' : 'text-[#0B1536]'"
                       >
                         {{ profileForm.username.trim() || user?.username }}
                       </p>
