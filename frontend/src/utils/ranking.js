@@ -1,14 +1,201 @@
-import { t } from '@/i18n';
+import { localeStore, t, tm } from '@/i18n';
 
 export const CRITERIA_CONFIG = [
-  { key: 'idea', label: 'Idea', weight: 0.8, min: 1, max: 5, hint: 'Originality of concept & hook' },
-  { key: 'quality', label: 'Quality', weight: 1.0, min: 1, max: 5, hint: 'Craft, polish & technical execution' },
-  { key: 'emotion', label: 'Emotion', weight: 0.6, min: 1, max: 5, hint: 'Gut punch & emotional resonance' },
-  { key: 'structure', label: 'Structure', weight: 0.85, min: 1, max: 5, hint: 'Pacing, flow & cohesion' },
-  { key: 'meaning', label: 'Meaning', weight: 0.85, min: 1, max: 5, hint: 'Depth, themes & staying power' },
-  { key: 're_experience', label: 'Re-experience', weight: 0.5, min: 1, max: 5, hint: 'Want to come back to it again' },
-  { key: 'impression', label: 'Impression', weight: 0.2, min: 1, max: 10, hint: 'Overall gut feeling & impression' },
+  { key: 'quality', label: 'Execution Quality', weight: 1.0, min: 1, max: 5, hint: 'Craft, polish & technical execution' },
+  { key: 'emotion', label: 'Emotion & Vibe', weight: 0.9, min: 1, max: 5, hint: 'Gut punch & emotional resonance' },
+  { key: 'idea', label: 'Concept & Character', weight: 0.8, min: 1, max: 5, hint: 'Originality of concept & hook' },
+  { key: 'structure', label: 'Balance & Flow', weight: 0.7, min: 1, max: 5, hint: 'Pacing, balance & usability' },
+  { key: 'meaning', label: 'Craft & Details', weight: 0.6, min: 1, max: 5, hint: 'Depth, details & staying power' },
+  { key: 're_experience', label: 'ReExperience', weight: 0.6, min: 1, max: 5, hint: 'Want to come back to it again' },
+  { key: 'impression', label: 'Overall Impression', weight: 0.2, min: 1, max: 10, hint: 'Overall gut feeling & impression' },
 ];
+
+export const CATEGORY_CRITERIA_HINTS = {
+  media: {
+    id: 'media',
+    labelRu: 'Кино, игры и музыка',
+    labelEn: 'Movies / Games / Music',
+    keywords: [
+      'film', 'movie', 'cinema', 'кино', 'фильм', 'сериал',
+      'music', 'музык', 'альбом', 'трек', 'рок', 'поп', 'рэп', 'хип-хоп',
+      'anime', 'аниме', 'cartoon', 'мульт', 'анимац',
+      'game', 'игр', 'книг', 'book',
+    ],
+    criteria: {
+      quality: {
+        ru: 'Картинка, звук, продакшн, монтаж, графика или игровой процесс',
+        en: 'Visuals, sound, production craft, editing, or core gameplay feel',
+      },
+      emotion: {
+        ru: 'Мурашки, драйв, смех, напряжение и сила эмоционального заряда',
+        en: 'Chills, tension, hype, laughs, and emotional pull',
+      },
+      idea: {
+        ru: 'Свежесть сюжета, сеттинга, звучания или авторской подачи',
+        en: 'Originality of story, worldbuilding, sound, or artistic hook',
+      },
+      structure: {
+        ru: 'Темп повествования, ритм сцен, кривая сложности и цельность',
+        en: 'Pacing, scene flow, difficulty curve, and overall cohesion',
+      },
+      meaning: {
+        ru: 'Подтекст, глубина персонажей, лор и детали, к которым возвращаешься',
+        en: 'Subtext, character depth, lore, and details worth unpacking',
+      },
+      re_experience: {
+        ru: 'Хочется ли пересмотреть, переслушать или пройти ещё раз',
+        en: 'Replayability — wanting to rewatch, replay, or put on repeat',
+      },
+      impression: {
+        ru: 'Личный вау-эффект и место в твоём персональном рейтинге',
+        en: 'Personal wow-factor and lasting aftertaste',
+      },
+    },
+  },
+  food: {
+    id: 'food',
+    labelRu: 'Еда и напитки',
+    labelEn: 'Food / Drinks',
+    keywords: [
+      'food', 'еда', 'кухн', 'блюд', 'фастфуд', 'рестор', 'кафе',
+      'drink', 'напит', 'кофе', 'coffee', 'чай', 'tea', 'бар', 'пиво', 'коктейл', 'десерт', 'сладк',
+    ],
+    criteria: {
+      quality: {
+        ru: 'Свежесть ингредиентов, текстура, температура и мастерство кухни',
+        en: 'Freshness, texture, temperature, and culinary execution',
+      },
+      emotion: {
+        ru: 'Удовольствие с первого укуса или глотка, гастрономический уют',
+        en: 'Pure delight from the first bite or sip and comfort vibe',
+      },
+      idea: {
+        ru: 'Необычное сочетание вкусов, подача или авторский рецепт',
+        en: 'Creative flavor pairing, plating, or signature recipe twist',
+      },
+      structure: {
+        ru: 'Баланс соусов и слоёв, удобство подачи, размер порции',
+        en: 'Ratio of components, portion balance, and ease of eating',
+      },
+      meaning: {
+        ru: 'Аромат, послевкусие, аккуратность упаковки и внимание к мелочам',
+        en: 'Aroma, aftertaste, packaging care, and fine culinary touches',
+      },
+      re_experience: {
+        ru: 'Закажешь ли это снова и посоветуешь ли друзьям',
+        en: 'Craving to order it again and recommend to friends',
+      },
+      impression: {
+        ru: 'Насколько вкусно в целом и стоило ли своих денег',
+        en: 'Overall flavor verdict and satisfaction for the price',
+      },
+    },
+  },
+  gear: {
+    id: 'gear',
+    labelRu: 'Гаджеты и одежда',
+    labelEn: 'Gadgets / Apparel',
+    keywords: [
+      'gadget', 'гаджет', 'tech', 'техник', 'девайс', 'смартфон', 'наушник', 'ноут', 'клав', 'желез',
+      'cloth', 'одежд', 'обув', 'кроссов', 'sneaker', 'бренд', 'аксессуар', 'вещ', 'шмот',
+    ],
+    criteria: {
+      quality: {
+        ru: 'Материалы, сборка, швы, экран/ткань и отсутствие люфтов',
+        en: 'Materials, build finish, stitching, display/fabric, and zero creaks',
+      },
+      emotion: {
+        ru: 'Тактильное удовольствие, стиль, силуэт и радость от владения',
+        en: 'Tactile joy, aesthetic punch, and pride of daily ownership',
+      },
+      idea: {
+        ru: 'Инженерная фишка, дизайн-код и выделяющийся характер вещи',
+        en: 'Signature engineering, silhouette, and distinct design language',
+      },
+      structure: {
+        ru: 'Эргономика, посадка, удобство кнопок/карманов и вес',
+        en: 'Ergonomics, fit, intuitive controls, and comfortable weight',
+      },
+      meaning: {
+        ru: 'Продуманность мелочей: фурнитура, разъёмы, комплект и износостойкость',
+        en: 'Thoughtful touches: hardware, ports, kit, and long-term durability',
+      },
+      re_experience: {
+        ru: 'Хочется ли носить или пользоваться каждый день без усталости',
+        en: 'Daily-driver pull — keeping it in regular rotation',
+      },
+      impression: {
+        ru: 'Итоговый баланс цены, стиля и реальной пользы',
+        en: 'Holistic balance of price, style, and everyday utility',
+      },
+    },
+  },
+  places: {
+    id: 'places',
+    labelRu: 'Места и сервисы',
+    labelEn: 'Places / Services',
+    keywords: [
+      'place', 'мест', 'локац', 'город', 'парк', 'бар', 'клуб', 'travel', 'путешеств',
+      'service', 'сервис', 'app', 'прилож', 'сайт', 'платформ', 'доставк', 'подписк',
+    ],
+    criteria: {
+      quality: {
+        ru: 'Скорость и стабильность работы, чистота, уровень обслуживания',
+        en: 'Service standard, cleanliness, speed, and reliability',
+      },
+      emotion: {
+        ru: 'Атмосфера пространства, гостеприимство и настроение после визита',
+        en: 'Atmosphere, hospitality, and how the space or UX makes you feel',
+      },
+      idea: {
+        ru: 'Запоминающаяся концепция локации или польза идеи сервиса',
+        en: 'Memorable venue concept or clarity of the service promise',
+      },
+      structure: {
+        ru: 'Навигация, удобство сценариев, отсутствие очередей и хаоса',
+        en: 'Wayfinding, smooth UX flows, wait times, and layout comfort',
+      },
+      meaning: {
+        ru: 'Детали комфорта: свет, звук, поддержка, забота о госте',
+        en: 'Comfort details: lighting, acoustics, support, and thoughtful care',
+      },
+      re_experience: {
+        ru: 'Вернёшься ли сюда снова и позовёшь ли компанию',
+        en: 'Desire to revisit and bring friends next time',
+      },
+      impression: {
+        ru: 'Общее послевкусие от визита или пользовательского пути',
+        en: 'Overall takeaway from the experience end-to-end',
+      },
+    },
+  },
+};
+
+export function resolveCategoryHintGroup(categoryName = '', subcategoryName = '') {
+  const haystack = `${String(categoryName || '')} ${String(subcategoryName || '')}`.toLowerCase();
+  if (!haystack.trim()) return 'media';
+  for (const group of Object.values(CATEGORY_CRITERIA_HINTS)) {
+    if (group.keywords.some((kw) => haystack.includes(kw))) {
+      return group.id;
+    }
+  }
+  return 'media';
+}
+
+export function getCategoryCriteriaHints(groupOrCategory = 'media', subcategoryName = '') {
+  const direct = CATEGORY_CRITERIA_HINTS[groupOrCategory];
+  const group = direct || CATEGORY_CRITERIA_HINTS[resolveCategoryHintGroup(groupOrCategory, subcategoryName)];
+  const isRu = localeStore.isRu.value;
+  const criteria = {};
+  for (const [key, entry] of Object.entries(group.criteria)) {
+    criteria[key] = isRu ? entry.ru : entry.en;
+  }
+  return {
+    id: group.id,
+    label: isRu ? group.labelRu : group.labelEn,
+    criteria,
+  };
+}
 
 export const RANK_META = {
   dirt: {
@@ -18,7 +205,7 @@ export const RANK_META = {
     tierCode: 'T-06',
     bg: '#36281B',
     text: '#F2D8BE',
-    range: '4.80 – 5.00',
+    range: '1.00 – 5.99',
     gif: '/img/dirt.gif',
     svg: '/img/dirt.svg',
     isDarkCard: false,
@@ -31,7 +218,7 @@ export const RANK_META = {
     tierCode: 'T-05',
     bg: '#8D5E38',
     text: '#FFF6EE',
-    range: '5.01 – 10.00',
+    range: '6.00 – 10.99',
     gif: '/img/bronze.gif',
     svg: '/img/bronze.svg',
     isDarkCard: false,
@@ -44,7 +231,7 @@ export const RANK_META = {
     tierCode: 'T-04',
     bg: '#DBE4F3',
     text: '#0B1536',
-    range: '10.01 – 15.00',
+    range: '11.00 – 15.49',
     gif: '/img/silver.gif',
     svg: '/img/silver.svg',
     isDarkCard: false,
@@ -57,7 +244,7 @@ export const RANK_META = {
     tierCode: 'T-03',
     bg: '#E6D370',
     text: '#0B1536',
-    range: '15.01 – 19.00',
+    range: '15.50 – 19.49',
     gif: '/img/gold.gif',
     svg: '/img/gold.svg',
     isDarkCard: false,
@@ -70,7 +257,7 @@ export const RANK_META = {
     tierCode: 'T-02',
     bg: '#3D5675',
     text: '#E6F1FF',
-    range: '19.01 – 22.00',
+    range: '19.50 – 22.99',
     gif: '/img/platinum.gif',
     svg: '/img/platinum.svg',
     isDarkCard: true,
@@ -83,7 +270,7 @@ export const RANK_META = {
     tierCode: 'T-01',
     bg: '#D6EFEF',
     text: '#143335',
-    range: '22.01 – 25.00',
+    range: '23.00 – 25.00',
     gif: '/img/diamond.gif',
     svg: '/img/diamond.svg',
     isDarkCard: true,
@@ -96,38 +283,53 @@ export function getCriteriaConfig() {
     ...cfg,
     label: t(`criteria.${cfg.key}.label`),
     hint: t(`criteria.${cfg.key}.hint`),
+    details: t(`criteria.${cfg.key}.details`),
+    formulaNote: t(`criteria.${cfg.key}.formulaNote`),
+    scale: Array.isArray(tm(`criteria.${cfg.key}.scale`)) ? tm(`criteria.${cfg.key}.scale`) : [],
   }));
 }
 
+export function calculateRatingBreakdown(scores = {}) {
+  let rawSum = 0;
+  let penaltySum = 0;
+  const penalties = [];
+
+  for (const cfg of CRITERIA_CONFIG) {
+    const num = Number(scores[cfg.key]);
+    const val = Number.isFinite(num)
+      ? Math.min(cfg.max, Math.max(cfg.min, num))
+      : cfg.min;
+    rawSum += val * cfg.weight;
+
+    if (val < 2) {
+      const p = Number(((2 - val) * 2 * cfg.weight).toFixed(2));
+      penaltySum += p;
+      penalties.push({ key: cfg.key, score: val, weight: cfg.weight, penalty: p });
+    }
+  }
+
+  const raw = Number(rawSum.toFixed(2));
+  const penalty = Number(penaltySum.toFixed(2));
+  const diff = rawSum - penaltySum;
+  const isFloored = diff < 1.0;
+  const total = Math.max(1.0, Number(diff.toFixed(2)));
+  const rank = getRankFromScore(total);
+
+  return { total, raw, penalty, rank, penalties, isFloored };
+}
+
 export function calculateRatingResult(scores = {}) {
-  const idea = Number(scores.idea || 1);
-  const quality = Number(scores.quality || 1);
-  const emotion = Number(scores.emotion || 1);
-  const structure = Number(scores.structure || 1);
-  const meaning = Number(scores.meaning || 1);
-  const reExperience = Number(scores.re_experience || 1);
-  const impression = Number(scores.impression || 1);
-
-  const raw =
-    0.8 * idea +
-    1.0 * quality +
-    0.6 * emotion +
-    0.85 * structure +
-    0.85 * meaning +
-    0.5 * reExperience +
-    0.2 * impression;
-
-  return Number(raw.toFixed(2));
+  return calculateRatingBreakdown(scores).total;
 }
 
 export function getRankFromScore(score) {
   const val = Number(score);
   if (!Number.isFinite(val) || val <= 0) return 'dirt';
-  if (val <= 5) return 'dirt';
-  if (val <= 10) return 'bronze';
-  if (val <= 15) return 'silver';
-  if (val <= 19) return 'gold';
-  if (val <= 22) return 'platinum';
+  if (val < 6.0) return 'dirt';
+  if (val < 11.0) return 'bronze';
+  if (val < 15.5) return 'silver';
+  if (val < 19.5) return 'gold';
+  if (val < 23.0) return 'platinum';
   return 'diamond';
 }
 

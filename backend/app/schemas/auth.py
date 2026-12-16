@@ -1,4 +1,7 @@
 from datetime import datetime
+import json
+import re
+from typing import Any
 
 from pydantic import (
     BaseModel,
@@ -10,6 +13,25 @@ from pydantic import (
 )
 
 ALLOWED_CARD_THEMES = {"diamond", "platinum", "gold", "silver", "bronze", "dirt"}
+ALLOWED_ACCENTS = {
+    "auto",
+    "lime",
+    "cobalt",
+    "diamond",
+    "platinum",
+    "gold",
+    "silver",
+    "bronze",
+    "dirt",
+}
+_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+MAX_PASSWORD_BYTES = 72
+
+
+def _check_password_bytes(value: str) -> str:
+    if len(value.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise ValueError("Password must not exceed 72 bytes")
+    return value
 
 
 class RegisterRequest(BaseModel):
@@ -30,6 +52,11 @@ class RegisterRequest(BaseModel):
     def normalize_email(cls, value: EmailStr) -> str:
         return str(value).strip().lower()
 
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _check_password_bytes(value)
+
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -40,10 +67,18 @@ class LoginRequest(BaseModel):
     def normalize_email(cls, value: EmailStr) -> str:
         return str(value).strip().lower()
 
+    @field_validator("password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _check_password_bytes(value)
+
 
 class UserBrief(BaseModel):
     id: str
     username: str
+    avatar_url: str | None = None
+    avatar_frame: str = "none"
+    role: str = "user"
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -56,6 +91,21 @@ class UserOut(BaseModel):
     bio: str | None = None
     avatar_url: str | None = None
     card_theme: str = "diamond"
+    low_fx_mode: bool = False
+    total_kxp: int = 0
+    current_streak: int = 0
+    longest_streak: int = 0
+    user_rank: dict[str, Any] = Field(default_factory=dict)
+    profile_banner_theme: str = "default"
+    avatar_frame: str = "none"
+    equipped_title: str | None = None
+    profile_accent: str = "auto"
+    pinned_trophies: list[str] = Field(default_factory=list)
+    pinned_badges: list[str] = Field(default_factory=list)
+    profile_layout: dict[str, Any] = Field(default_factory=dict)
+    frozen_until: datetime | None = None
+    freeze_reason: str | None = None
+    warnings_count: int = 0
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -65,6 +115,14 @@ class ProfileUpdateRequest(BaseModel):
     username: str | None = None
     bio: str | None = None
     card_theme: str | None = None
+    low_fx_mode: bool | None = None
+    profile_banner_theme: str | None = None
+    avatar_frame: str | None = None
+    equipped_title: str | None = None
+    profile_accent: str | None = None
+    pinned_trophies: list[str] | None = None
+    pinned_badges: list[str] | None = None
+    profile_layout: dict[str, Any] | None = None
 
     @field_validator("username")
     @classmethod
@@ -99,18 +157,95 @@ class ProfileUpdateRequest(BaseModel):
             raise ValueError(f"card_theme must be one of: {allowed}")
         return cleaned
 
+    @field_validator("profile_banner_theme", "avatar_frame")
+    @classmethod
+    def validate_reward_slug(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned or len(cleaned) > 64:
+            raise ValueError("Customization ID must be between 1 and 64 characters")
+        return cleaned
+
+    @field_validator("equipped_title")
+    @classmethod
+    def validate_equipped_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if len(cleaned) > 80:
+            raise ValueError("equipped_title must be at most 80 characters")
+        return cleaned
+
+    @field_validator("profile_accent")
+    @classmethod
+    def validate_profile_accent(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if cleaned.lower() in ALLOWED_ACCENTS:
+            return cleaned.lower()
+        if _HEX_COLOR_RE.match(cleaned):
+            return cleaned.upper()
+        raise ValueError("Invalid profile_accent value")
+
+    @field_validator("pinned_trophies")
+    @classmethod
+    def validate_pinned_trophies(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        deduped = list(dict.fromkeys(str(v).strip() for v in value if str(v).strip()))
+        if len(deduped) > 4:
+            raise ValueError("At most 4 trophies can be pinned")
+        return deduped
+
+    @field_validator("pinned_badges")
+    @classmethod
+    def validate_pinned_badges(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        deduped = list(dict.fromkeys(str(v).strip() for v in value if str(v).strip()))
+        if len(deduped) > 6:
+            raise ValueError("At most 6 badges can be pinned")
+        return deduped
+
+    @field_validator("profile_layout")
+    @classmethod
+    def validate_profile_layout(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        if value is None:
+            return None
+        serialized = json.dumps(value, ensure_ascii=False)
+        if len(serialized) > 4000:
+            raise ValueError("profile_layout payload is too large")
+        return value
+
     @model_validator(mode="after")
     def reject_explicit_nulls(self) -> "ProfileUpdateRequest":
-        if "username" in self.model_fields_set and self.username is None:
-            raise ValueError("Username cannot be null")
-        if "card_theme" in self.model_fields_set and self.card_theme is None:
-            raise ValueError("card_theme cannot be null")
+        for field_name in (
+            "username",
+            "card_theme",
+            "profile_banner_theme",
+            "avatar_frame",
+            "profile_accent",
+            "pinned_trophies",
+            "pinned_badges",
+            "profile_layout",
+        ):
+            if field_name in self.model_fields_set and getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} cannot be null")
         return self
 
 
 class PasswordChangeRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("current_password", "new_password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _check_password_bytes(value)
 
 
 class AuthPayload(BaseModel):

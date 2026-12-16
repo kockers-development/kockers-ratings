@@ -226,19 +226,39 @@ def test_profile_includes_user_stats_ratings_and_favorites(
 def test_refresh_revokes_old_token_and_issues_working_new_token(
     client: TestClient, regular_user: dict
 ):
-    old_headers = regular_user["headers"]
+    # Refresh must NOT accept Bearer access token without refresh cookie
+    assert client.post("/api/v1/auth/refresh", headers=regular_user["headers"]).status_code == 401
 
-    refresh_resp = client.post("/api/v1/auth/refresh", headers=old_headers)
+    # Login sets HttpOnly refresh cookie (`kockers_refresh_token`)
+    login_resp = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": regular_user["user"].email,
+            "password": regular_user["password"],
+        },
+    )
+    assert login_resp.status_code == 200
+    old_access_token = login_resp.json()["token"]
+    old_refresh_cookie = login_resp.cookies.get("kockers_refresh_token")
+    assert old_refresh_cookie
+    assert "httponly" in login_resp.headers.get("set-cookie", "").lower()
+
+    # Rotate refresh token using cookie
+    refresh_resp = client.post("/api/v1/auth/refresh")
     assert refresh_resp.status_code == 200
-    new_token = refresh_resp.json()["token"]
-    assert new_token != regular_user["token"]
+    new_access_token = refresh_resp.json()["token"]
+    new_refresh_cookie = refresh_resp.cookies.get("kockers_refresh_token")
+    assert new_access_token != old_access_token
+    assert new_refresh_cookie and new_refresh_cookie != old_refresh_cookie
 
-    # Old token is immediately rejected
-    assert client.get("/api/v1/auth/me", headers=old_headers).status_code == 401
-    assert client.post("/api/v1/auth/refresh", headers=old_headers).status_code == 401
+    # Replaying the old refresh cookie is immediately rejected (revoked)
+    client.cookies.clear()
+    client.cookies.set("kockers_refresh_token", old_refresh_cookie, path="/api/v1/auth")
+    replay_resp = client.post("/api/v1/auth/refresh")
+    assert replay_resp.status_code == 401
 
-    # New token works cleanly
-    new_headers = {"Authorization": f"Bearer {new_token}"}
+    # New access token works cleanly
+    new_headers = {"Authorization": f"Bearer {new_access_token}"}
     me_resp = client.get("/api/v1/auth/me", headers=new_headers)
     assert me_resp.status_code == 200
     assert me_resp.json()["id"] == regular_user["user"].id

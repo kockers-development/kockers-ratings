@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex flex-col border-4 border-[var(--kr-outline)] p-6 md:hidden"
+        class="fixed inset-0 z-50 flex flex-col border-4 border-[var(--kr-outline)] p-6 lg:hidden"
         :style="{ backgroundColor: drawerBg }"
       >
         <div class="flex items-center justify-between border-b-2 border-[var(--kr-outline)] pb-4">
@@ -34,9 +34,9 @@
             "
             @click="emit('close')"
           >
-            <span class="flex items-center gap-3">
+            <span class="flex min-w-0 items-center gap-3">
               <component :is="item.icon" class="h-5 w-5 shrink-0" />
-              <span>{{ item.label }}</span>
+              <span class="truncate">{{ item.label }}</span>
             </span>
             <ArrowUpRight class="h-4 w-4 shrink-0" />
           </router-link>
@@ -113,11 +113,17 @@ import {
   ArrowUpRight,
   Flame,
   FolderKanban,
+  GitCompareArrows,
   Heart,
   Languages,
+  Layers,
   Moon,
+  Rss,
   Search,
+  ShieldAlert,
+  Sparkles,
   Sun,
+  Trophy,
   X,
 } from 'lucide-vue-next';
 import { resolveMediaUrl } from '@/api/client';
@@ -125,6 +131,7 @@ import { authStore } from '@/store/authStore';
 import { colorStore } from '@/store/colorStore';
 import { themeStore } from '@/store/themeStore';
 import { localeStore, t } from '@/i18n';
+import { isWrappedAvailable } from '@/utils/wrappedAvailability';
 import BrandLogo from '@/components/BrandLogo.vue';
 import defaultAvatar from '@/assets/default-profile.png';
 
@@ -139,12 +146,26 @@ const emit = defineEmits(['close']);
 const route = useRoute();
 const avatarFailed = ref(false);
 
-const links = computed(() => [
-  { label: t('nav.home'), to: '/', icon: Flame },
-  { label: t('nav.exploreCatalog'), to: '/categories', icon: FolderKanban },
-  { label: t('nav.searchAll'), to: '/search', icon: Search },
-  { label: t('nav.savedFavorites'), to: '/favorites', icon: Heart },
-]);
+const wrappedOpen = isWrappedAvailable();
+
+const links = computed(() => {
+  const base = [
+    { label: t('nav.home'), to: '/', icon: Flame },
+    { label: t('nav.exploreCatalog'), to: '/categories', icon: FolderKanban },
+    { label: t('nav.seasons'), to: '/seasons', icon: Trophy },
+    ...(wrappedOpen ? [{ label: t('nav.wrapped'), to: '/wrapped', icon: Sparkles }] : []),
+    { label: t('nav.searchAll'), to: '/search', icon: Search },
+    { label: t('nav.feedFull'), to: '/feed', icon: Rss },
+    { label: t('nav.collectionsFull'), to: '/collections', icon: Layers },
+    { label: t('nav.compareFull'), to: '/compare', icon: GitCompareArrows },
+    { label: t('nav.savedFavorites'), to: '/favorites', icon: Heart },
+  ];
+  const role = authStore.user.value?.role;
+  if (role === 'admin' || role === 'moderator') {
+    base.push({ label: t('nav.moderation'), to: '/moderation', icon: ShieldAlert });
+  }
+  return base;
+});
 
 const avatarSrc = computed(() => {
   const raw = authStore.user.value?.avatar_url;

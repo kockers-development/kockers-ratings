@@ -1,15 +1,36 @@
 from collections.abc import Generator
+import os
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import settings
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Normalize PostgreSQL URLs to use the psycopg v3 SQLAlchemy driver."""
+    url = database_url.strip()
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
 def _build_engine(database_url: str):
-    is_sqlite = database_url.startswith("sqlite")
-    connect_args = {"check_same_thread": False} if is_sqlite else {}
-    eng = create_engine(database_url, connect_args=connect_args, future=True)
+    normalized_url = normalize_database_url(database_url)
+    is_sqlite = normalized_url.startswith("sqlite")
+    engine_kwargs: dict[str, Any] = {"future": True}
+    if is_sqlite:
+        engine_kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        engine_kwargs["pool_pre_ping"] = True
+        if os.environ.get("VERCEL"):
+            engine_kwargs["poolclass"] = NullPool
+
+    eng = create_engine(normalized_url, **engine_kwargs)
 
     if is_sqlite:
 
@@ -31,24 +52,164 @@ class Base(DeclarativeBase):
 
 
 def ensure_schema_upgrades(target_engine: Engine) -> None:
-    """Safely add missing user profile columns to existing databases without data loss."""
+    """Safely add missing columns to existing tables without data loss."""
     inspector = inspect(target_engine)
-    if not inspector.has_table("users"):
-        return
-
-    existing_columns = {col["name"] for col in inspector.get_columns("users")}
-    migrations = (
-        ("bio", "ALTER TABLE users ADD COLUMN bio VARCHAR(280)"),
-        ("avatar_url", "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(500)"),
-        (
-            "card_theme",
-            "ALTER TABLE users ADD COLUMN card_theme VARCHAR(20) NOT NULL DEFAULT 'diamond'",
-        ),
+    dt_type = (
+        "TIMESTAMP WITH TIME ZONE"
+        if target_engine.dialect.name == "postgresql"
+        else "DATETIME"
     )
 
-    missing_ddls = [
-        ddl for column_name, ddl in migrations if column_name not in existing_columns
-    ]
+    table_migrations: dict[str, tuple[tuple[str, str], ...]] = {
+        "users": (
+            ("bio", "ALTER TABLE users ADD COLUMN bio VARCHAR(280)"),
+            ("avatar_url", "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(500)"),
+            (
+                "card_theme",
+                "ALTER TABLE users ADD COLUMN card_theme VARCHAR(20) NOT NULL DEFAULT 'diamond'",
+            ),
+            (
+                "is_shadowbanned",
+                "ALTER TABLE users ADD COLUMN is_shadowbanned BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            ("frozen_until", f"ALTER TABLE users ADD COLUMN frozen_until {dt_type}"),
+            (
+                "freeze_reason",
+                "ALTER TABLE users ADD COLUMN freeze_reason VARCHAR(280)",
+            ),
+            (
+                "warnings_count",
+                "ALTER TABLE users ADD COLUMN warnings_count INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "low_fx_mode",
+                "ALTER TABLE users ADD COLUMN low_fx_mode BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            (
+                "total_kxp",
+                "ALTER TABLE users ADD COLUMN total_kxp INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "current_streak",
+                "ALTER TABLE users ADD COLUMN current_streak INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "longest_streak",
+                "ALTER TABLE users ADD COLUMN longest_streak INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "last_rating_date",
+                "ALTER TABLE users ADD COLUMN last_rating_date VARCHAR(10)",
+            ),
+            (
+                "uniform_rating_streak",
+                "ALTER TABLE users ADD COLUMN uniform_rating_streak INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "profile_banner_theme",
+                "ALTER TABLE users ADD COLUMN profile_banner_theme VARCHAR(64) NOT NULL DEFAULT 'default'",
+            ),
+            (
+                "avatar_frame",
+                "ALTER TABLE users ADD COLUMN avatar_frame VARCHAR(64) NOT NULL DEFAULT 'none'",
+            ),
+            (
+                "equipped_title",
+                "ALTER TABLE users ADD COLUMN equipped_title VARCHAR(80)",
+            ),
+            (
+                "profile_accent",
+                "ALTER TABLE users ADD COLUMN profile_accent VARCHAR(32) NOT NULL DEFAULT 'auto'",
+            ),
+            (
+                "pinned_trophies_json",
+                "ALTER TABLE users ADD COLUMN pinned_trophies_json TEXT NOT NULL DEFAULT '[]'",
+            ),
+            (
+                "pinned_badges_json",
+                "ALTER TABLE users ADD COLUMN pinned_badges_json TEXT NOT NULL DEFAULT '[]'",
+            ),
+            (
+                "profile_layout_json",
+                "ALTER TABLE users ADD COLUMN profile_layout_json TEXT NOT NULL DEFAULT '{}'",
+            ),
+        ),
+        "categories": (
+            (
+                "status",
+                "ALTER TABLE categories ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'approved'",
+            ),
+            ("created_by", "ALTER TABLE categories ADD COLUMN created_by VARCHAR(36)"),
+            (
+                "is_hidden",
+                "ALTER TABLE categories ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+        ),
+        "subcategories": (
+            (
+                "status",
+                "ALTER TABLE subcategories ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'approved'",
+            ),
+            (
+                "created_by",
+                "ALTER TABLE subcategories ADD COLUMN created_by VARCHAR(36)",
+            ),
+            (
+                "is_hidden",
+                "ALTER TABLE subcategories ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+        ),
+        "items": (
+            (
+                "is_hidden",
+                "ALTER TABLE items ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+        ),
+        "ratings": (
+            (
+                "is_hidden",
+                "ALTER TABLE ratings ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            (
+                "needs_review",
+                "ALTER TABLE ratings ADD COLUMN needs_review BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            (
+                "flagged_reason",
+                "ALTER TABLE ratings ADD COLUMN flagged_reason VARCHAR(200)",
+            ),
+            ("updated_at", f"ALTER TABLE ratings ADD COLUMN updated_at {dt_type}"),
+            (
+                "raw_result",
+                "ALTER TABLE ratings ADD COLUMN raw_result FLOAT NOT NULL DEFAULT 0.0",
+            ),
+            (
+                "penalty",
+                "ALTER TABLE ratings ADD COLUMN penalty FLOAT NOT NULL DEFAULT 0.0",
+            ),
+        ),
+    }
+
+    missing_ddls: list[str] = []
+    for table_name, migrations in table_migrations.items():
+        if not inspector.has_table(table_name):
+            continue
+        existing_columns = {col["name"] for col in inspector.get_columns(table_name)}
+        for column_name, ddl in migrations:
+            if column_name not in existing_columns:
+                missing_ddls.append(ddl)
+
+    if inspector.has_table("kxp_ledger"):
+        existing_indexes = {
+            idx["name"] for idx in inspector.get_indexes("kxp_ledger")
+        }
+        if "uq_kxp_ledger_unique_ref" not in existing_indexes:
+            missing_ddls.append(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_kxp_ledger_unique_ref "
+                "ON kxp_ledger (user_id, action, ref_type, ref_id) "
+                "WHERE ref_id IS NOT NULL"
+            )
+
     if not missing_ddls:
         return
 

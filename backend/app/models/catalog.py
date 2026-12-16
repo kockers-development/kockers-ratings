@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -15,6 +15,13 @@ class Category(Base):
         String(36), primary_key=True, default=lambda: str(uuid.uuid4())
     )
     name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="approved", nullable=False)
+    created_by: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -22,6 +29,7 @@ class Category(Base):
     subcategories = relationship(
         "Subcategory", back_populates="category", cascade="all, delete-orphan"
     )
+    creator = relationship("User")
 
 
 class Subcategory(Base):
@@ -37,11 +45,19 @@ class Subcategory(Base):
         index=True,
         nullable=False,
     )
+    status: Mapped[str] = mapped_column(String(20), default="approved", nullable=False)
+    created_by: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
 
     category = relationship("Category", back_populates="subcategories")
+    creator = relationship("User")
     items = relationship(
         "Item", back_populates="subcategory", cascade="all, delete-orphan"
     )
@@ -84,6 +100,7 @@ class Item(Base):
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

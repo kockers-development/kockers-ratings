@@ -1,13 +1,5 @@
 <template>
   <section class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
-    <Teleport to="body">
-      <ChromeStage3D
-        v-if="canUseWebGL"
-        preset="tier"
-        tier-key="unrated"
-        class="pointer-events-none fixed inset-0 z-0 hidden h-full w-full opacity-80 lg:block"
-      />
-    </Teleport>
     <!-- Top ZineFoil Collectible Search Console -->
     <div class="card-zine-deck relative flex flex-row overflow-visible">
       <div class="relative flex min-w-0 flex-1 flex-row overflow-hidden rounded-[22px]">
@@ -21,18 +13,34 @@
               :speed="0.38"
             />
           </div>
+          <!-- Translucent Stencil Watermark -->
+          <span
+            class="pointer-events-none absolute right-5 top-4 z-0 select-none font-display text-[5rem] font-extrabold leading-none tracking-tighter text-[var(--tier-ink)] opacity-[0.06] dark:opacity-[0.09] sm:right-8 sm:top-5 sm:text-[8.5rem]"
+            aria-hidden="true"
+          >
+            RAW
+          </span>
           <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
           <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
           <div class="relative z-10">
-            <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-[var(--tier-contrast-ink)]">
-              {{ t('search.badge') }}
-            </span>
-            <KineticText
-              :text="t('search.title')"
-              tag="h1"
-              mode="rise"
-              class="mt-3 font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
-            />
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-[var(--tier-contrast-ink)]">
+                {{ t('search.badge') }}
+              </span>
+            </div>
+            <div class="mt-3 inline-flex max-w-full flex-col items-start">
+              <KineticText
+                :text="t('search.title')"
+                tag="h1"
+                mode="rise"
+                class="font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
+              />
+              <GraffitiArt
+                kind="underline"
+                color="var(--tier-accent)"
+                class="mt-1.5 h-3.5 w-full max-w-[240px]"
+              />
+            </div>
             <p class="mt-2.5 max-w-2xl text-sm font-medium leading-relaxed text-[var(--tier-muted)] sm:text-base">
               {{ t('search.subtitle') }}
             </p>
@@ -68,38 +76,37 @@
               </div>
             </div>
 
-            <!-- Category Filter Pills -->
-            <div class="mt-6">
-              <p class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
-                {{ t('search.categoryFilter') }}
-              </p>
-              <div class="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  class="btn-street px-4 py-1.5 text-xs"
-                  :class="
-                    categoryId === ''
-                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
-                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
-                  "
-                  @click="categoryId = ''"
-                >
-                  {{ t('search.allCategories') }}
-                </button>
-                <button
-                  v-for="cat in categories"
-                  :key="cat.id"
-                  type="button"
-                  class="btn-street max-w-full px-4 py-1.5 text-xs"
-                  :class="
-                    categoryId === cat.id
-                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
-                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
-                  "
-                  @click="categoryId = categoryId === cat.id ? '' : cat.id"
-                >
-                  <span class="min-w-0 truncate">{{ translateSeededName(cat.name) }}</span>
-                </button>
+            <!-- Category & Subcategory Searchable Selectors (scales to 100+ categories) -->
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              <div class="min-w-0">
+                <label for="archive-category-select" class="mb-2 block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('search.categoryFilter') }}
+                  <span v-if="categories.length" class="ml-1 text-[var(--tier-ink)]">({{ categories.length }})</span>
+                </label>
+                <StreetSelect
+                  id="archive-category-select"
+                  v-model="categoryId"
+                  :options="categorySelectOptions"
+                  :aria-label="t('search.categoryFilter')"
+                  :searchable="true"
+                  :search-placeholder="t('search.categorySearchPlaceholder')"
+                />
+              </div>
+
+              <div class="min-w-0">
+                <label for="archive-subcategory-select" class="mb-2 block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('search.subcategoryFilter') }}
+                  <span v-if="subcategories.length" class="ml-1 text-[var(--tier-ink)]">({{ subcategories.length }})</span>
+                </label>
+                <StreetSelect
+                  id="archive-subcategory-select"
+                  v-model="subcategoryId"
+                  :options="subcategorySelectOptions"
+                  :aria-label="t('search.subcategoryFilter')"
+                  :searchable="true"
+                  :search-placeholder="t('search.subcategorySearchPlaceholder')"
+                  :class="!categoryId ? 'pointer-events-none opacity-60' : ''"
+                />
               </div>
             </div>
 
@@ -136,6 +143,50 @@
                   <img :src="tier.gif" :alt="tier.label" class="medal-gif h-7 w-7 shrink-0 object-contain" />
                   <span>{{ tier.label }}</span>
                 </button>
+              </div>
+            </div>
+
+            <!-- Extra Filters: Score Range, Reviews, Date Period -->
+            <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('search.minScoreLabel') }}
+                </label>
+                <input
+                  v-model.number="minScore"
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="25"
+                  placeholder="1.0"
+                  class="input-street"
+                />
+              </div>
+              <div>
+                <label class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('search.maxScoreLabel') }}
+                </label>
+                <input
+                  v-model.number="maxScore"
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="25"
+                  placeholder="25.0"
+                  class="input-street"
+                />
+              </div>
+              <div>
+                <label class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('search.periodLabel') }}
+                </label>
+                <StreetSelect v-model="period" :options="periodOptions" :aria-label="t('search.periodLabel')" />
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="inline-flex cursor-pointer items-center gap-2.5 text-xs font-bold text-[var(--tier-ink)]">
+                  <input v-model="hasReviewsOnly" type="checkbox" class="checkbox-street" />
+                  <span>{{ t('search.hasReviewsOnly') }}</span>
+                </label>
               </div>
             </div>
           </div>
@@ -226,7 +277,7 @@
     </template>
 
     <!-- Empty Results -->
-    <div v-else class="card-poster bg-halftone mt-6 flex flex-col items-center gap-3 p-12 text-center">
+    <div v-else class="card-poster bg-halftone relative mt-6 flex flex-col items-center gap-3 p-12 text-center">
       <SearchX class="h-10 w-10 text-[var(--kr-crimson)]" />
       <h2 class="font-display text-2xl font-extrabold text-[var(--tier-ink)]">{{ t('search.nothingFound') }}</h2>
       <p class="max-w-md text-sm text-[var(--tier-muted)]">
@@ -240,39 +291,58 @@
       >
         {{ t('search.resetFilters') }}
       </button>
+      <div
+        class="pointer-events-none mt-4 max-w-full text-[var(--tier-ink)] opacity-50 sm:absolute sm:bottom-4 sm:right-5 sm:mt-0"
+        aria-hidden="true"
+      >
+        <GraffitiArt kind="stencil-stamp" />
+      </div>
     </div>
   </section>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RotateCcw, Search, SearchX } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { t, tp, translateSeededName } from '@/i18n';
-import { usePerformanceTier } from '@/composables/usePerformanceTier';
 import { getRankTiers } from '@/utils/ranking';
+import { safePathSegment } from '@/utils/urlSafety';
 import ItemCard from '@/components/ItemCard.vue';
 import SkeletonCard from '@/components/SkeletonCard.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
 import CountUpScore from '@/components/fx/CountUpScore.vue';
+import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
 import MagneticWrap from '@/components/fx/MagneticWrap.vue';
 import ShaderStreetCanvas from '@/components/fx/ShaderStreetCanvas.vue';
 
-const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
-const { canUseWebGL } = usePerformanceTier();
-
 const sortOptions = computed(() => [
   { value: 'top_rated', label: t('search.sortTopRated') },
+  { value: 'lowest_rated', label: t('search.sortLowestRated') },
   { value: 'most_rated', label: t('search.sortMostRated') },
   { value: 'newest', label: t('search.sortNewest') },
+  { value: 'oldest', label: t('search.sortOldest') },
+]);
+
+const periodOptions = computed(() => [
+  { value: 'all', label: t('search.periodAll') },
+  { value: 'week', label: t('search.periodWeek') },
+  { value: 'month', label: t('search.periodMonth') },
+  { value: 'year', label: t('search.periodYear') },
 ]);
 
 const query = ref('');
 const categoryId = ref('');
+const subcategoryId = ref('');
 const rank = ref('');
 const sort = ref('top_rated');
+const minScore = ref(null);
+const maxScore = ref(null);
+const period = ref('all');
+const hasReviewsOnly = ref(false);
 const categories = ref([]);
+const subcategories = ref([]);
 const items = ref([]);
 const total = ref(0);
 const offset = ref(0);
@@ -286,8 +356,46 @@ let debounceTimer = null;
 
 const rankTiers = computed(() => getRankTiers());
 
+const categorySelectOptions = computed(() => [
+  { value: '', label: t('search.allCategories') },
+  ...categories.value.map((cat) => ({
+    value: cat.id,
+    label:
+      cat.items_count != null
+        ? `${translateSeededName(cat.name)} (${cat.items_count})`
+        : translateSeededName(cat.name),
+  })),
+]);
+
+const subcategorySelectOptions = computed(() => {
+  if (!categoryId.value) {
+    return [{ value: '', label: t('search.pickCategoryFirst') }];
+  }
+  return [
+    { value: '', label: t('search.allSubcategories') },
+    ...subcategories.value.map((sub) => ({
+      value: sub.id,
+      label:
+        sub.items_count != null
+          ? `${translateSeededName(sub.name)} (${sub.items_count})`
+          : translateSeededName(sub.name),
+    })),
+  ];
+});
+
 const hasActiveFilters = computed(
-  () => Boolean(query.value.trim() || categoryId.value || rank.value || sort.value !== 'top_rated')
+  () =>
+    Boolean(
+      query.value.trim() ||
+        categoryId.value ||
+        subcategoryId.value ||
+        rank.value ||
+        sort.value !== 'top_rated' ||
+        minScore.value !== null ||
+        maxScore.value !== null ||
+        period.value !== 'all' ||
+        hasReviewsOnly.value
+    )
 );
 
 async function fetchCategories() {
@@ -296,6 +404,19 @@ async function fetchCategories() {
     categories.value = Array.isArray(data) ? data : [];
   } catch {
     categories.value = [];
+  }
+}
+
+async function fetchSubcategories(catId) {
+  if (!catId) {
+    subcategories.value = [];
+    return;
+  }
+  try {
+    const { data } = await api.get(`/categories/${safePathSegment(catId)}`);
+    subcategories.value = Array.isArray(data?.subcategories) ? data.subcategories : [];
+  } catch {
+    subcategories.value = [];
   }
 }
 
@@ -316,7 +437,16 @@ async function runSearch(reset = true) {
     };
     if (query.value.trim()) params.q = query.value.trim();
     if (categoryId.value) params.category_id = categoryId.value;
+    if (subcategoryId.value) params.subcategory_id = subcategoryId.value;
     if (rank.value) params.rank = rank.value;
+    if (minScore.value !== null && minScore.value !== '' && !Number.isNaN(Number(minScore.value))) {
+      params.min_score = Number(minScore.value);
+    }
+    if (maxScore.value !== null && maxScore.value !== '' && !Number.isNaN(Number(maxScore.value))) {
+      params.max_score = Number(maxScore.value);
+    }
+    if (period.value && period.value !== 'all') params.period = period.value;
+    if (hasReviewsOnly.value) params.has_reviews = true;
 
     const { data } = await api.get('/items/search', { params });
     const nextItems = Array.isArray(data?.items) ? data.items : [];
@@ -338,18 +468,30 @@ function loadMore() {
 function clearFilters() {
   query.value = '';
   categoryId.value = '';
+  subcategoryId.value = '';
+  subcategories.value = [];
   rank.value = '';
   sort.value = 'top_rated';
+  minScore.value = null;
+  maxScore.value = null;
+  period.value = 'all';
+  hasReviewsOnly.value = false;
 }
 
-watch(query, () => {
+watch([query, minScore, maxScore], () => {
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     runSearch(true);
   }, 300);
 });
 
-watch([categoryId, rank, sort], () => {
+watch(categoryId, (nextCat) => {
+  subcategoryId.value = '';
+  fetchSubcategories(nextCat);
+  runSearch(true);
+});
+
+watch([subcategoryId, rank, sort, period, hasReviewsOnly], () => {
   runSearch(true);
 });
 

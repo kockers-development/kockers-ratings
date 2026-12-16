@@ -1,0 +1,881 @@
+from datetime import datetime, timedelta, timezone
+import json
+from typing import Any
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+    status,
+)
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.database import get_db
+from app.dependencies import require_admin, require_moderator
+from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.moderation import AuditLog, AutoFlag, Report
+from app.models.rating import Favorite, Rating
+from app.models.social import CollectionItem, RatingComment
+from app.models.user import User
+from app.schemas.catalog import ItemOut
+from app.schemas.moderation import (
+    ChangeRoleRequest,
+    FreezeUserRequest,
+    MergeItemsRequest,
+    ModerationActionRequest,
+    ShadowbanRequest,
+    WarnUserRequest,
+)
+from app.services.catalog_presenter import build_items_out
+from app.services.media import delete_photo_files, save_uploaded_photo
+from app.services.metadata_lookup import download_remote_photo
+from app.services.notifications import create_notification
+
+router = APIRouter(prefix="/api/v1/moderation", tags=["Moderation"])
+
+
+def _escape_like(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _assert_can_moderate_user(actor: User, target: User) -> None:
+    if target.id == actor.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot moderate yourself",
+        )
+    if actor.role != "admin" and target.role in ("admin", "moderator"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient privileges to moderate a staff account",
+        )
+
+
+def _log_audit(
+    db: Session,
+    actor: User,
+    action: str,
+    target_type: str,
+    target_id: str,
+    reason: str | None = None,
+    details: dict[str, Any] | None = None,
+) -> None:
+    db.add(
+        AuditLog(
+            actor_id=actor.id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            reason=reason,
+            details_json=json.dumps(details, ensure_ascii=False) if details else None,
+        )
+    )
+
+
+def _target_preview(db: Session, target_type: str, target_id: str) -> str | None:
+    if target_type == "item":
+        it = db.get(Item, target_id)
+        return it.title if it else None
+    if target_type == "rating":
+        r = db.get(Rating, target_id)
+        if not r:
+            return None
+        return (r.description or f"Score {r.result:.2f}")[:120]
+    if target_type == "comment":
+        c = db.get(RatingComment, target_id)
+        return c.content[:120] if c else None
+    if target_type == "user":
+        u = db.get(User, target_id)
+        return f"@{u.username}" if u else None
+    if target_type == "category":
+        cat = db.get(Category, target_id)
+        return cat.name if cat else None
+    if target_type == "subcategory":
+        sub = db.get(Subcategory, target_id)
+        return sub.name if sub else None
+    return None
+
+
+@router.get("/inbox")
+def get_moderation_inbox(
+    _mod: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Unified moderation queue: pending reports, open auto-flags, pending categories/subcategories."""
+    reports = db.scalars(
+        select(Report)
+        .where(Report.status == "pending")
+        .options(joinedload(Report.reporter))
+        .order_by(Report.created_at.desc())
+        .limit(100)
+    ).unique().all()
+
+    flags = db.scalars(
+        select(AutoFlag)
+        .where(AutoFlag.status == "open")
+        .options(joinedload(AutoFlag.user))
+        .order_by(AutoFlag.created_at.desc())
+        .limit(100)
+    ).unique().all()
+
+    pending_categories = db.scalars(
+        select(Category)
+        .where(Category.status == "pending")
+        .order_by(Category.created_at.desc())
+    ).all()
+
+    pending_subcategories = db.scalars(
+        select(Subcategory)
+        .where(Subcategory.status == "pending")
+        .options(joinedload(Subcategory.category))
+        .order_by(Subcategory.created_at.desc())
+    ).unique().all()
+
+    return {
+        "counts": {
+            "reports": len(reports),
+            "auto_flags": len(flags),
+            "pending_categories": len(pending_categories),
+            "pending_subcategories": len(pending_subcategories),
+        },
+        "reports": [
+            {
+                "id": r.id,
+                "reporter_username": r.reporter.username if r.reporter else None,
+                "target_type": r.target_type,
+                "target_id": r.target_id,
+                "target_preview": _target_preview(db, r.target_type, r.target_id),
+                "reason": r.reason,
+                "details": r.details,
+                "status": r.status,
+                "created_at": r.created_at,
+            }
+            for r in reports
+        ],
+        "auto_flags": [
+            {
+                "id": f.id,
+                "flag_type": f.flag_type,
+                "target_type": f.target_type,
+                "target_id": f.target_id,
+                "target_preview": _target_preview(db, f.target_type, f.target_id),
+                "username": f.user.username if f.user else None,
+                "user_id": f.user_id,
+                "details": f.details,
+                "status": f.status,
+                "created_at": f.created_at,
+            }
+            for f in flags
+        ],
+        "pending_categories": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "status": c.status,
+                "created_at": c.created_at,
+            }
+            for c in pending_categories
+        ],
+        "pending_subcategories": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "category_id": s.category_id,
+                "category_name": s.category.name if s.category else None,
+                "status": s.status,
+                "created_at": s.created_at,
+            }
+            for s in pending_subcategories
+        ],
+    }
+
+
+def _apply_target_action(
+    db: Session,
+    actor: User,
+    target_type: str,
+    target_id: str,
+    action: str,
+    note: str | None,
+) -> None:
+    target_user_id: str | None = None
+    if target_type == "item":
+        obj = db.get(Item, target_id)
+        if obj is not None:
+            target_user_id = obj.created_by
+            if action == "hide":
+                obj.is_hidden = True
+            elif action == "approve":
+                obj.is_hidden = False
+            elif action == "delete":
+                photo = obj.photo
+                photo_files = (
+                    (photo.path, photo.thumbnail_path) if photo else (None, None)
+                )
+                db.delete(obj)
+                db.flush()
+                if photo:
+                    db.delete(photo)
+                delete_photo_files(*photo_files)
+    elif target_type == "rating":
+        obj = db.get(Rating, target_id)
+        if obj is not None:
+            target_user_id = obj.user_id
+            if action == "hide":
+                obj.is_hidden = True
+                obj.needs_review = False
+            elif action == "approve":
+                obj.is_hidden = False
+                obj.needs_review = False
+            elif action == "delete":
+                db.delete(obj)
+    elif target_type == "comment":
+        obj = db.get(RatingComment, target_id)
+        if obj is not None:
+            target_user_id = obj.user_id
+            if action == "hide":
+                obj.is_hidden = True
+            elif action == "approve":
+                obj.is_hidden = False
+            elif action == "delete":
+                db.delete(obj)
+    elif target_type == "user":
+        obj = db.get(User, target_id)
+        if obj is not None:
+            target_user_id = obj.id
+    elif target_type == "category":
+        obj = db.get(Category, target_id)
+        if obj is not None:
+            target_user_id = obj.created_by
+            if action == "approve":
+                obj.status = "approved"
+                obj.is_hidden = False
+            elif action == "hide":
+                obj.status = "hidden"
+                obj.is_hidden = True
+            elif action == "delete":
+                db.delete(obj)
+    elif target_type == "subcategory":
+        obj = db.get(Subcategory, target_id)
+        if obj is not None:
+            target_user_id = obj.created_by
+            if action == "approve":
+                obj.status = "approved"
+                obj.is_hidden = False
+            elif action == "hide":
+                obj.status = "hidden"
+                obj.is_hidden = True
+            elif action == "delete":
+                db.delete(obj)
+
+    if action == "warn" and target_user_id:
+        u = db.get(User, target_user_id)
+        if u is not None:
+            _assert_can_moderate_user(actor, u)
+            u.warnings_count = int(u.warnings_count or 0) + 1
+            create_notification(
+                db,
+                user_id=u.id,
+                kind="moderation_warning",
+                title="Предупреждение от модератора",
+                body=note or "Ваш контент нарушает правила площадки.",
+                link="/profile",
+            )
+
+
+@router.post("/reports/{report_id}/action")
+def handle_report_action(
+    report_id: str,
+    payload: ModerationActionRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """One-click moderation action on a user report."""
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Report not found"
+        )
+
+    _apply_target_action(
+        db,
+        moderator,
+        report.target_type,
+        report.target_id,
+        payload.action,
+        payload.note,
+    )
+    report.status = "rejected" if payload.action == "dismiss" else "resolved"
+    report.resolved_by = moderator.id
+    report.resolution_note = payload.note
+    report.resolved_at = datetime.now(timezone.utc)
+
+    _log_audit(
+        db,
+        moderator,
+        action=f"report:{payload.action}",
+        target_type=report.target_type,
+        target_id=report.target_id,
+        reason=payload.note or report.reason,
+        details={"report_id": report.id},
+    )
+
+    if report.reporter_id and report.reporter_id != moderator.id:
+        status_text = (
+            "отклонена" if payload.action == "dismiss" else "рассмотрена и обработана"
+        )
+        create_notification(
+            db,
+            user_id=report.reporter_id,
+            kind="moderation_report",
+            title="Решение по вашей жалобе",
+            body=f"Ваша жалоба {status_text} модератором.",
+            link="/profile",
+        )
+
+    db.commit()
+    return {"id": report.id, "status": report.status, "action": payload.action}
+
+
+@router.post("/flags/{flag_id}/action")
+def handle_flag_action(
+    flag_id: str,
+    payload: ModerationActionRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Resolve or dismiss an automatic anti-spam flag."""
+    flag = db.get(AutoFlag, flag_id)
+    if flag is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Auto-flag not found"
+        )
+
+    if payload.action in ("approve", "hide", "delete", "warn"):
+        _apply_target_action(
+            db,
+            moderator,
+            flag.target_type,
+            flag.target_id,
+            payload.action,
+            payload.note,
+        )
+
+    flag.status = "dismissed" if payload.action == "dismiss" else "resolved"
+    flag.resolved_by = moderator.id
+    flag.resolved_at = datetime.now(timezone.utc)
+
+    _log_audit(
+        db,
+        moderator,
+        action=f"flag:{payload.action}",
+        target_type=flag.target_type,
+        target_id=flag.target_id,
+        reason=payload.note or flag.flag_type,
+        details={"flag_id": flag.id, "flag_type": flag.flag_type},
+    )
+    db.commit()
+    return {"id": flag.id, "status": flag.status, "action": payload.action}
+
+
+@router.post("/categories/{category_id}/moderate")
+def moderate_category(
+    category_id: str,
+    payload: ModerationActionRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    cat = db.get(Category, category_id)
+    if cat is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+        )
+    _apply_target_action(
+        db, moderator, "category", category_id, payload.action, payload.note
+    )
+    _log_audit(
+        db,
+        moderator,
+        action=f"category:{payload.action}",
+        target_type="category",
+        target_id=category_id,
+        reason=payload.note,
+    )
+    db.commit()
+    return {"id": category_id, "action": payload.action}
+
+
+@router.post("/subcategories/{subcategory_id}/moderate")
+def moderate_subcategory(
+    subcategory_id: str,
+    payload: ModerationActionRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    sub = db.get(Subcategory, subcategory_id)
+    if sub is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Subcategory not found"
+        )
+    _apply_target_action(
+        db, moderator, "subcategory", subcategory_id, payload.action, payload.note
+    )
+    _log_audit(
+        db,
+        moderator,
+        action=f"subcategory:{payload.action}",
+        target_type="subcategory",
+        target_id=subcategory_id,
+        reason=payload.note,
+    )
+    db.commit()
+    return {"id": subcategory_id, "action": payload.action}
+
+
+@router.patch("/items/{item_id}", response_model=ItemOut)
+async def moderate_edit_item(
+    item_id: str,
+    title: str | None = Form(default=None),
+    description: str | None = Form(default=None),
+    subcategory_id: str | None = Form(default=None),
+    is_hidden: bool | None = Form(default=None),
+    reason: str | None = Form(default=None),
+    photo: UploadFile | None = File(default=None),
+    photo_url: str | None = Form(default=None),
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> ItemOut:
+    """Edit an item's title/description, move to another subcategory, hide/unhide, or replace cover."""
+    item = db.scalar(
+        select(Item)
+        .where(Item.id == item_id)
+        .options(
+            joinedload(Item.photo),
+            joinedload(Item.subcategory).joinedload(Subcategory.category),
+        )
+    )
+    if item is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Item not found"
+        )
+
+    changes: dict[str, Any] = {}
+    if title is not None and title.strip():
+        changes["title"] = {"old": item.title, "new": title.strip()[:200]}
+        item.title = title.strip()[:200]
+    if description is not None and description.strip():
+        changes["description_updated"] = True
+        item.description = description.strip()[:5000]
+    if subcategory_id is not None and subcategory_id != item.subcategory_id:
+        if db.get(Subcategory, subcategory_id) is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Target subcategory not found",
+            )
+        changes["subcategory_id"] = {"old": item.subcategory_id, "new": subcategory_id}
+        item.subcategory_id = subcategory_id
+    if is_hidden is not None:
+        changes["is_hidden"] = is_hidden
+        item.is_hidden = is_hidden
+
+    old_photo = item.photo
+    old_files = (
+        (old_photo.path, old_photo.thumbnail_path) if old_photo else (None, None)
+    )
+    new_photo_files: tuple[str | None, str | None] = (None, None)
+    if photo is not None:
+        new_photo_files = await save_uploaded_photo(photo)
+    elif photo_url and photo_url.strip():
+        new_photo_files = await download_remote_photo(photo_url)
+
+    if new_photo_files[0] is not None:
+        new_photo = Photo(path=new_photo_files[0], thumbnail_path=new_photo_files[1])
+        db.add(new_photo)
+        db.flush()
+        item.photo_id = new_photo.id
+        changes["cover_replaced"] = True
+
+    _log_audit(
+        db,
+        moderator,
+        action="item:edit",
+        target_type="item",
+        target_id=item.id,
+        reason=reason,
+        details=changes,
+    )
+    db.commit()
+
+    if new_photo_files[0] is not None and old_photo is not None:
+        db.delete(old_photo)
+        db.commit()
+        delete_photo_files(*old_files)
+
+    updated = db.scalar(
+        select(Item)
+        .where(Item.id == item_id)
+        .options(
+            joinedload(Item.photo),
+            joinedload(Item.subcategory).joinedload(Subcategory.category),
+        )
+    )
+    return build_items_out(db, [updated], moderator)[0]
+
+
+@router.post("/items/merge")
+def merge_duplicate_items(
+    payload: MergeItemsRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Merge duplicate source_item into target_item, moving ratings, favorites, and collections."""
+    if payload.source_item_id == payload.target_item_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Source and target items must be different",
+        )
+
+    source = db.scalar(
+        select(Item)
+        .where(Item.id == payload.source_item_id)
+        .options(joinedload(Item.photo))
+    )
+    target = db.get(Item, payload.target_item_id)
+    if source is None or target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Source or target item not found",
+        )
+
+    # 1. Move non-conflicting ratings
+    target_rating_users = set(
+        db.scalars(
+            select(Rating.user_id).where(Rating.item_id == target.id)
+        ).all()
+    )
+    source_ratings = db.scalars(
+        select(Rating).where(Rating.item_id == source.id)
+    ).all()
+    moved_ratings = 0
+    skipped_ratings = 0
+    for r in source_ratings:
+        if r.user_id in target_rating_users:
+            db.delete(r)
+            skipped_ratings += 1
+        else:
+            r.item_id = target.id
+            target_rating_users.add(r.user_id)
+            moved_ratings += 1
+
+    # 2. Move non-conflicting favorites
+    target_fav_users = set(
+        db.scalars(
+            select(Favorite.user_id).where(Favorite.item_id == target.id)
+        ).all()
+    )
+    source_favs = db.scalars(
+        select(Favorite).where(Favorite.item_id == source.id)
+    ).all()
+    moved_favorites = 0
+    for f in source_favs:
+        if f.user_id in target_fav_users:
+            db.delete(f)
+        else:
+            f.item_id = target.id
+            target_fav_users.add(f.user_id)
+            moved_favorites += 1
+
+    # 3. Move non-conflicting collection entries
+    target_col_ids = set(
+        db.scalars(
+            select(CollectionItem.collection_id).where(
+                CollectionItem.item_id == target.id
+            )
+        ).all()
+    )
+    source_col_entries = db.scalars(
+        select(CollectionItem).where(CollectionItem.item_id == source.id)
+    ).all()
+    moved_collections = 0
+    for ce in source_col_entries:
+        if ce.collection_id in target_col_ids:
+            db.delete(ce)
+        else:
+            ce.item_id = target.id
+            target_col_ids.add(ce.collection_id)
+            moved_collections += 1
+
+    source_title = source.title
+    photo_record = source.photo
+    photo_files = (
+        (photo_record.path, photo_record.thumbnail_path)
+        if photo_record is not None
+        else (None, None)
+    )
+
+    db.flush()
+    db.delete(source)
+    db.flush()
+    if photo_record is not None:
+        db.delete(photo_record)
+
+    _log_audit(
+        db,
+        moderator,
+        action="item:merge",
+        target_type="item",
+        target_id=target.id,
+        reason=payload.reason,
+        details={
+            "source_item_id": payload.source_item_id,
+            "source_title": source_title,
+            "target_title": target.title,
+            "moved_ratings": moved_ratings,
+            "skipped_ratings": skipped_ratings,
+            "moved_favorites": moved_favorites,
+            "moved_collections": moved_collections,
+        },
+    )
+    db.commit()
+    delete_photo_files(*photo_files)
+
+    return {
+        "merged": True,
+        "target_item_id": target.id,
+        "moved_ratings": moved_ratings,
+        "skipped_ratings": skipped_ratings,
+        "moved_favorites": moved_favorites,
+        "moved_collections": moved_collections,
+    }
+
+
+@router.get("/users")
+def list_users_for_moderation(
+    q: str | None = Query(default=None, max_length=120),
+    role: str | None = Query(default=None),
+    limit: int = Query(default=40, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    _mod: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    stmt = select(User).order_by(User.created_at.desc())
+    if q and q.strip():
+        term = f"%{_escape_like(q.strip())}%"
+        stmt = stmt.where(
+            User.username.ilike(term, escape="\\") | User.email.ilike(term, escape="\\")
+        )
+    if role:
+        stmt = stmt.where(User.role == role)
+
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    users = db.scalars(stmt.offset(offset).limit(limit)).all()
+    return {
+        "total": int(total),
+        "users": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "role": u.role,
+                "avatar_url": u.avatar_url,
+                "is_shadowbanned": u.is_shadowbanned,
+                "frozen_until": u.frozen_until,
+                "freeze_reason": u.freeze_reason,
+                "warnings_count": u.warnings_count,
+                "created_at": u.created_at,
+            }
+            for u in users
+        ],
+    }
+
+
+@router.post("/users/{user_id}/shadowban")
+def set_user_shadowban(
+    user_id: str,
+    payload: ShadowbanRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    _assert_can_moderate_user(moderator, target)
+    target.is_shadowbanned = payload.enabled
+    _log_audit(
+        db,
+        moderator,
+        action="user:shadowban" if payload.enabled else "user:unshadowban",
+        target_type="user",
+        target_id=target.id,
+        reason=payload.reason,
+        details={"username": target.username},
+    )
+    db.commit()
+    return {"user_id": target.id, "is_shadowbanned": target.is_shadowbanned}
+
+
+@router.post("/users/{user_id}/freeze")
+def freeze_user_account(
+    user_id: str,
+    payload: FreezeUserRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    _assert_can_moderate_user(moderator, target)
+
+    if payload.days == 0:
+        target.frozen_until = None
+        target.freeze_reason = None
+        action = "user:unfreeze"
+    else:
+        target.frozen_until = datetime.now(timezone.utc) + timedelta(days=payload.days)
+        target.freeze_reason = payload.reason
+        action = "user:freeze"
+        create_notification(
+            db,
+            user_id=target.id,
+            kind="moderation_freeze",
+            title=f"Режим только чтение на {payload.days} дн.",
+            body=payload.reason or "Доступ к публикации временно ограничен модератором.",
+            link="/profile",
+        )
+
+    _log_audit(
+        db,
+        moderator,
+        action=action,
+        target_type="user",
+        target_id=target.id,
+        reason=payload.reason,
+        details={"username": target.username, "days": payload.days},
+    )
+    db.commit()
+    return {
+        "user_id": target.id,
+        "frozen_until": target.frozen_until,
+        "freeze_reason": target.freeze_reason,
+    }
+
+
+@router.post("/users/{user_id}/warn")
+def warn_user(
+    user_id: str,
+    payload: WarnUserRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    _assert_can_moderate_user(moderator, target)
+    target.warnings_count = int(target.warnings_count or 0) + 1
+    create_notification(
+        db,
+        user_id=target.id,
+        kind="moderation_warning",
+        title="Предупреждение от модератора",
+        body=payload.reason,
+        link="/profile",
+    )
+    _log_audit(
+        db,
+        moderator,
+        action="user:warn",
+        target_type="user",
+        target_id=target.id,
+        reason=payload.reason,
+        details={"username": target.username, "warnings_count": target.warnings_count},
+    )
+    db.commit()
+    return {"user_id": target.id, "warnings_count": target.warnings_count}
+
+
+@router.patch("/users/{user_id}/role")
+def change_user_role(
+    user_id: str,
+    payload: ChangeRoleRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Admin-only role assignment (user / moderator / admin)."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    old_role = target.role
+    if old_role == "admin" and payload.role != "admin":
+        admins_count = (
+            db.scalar(select(func.count(User.id)).where(User.role == "admin")) or 0
+        )
+        if admins_count <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot demote the last remaining administrator",
+            )
+
+    if payload.role != old_role:
+        target.role = payload.role
+        target.token_valid_after = datetime.now(timezone.utc)
+    _log_audit(
+        db,
+        admin,
+        action="user:role_change",
+        target_type="user",
+        target_id=target.id,
+        reason=payload.reason,
+        details={"username": target.username, "old_role": old_role, "new_role": payload.role},
+    )
+    db.commit()
+    return {"user_id": target.id, "role": target.role}
+
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    action: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _mod: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    stmt = (
+        select(AuditLog)
+        .options(joinedload(AuditLog.actor))
+        .order_by(AuditLog.created_at.desc())
+    )
+    if action and action.strip():
+        stmt = stmt.where(AuditLog.action.ilike(f"%{_escape_like(action.strip())}%", escape="\\"))
+
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    logs = db.scalars(stmt.offset(offset).limit(limit)).unique().all()
+    return {
+        "total": int(total),
+        "logs": [
+            {
+                "id": entry.id,
+                "actor_id": entry.actor_id,
+                "actor_username": entry.actor.username if entry.actor else "system",
+                "action": entry.action,
+                "target_type": entry.target_type,
+                "target_id": entry.target_id,
+                "reason": entry.reason,
+                "details": json.loads(entry.details_json) if entry.details_json else None,
+                "created_at": entry.created_at,
+            }
+            for entry in logs
+        ],
+    }

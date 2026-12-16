@@ -1,0 +1,19 @@
+{
+  "name": "Kockers Ratings",
+  "short_name": "Kockers",
+  "description": "Площадка пользовательских оценок по 7 критериям",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0A1330",
+  "theme_color": "#1646CE",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

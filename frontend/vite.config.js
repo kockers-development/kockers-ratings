@@ -19,7 +19,7 @@ export default defineConfig({
           if (id.includes('three')) return 'vendor-three';
           if (id.includes('gsap') || id.includes('ogl')) return 'vendor-fx';
           if (id.includes('vue') || id.includes('vue-router')) return 'vendor-vue';
-          if (id.includes('marked') || id.includes('dompurify') || id.includes('lucide-vue-next') || id.includes('axios') || id.includes('node-vibrant')) {
+          if (id.includes('marked') || id.includes('dompurify') || id.includes('lucide-vue-next') || id.includes('axios')) {
             return 'vendor-utils';
           }
         },

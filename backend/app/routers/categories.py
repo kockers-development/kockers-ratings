@@ -5,7 +5,11 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.dependencies import get_current_user, get_optional_user, require_moderator
+from app.dependencies import (
+    ensure_not_frozen,
+    get_optional_user,
+    require_moderator,
+)
 from app.models.catalog import Category, Item, Photo, Subcategory
 from app.models.user import User
 from app.schemas.catalog import (
@@ -17,6 +21,7 @@ from app.schemas.catalog import (
     SubcategorySummary,
     SubcategoryWithItemsOut,
 )
+from app.services.antispam import is_newcomer
 from app.services.catalog_presenter import build_items_out
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
@@ -34,8 +39,17 @@ def list_categories(db: Session = Depends(get_db)) -> list[CategoryOut]:
             func.count(func.distinct(Subcategory.id)).label("subcategories_count"),
             func.count(func.distinct(Item.id)).label("items_count"),
         )
-        .outerjoin(Subcategory, Subcategory.category_id == Category.id)
-        .outerjoin(Item, Item.subcategory_id == Subcategory.id)
+        .outerjoin(
+            Subcategory,
+            (Subcategory.category_id == Category.id)
+            & (Subcategory.status == "approved")
+            & (Subcategory.is_hidden.is_(False)),
+        )
+        .outerjoin(
+            Item,
+            (Item.subcategory_id == Subcategory.id) & (Item.is_hidden.is_(False)),
+        )
+        .where(Category.status == "approved", Category.is_hidden.is_(False))
         .group_by(Category.id)
         .order_by(Category.created_at.asc(), Category.name.asc())
     ).all()
@@ -63,8 +77,17 @@ def list_popular_categories(
 
     categories = db.scalars(
         select(Category)
-        .outerjoin(Subcategory, Subcategory.category_id == Category.id)
-        .outerjoin(Item, Item.subcategory_id == Subcategory.id)
+        .outerjoin(
+            Subcategory,
+            (Subcategory.category_id == Category.id)
+            & (Subcategory.status == "approved")
+            & (Subcategory.is_hidden.is_(False)),
+        )
+        .outerjoin(
+            Item,
+            (Item.subcategory_id == Subcategory.id) & (Item.is_hidden.is_(False)),
+        )
+        .where(Category.status == "approved", Category.is_hidden.is_(False))
         .group_by(Category.id)
         .order_by(
             has_items_expr.desc(),
@@ -81,7 +104,11 @@ def list_popular_categories(
 
     subcategories = db.scalars(
         select(Subcategory)
-        .where(Subcategory.category_id.in_(cat_ids))
+        .where(
+            Subcategory.category_id.in_(cat_ids),
+            Subcategory.status == "approved",
+            Subcategory.is_hidden.is_(False),
+        )
         .order_by(Subcategory.name.asc())
     ).all()
 
@@ -91,15 +118,50 @@ def list_popular_categories(
         subcats_by_cat[sub.category_id].append(sub)
         subcat_to_cat[sub.id] = sub.category_id
 
+    subcat_counts = {
+        sub_id: int(cnt or 0)
+        for sub_id, cnt in db.execute(
+            select(Item.subcategory_id, func.count(Item.id))
+            .join(Subcategory, Item.subcategory_id == Subcategory.id)
+            .where(
+                Subcategory.category_id.in_(cat_ids),
+                Subcategory.status == "approved",
+                Subcategory.is_hidden.is_(False),
+                Item.is_hidden.is_(False),
+            )
+            .group_by(Item.subcategory_id)
+        ).all()
+    }
+
+    ranked_subq = (
+        select(
+            Item.id.label("item_id"),
+            func.row_number()
+            .over(
+                partition_by=Subcategory.category_id,
+                order_by=(Item.created_at.desc(), Item.id.desc()),
+            )
+            .label("rn"),
+        )
+        .join(Subcategory, Item.subcategory_id == Subcategory.id)
+        .where(
+            Subcategory.category_id.in_(cat_ids),
+            Subcategory.status == "approved",
+            Subcategory.is_hidden.is_(False),
+            Item.is_hidden.is_(False),
+        )
+        .subquery()
+    )
+
     all_items = db.scalars(
         select(Item)
-        .join(Subcategory, Item.subcategory_id == Subcategory.id)
-        .where(Subcategory.category_id.in_(cat_ids))
+        .join(ranked_subq, Item.id == ranked_subq.c.item_id)
+        .where(ranked_subq.c.rn <= 8)
         .options(
             joinedload(Item.photo),
             joinedload(Item.subcategory).joinedload(Subcategory.category),
         )
-        .order_by(Item.created_at.desc())
+        .order_by(Item.created_at.desc(), Item.id.desc())
     ).unique().all()
 
     items_out = build_items_out(db, all_items, current_user)
@@ -123,7 +185,7 @@ def list_popular_categories(
                 id=s.id,
                 name=s.name,
                 category_id=s.category_id,
-                items_count=len(items_by_subcat.get(s.id, [])),
+                items_count=subcat_counts.get(s.id, 0),
                 items=items_by_subcat.get(s.id, [])[:8],
             )
             for s in selected_subs
@@ -142,24 +204,42 @@ def list_popular_categories(
 
 
 @router.get("/{category_id}", response_model=CategoryDetailOut)
-def get_category(category_id: str, db: Session = Depends(get_db)) -> CategoryDetailOut:
+def get_category(
+    category_id: str,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> CategoryDetailOut:
     """Get category details along with its subcategories and item counts."""
     category = db.get(Category, category_id)
-    if category is None:
+    is_mod = current_user is not None and current_user.role in ("admin", "moderator")
+    if category is None or (
+        not is_mod and (category.status != "approved" or category.is_hidden)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    rows = db.execute(
+    stmt = (
         select(
             Subcategory,
             func.count(Item.id).label("items_count"),
         )
-        .outerjoin(Item, Item.subcategory_id == Subcategory.id)
+        .outerjoin(
+            Item,
+            (Item.subcategory_id == Subcategory.id)
+            if is_mod
+            else ((Item.subcategory_id == Subcategory.id) & (Item.is_hidden.is_(False))),
+        )
         .where(Subcategory.category_id == category_id)
         .group_by(Subcategory.id)
         .order_by(Subcategory.name.asc())
-    ).all()
+    )
+    if not is_mod:
+        stmt = stmt.where(
+            Subcategory.status == "approved",
+            Subcategory.is_hidden.is_(False),
+        )
+    rows = db.execute(stmt).all()
 
     return CategoryDetailOut(
         id=category.id,
@@ -181,14 +261,19 @@ def get_category(category_id: str, db: Session = Depends(get_db)) -> CategoryDet
 @router.post("", response_model=CategoryOut, status_code=status.HTTP_201_CREATED)
 def create_category(
     payload: CategoryCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ensure_not_frozen),
     db: Session = Depends(get_db),
 ) -> CategoryOut:
-    """Create a new top-level category with semantic uniqueness and rate-limiting."""
+    """Create a new top-level category with Trust Level, semantic uniqueness and rate-limiting."""
+    if is_newcomer(db, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="New accounts must wait 24 hours and post at least 3 ratings before creating categories",
+        )
     ensure_smart_unique_title(db, Category, Category.name, payload.name)
     check_rate_limit(f"category:create:{current_user.id}")
 
-    category = Category(name=payload.name)
+    category = Category(name=payload.name, created_by=current_user.id, status="approved")
     db.add(category)
     db.commit()
     db.refresh(category)

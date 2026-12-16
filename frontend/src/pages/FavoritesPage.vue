@@ -3,10 +3,17 @@
     <!-- Premium Street Editorial Header -->
     <div class="relative overflow-hidden rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-6 shadow-[5px_5px_0px_var(--kr-shadow)] sm:p-8">
       <div class="bg-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
+      <!-- Translucent Stencil Watermark -->
+      <span
+        class="pointer-events-none absolute right-6 top-1/2 z-0 -translate-y-1/2 select-none font-display text-[6rem] font-extrabold leading-none tracking-tighter text-[var(--tier-ink)] opacity-[0.06] dark:opacity-[0.09] sm:right-10 sm:text-[8.5rem]"
+        aria-hidden="true"
+      >
+        FAV
+      </span>
       <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
       <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
       <div class="relative z-10 flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-[var(--tier-contrast-ink)]">
               {{ t('favorites.badge') }}
@@ -18,12 +25,19 @@
               <CountUpScore :value="favorites.length" :decimals="0" /> {{ t('favorites.savedSuffix') }}
             </span>
           </div>
-          <KineticText
-            :text="t('favorites.title')"
-            tag="h1"
-            mode="rise"
-            class="mt-3 font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
-          />
+          <div class="mt-3 inline-flex max-w-full flex-col items-start">
+            <KineticText
+              :text="t('favorites.title')"
+              tag="h1"
+              mode="rise"
+              class="font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
+            />
+            <GraffitiArt
+              kind="underline"
+              color="var(--tier-accent)"
+              class="mt-1.5 h-3.5 w-full max-w-[240px]"
+            />
+          </div>
         </div>
 
         <router-link
@@ -101,7 +115,7 @@
     </ScrollReveal>
 
     <!-- Empty Favorites -->
-    <div v-else class="card-poster bg-halftone mt-8 flex flex-col items-center gap-3 p-12 text-center">
+    <div v-else class="card-poster bg-halftone relative mt-8 flex flex-col items-center gap-3 p-12 text-center">
       <HeartOff class="h-10 w-10 text-[var(--kr-crimson)]" />
       <h2 class="font-display text-2xl font-extrabold text-[var(--tier-ink)]">{{ t('favorites.emptyTitle') }}</h2>
       <p class="max-w-md text-sm text-[var(--tier-muted)]">
@@ -113,6 +127,12 @@
       >
         {{ t('favorites.exploreAll') }}
       </router-link>
+      <div
+        class="pointer-events-none mt-4 max-w-full text-[var(--tier-ink)] opacity-50 sm:absolute sm:bottom-4 sm:right-5 sm:mt-0"
+        aria-hidden="true"
+      >
+        <GraffitiArt kind="stencil-stamp" />
+      </div>
     </div>
   </section>
 </template>
@@ -124,9 +144,11 @@ import api, { extractApiError } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { t } from '@/i18n';
+import { safePathSegment } from '@/utils/urlSafety';
 import ItemCard from '@/components/ItemCard.vue';
 import SkeletonCard from '@/components/SkeletonCard.vue';
 import CountUpScore from '@/components/fx/CountUpScore.vue';
+import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
 import ScrollReveal from '@/components/fx/ScrollReveal.vue';
 
@@ -152,7 +174,7 @@ async function handleUnfavorite(item) {
   const prev = [...favorites.value];
   favorites.value = favorites.value.filter((f) => f.id !== item.id);
   try {
-    await api.post(`/items/${item.id}/favorite`);
+    await api.post(`/items/${safePathSegment(item.id)}/favorite`);
     toast.info(t('toast.removedFavorite', { title: item.title }));
   } catch (err) {
     favorites.value = prev;

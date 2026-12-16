@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 from app.schemas.auth import UserOut
@@ -49,3 +51,11 @@ class ProfileOut(BaseModel):
     ratings: list[ProfileRatingOut]
     favorites: list[ItemOut]
     created_items: list[ItemOut] = Field(default_factory=list)
+    user_rank: dict[str, Any] = Field(default_factory=dict)
+    season_stats: dict[str, Any] = Field(default_factory=dict)
+    trophies: list[dict[str, Any]] = Field(default_factory=list)
+    achievements: list[dict[str, Any]] = Field(default_factory=list)
+    unlocked_rewards: dict[str, Any] = Field(default_factory=dict)
+    recap: dict[str, Any] | None = None
+    followers_count: int = 0
+    following_count: int = 0

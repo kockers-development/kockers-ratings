@@ -1,5 +1,8 @@
 from io import BytesIO
+import logging
+import os
 from pathlib import Path
+import tempfile
 import uuid
 
 from fastapi import HTTPException, UploadFile
@@ -7,10 +10,18 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.config import settings
 
+logger = logging.getLogger(__name__)
+
 _FORMAT_TO_EXT: dict[str, str] = {
     "JPEG": "jpg",
     "PNG": "png",
     "WEBP": "webp",
+}
+
+_FORMAT_TO_MIME: dict[str, str] = {
+    "JPEG": "image/jpeg",
+    "PNG": "image/png",
+    "WEBP": "image/webp",
 }
 
 THUMBNAIL_SIZE = (400, 700)
@@ -20,12 +31,101 @@ AVATAR_QUALITY = 88
 AVATAR_MAX_UPLOAD_SIZE_MB = 5
 
 
+def resolve_media_url(path_or_url: str | None) -> str | None:
+    """Resolve a stored relative media path or external Blob URL into a public URL."""
+    if not path_or_url:
+        return None
+    cleaned = path_or_url.strip()
+    if not cleaned:
+        return None
+    if cleaned.startswith(("http://", "https://", "/storage/")):
+        return cleaned
+    stripped = cleaned.lstrip("/")
+    if not stripped:
+        return None
+    return f"/storage/{stripped}"
+
+
+def _get_blob_token() -> str:
+    return (
+        (settings.BLOB_READ_WRITE_TOKEN or "").strip()
+        or os.environ.get("BLOB_READ_WRITE_TOKEN", "").strip()
+    )
+
+
+def _put_blob(pathname: str, data: bytes, content_type: str) -> str:
+    from vercel.blob import sync as vercel_blob
+
+    token = _get_blob_token()
+    prev_token = os.environ.get("BLOB_READ_WRITE_TOKEN")
+    pushed = False
+    if token and prev_token != token:
+        os.environ["BLOB_READ_WRITE_TOKEN"] = token
+        pushed = True
+    try:
+        result = vercel_blob.put_blob(
+            pathname,
+            data,
+            access="public",
+            content_type=content_type,
+        )
+        return result.url
+    finally:
+        if pushed:
+            if prev_token is None:
+                os.environ.pop("BLOB_READ_WRITE_TOKEN", None)
+            else:
+                os.environ["BLOB_READ_WRITE_TOKEN"] = prev_token
+
+
+def _delete_blob_safe(url: str) -> None:
+    token = _get_blob_token()
+    if not token:
+        return
+    prev_token = os.environ.get("BLOB_READ_WRITE_TOKEN")
+    pushed = False
+    if prev_token != token:
+        os.environ["BLOB_READ_WRITE_TOKEN"] = token
+        pushed = True
+    try:
+        from vercel.blob import sync as vercel_blob
+
+        vercel_blob.delete_blob(url)
+    except Exception as exc:
+        logger.warning("Failed to delete Vercel Blob asset %s: %s", url, exc)
+    finally:
+        if pushed:
+            if prev_token is None:
+                os.environ.pop("BLOB_READ_WRITE_TOKEN", None)
+            else:
+                os.environ["BLOB_READ_WRITE_TOKEN"] = prev_token
+
+
 def ensure_storage_dirs() -> Path:
     """Ensure storage root and item/thumbnail/avatar directories exist."""
     root = settings.storage_path
-    (root / "items" / "thumbnails").mkdir(parents=True, exist_ok=True)
-    (root / "avatars").mkdir(parents=True, exist_ok=True)
-    return root
+    try:
+        (root / "items" / "thumbnails").mkdir(parents=True, exist_ok=True)
+        (root / "avatars").mkdir(parents=True, exist_ok=True)
+        return root
+    except OSError as exc:
+        fallback = Path(tempfile.gettempdir()) / "kockers_storage"
+        logger.warning(
+            "Storage directory %s is not writable (%s); falling back to %s",
+            root,
+            exc,
+            fallback,
+        )
+        try:
+            (fallback / "items" / "thumbnails").mkdir(parents=True, exist_ok=True)
+            (fallback / "avatars").mkdir(parents=True, exist_ok=True)
+        except OSError as fallback_exc:
+            logger.warning(
+                "Fallback storage directory %s is unavailable: %s",
+                fallback,
+                fallback_exc,
+            )
+        return fallback
 
 
 def _to_rgb(img: Image.Image) -> Image.Image:
@@ -93,27 +193,38 @@ def _validate_and_decode_rgb(data: bytes, max_mb: int) -> tuple[str, Image.Image
             status_code=413, detail="Image resolution exceeds safe processing limits"
         ) from exc
     except (UnidentifiedImageError, OSError, ValueError) as exc:
-        raise HTTPException(
-            status_code=400, detail=f"Invalid image file: {exc}"
-        ) from exc
+        logger.warning("Invalid image file upload (%s): %s", type(exc).__name__, exc)
+        raise HTTPException(status_code=400, detail="Invalid image file") from exc
 
     return fmt, rgb_img
 
 
 def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
-    """Validate image bytes, save original and 400x700 JPEG thumbnail."""
+    """Validate image bytes, save original and 400x700 JPEG thumbnail (Vercel Blob or local disk)."""
     fmt, rgb_img = _validate_and_decode_rgb(data, settings.MAX_UPLOAD_SIZE_MB)
     thumb = ImageOps.fit(
         rgb_img, THUMBNAIL_SIZE, method=Image.Resampling.LANCZOS
     )
 
-    storage_root = ensure_storage_dirs()
     file_id = str(uuid.uuid4())
     ext = _FORMAT_TO_EXT[fmt]
-
     rel_original = f"items/{file_id}.{ext}"
     rel_thumb = f"items/thumbnails/{file_id}.jpg"
 
+    if _get_blob_token():
+        thumb_buf = BytesIO()
+        thumb.save(thumb_buf, format="JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
+        orig_url = _put_blob(rel_original, data, content_type=_FORMAT_TO_MIME[fmt])
+        try:
+            thumb_url = _put_blob(
+                rel_thumb, thumb_buf.getvalue(), content_type="image/jpeg"
+            )
+        except Exception:
+            _delete_blob_safe(orig_url)
+            raise
+        return orig_url, thumb_url
+
+    storage_root = ensure_storage_dirs()
     orig_path = storage_root / rel_original
     thumb_path = storage_root / rel_thumb
 
@@ -134,25 +245,34 @@ async def save_uploaded_photo(upload: UploadFile) -> tuple[str, str]:
 
 
 async def save_avatar_image(upload: UploadFile) -> str:
-    """Validate, center-crop to 320x320 RGB JPEG, store under storage/avatars/, and return public URL."""
+    """Validate, center-crop to 320x320 RGB JPEG, store in Vercel Blob or local storage, and return public URL."""
     data = await _read_upload_bytes(upload, AVATAR_MAX_UPLOAD_SIZE_MB)
     _, rgb_img = _validate_and_decode_rgb(data, AVATAR_MAX_UPLOAD_SIZE_MB)
     avatar = ImageOps.fit(
         rgb_img, AVATAR_SIZE, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5)
     )
 
-    storage_root = ensure_storage_dirs()
     file_id = str(uuid.uuid4())
     rel_avatar = f"avatars/{file_id}.jpg"
-    avatar_path = storage_root / rel_avatar
 
+    if _get_blob_token():
+        avatar_buf = BytesIO()
+        avatar.save(avatar_buf, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
+        return _put_blob(rel_avatar, avatar_buf.getvalue(), content_type="image/jpeg")
+
+    storage_root = ensure_storage_dirs()
+    avatar_path = storage_root / rel_avatar
     avatar.save(avatar_path, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
     return f"/storage/{rel_avatar}"
 
 
 def delete_avatar_file(avatar_url: str | None) -> None:
-    """Safely delete a stored avatar file inside `storage/avatars/`."""
+    """Safely delete a stored avatar from Vercel Blob or `storage/avatars/`."""
     if not avatar_url:
+        return
+
+    if avatar_url.startswith(("http://", "https://")):
+        _delete_blob_safe(avatar_url)
         return
 
     prefix = "/storage/avatars/"
@@ -172,20 +292,17 @@ def delete_avatar_file(avatar_url: str | None) -> None:
         candidate.unlink(missing_ok=True)
 
 
-def import_seed_image(source_path: Path) -> tuple[str, str]:
-    """Import a seed poster image into managed storage with a 400x700 thumbnail."""
-    if not source_path.is_file():
-        raise FileNotFoundError(f"Seed image not found: {source_path}")
-    data = source_path.read_bytes()
-    return _process_and_store_bytes(data)
-
-
 def delete_photo_files(
     path: str | None = None, thumbnail_path: str | None = None
 ) -> None:
-    """Remove stored original and thumbnail files from disk if present."""
-    storage_root = settings.storage_path
+    """Remove stored original and thumbnail assets from Vercel Blob or disk if present."""
+    storage_root = settings.storage_path.resolve()
     for rel in (path, thumbnail_path):
-        if rel:
-            target = storage_root / rel
+        if not rel:
+            continue
+        if rel.startswith(("http://", "https://")):
+            _delete_blob_safe(rel)
+            continue
+        target = (storage_root / rel).resolve()
+        if target != storage_root and target.is_relative_to(storage_root):
             target.unlink(missing_ok=True)

@@ -82,6 +82,7 @@ import { Plus } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { toast } from '@/store/toastStore';
 import { t } from '@/i18n';
+import { safePathSegment } from '@/utils/urlSafety';
 
 const router = useRouter();
 const name = ref('');
@@ -102,7 +103,7 @@ async function handleSubmit() {
   try {
     const { data } = await api.post('/categories', { name: name.value });
     toast.success(t('toast.categoryCreated', { name: data.name }));
-    router.push(`/categories/${data.id}`);
+    router.push(`/categories/${safePathSegment(data.id)}`);
   } catch (err) {
     serverError.value = extractApiError(err, t('errors.createCategory'));
   } finally {

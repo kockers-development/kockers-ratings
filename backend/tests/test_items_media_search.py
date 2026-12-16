@@ -229,7 +229,7 @@ def test_catalog_endpoints_return_real_aggregates_and_favorite_flag(
         assert isinstance(payload["avg_result"], float)
         assert payload["avg_result"] == expected_avg
         assert payload["ratings_count"] == 2
-        assert payload["icon"] == "diamond"  # avg of 25.0 and 20.0 = 22.50 -> diamond
+        assert payload["icon"] == "platinum"  # avg of 25.0 and 20.0 = 22.50 -> platinum in v2.3
         assert payload["is_favorite"] is expected_fav
         attrs = payload["avg_attributes"]
         assert attrs == {
@@ -413,3 +413,59 @@ def test_search_items_filters_sorting_and_pagination(
     ).json()
     assert page2["total"] == 3
     assert [it["id"] for it in page2["items"]] == [id_dirt]
+
+
+def test_popular_item_balances_score_and_vote_count(
+    client: TestClient,
+    sample_catalog: dict,
+    regular_user: dict,
+    second_user: dict,
+    admin_user: dict,
+):
+    sub_id = sample_catalog["subcategory"].id
+
+    def _create(title: str) -> str:
+        res = client.post(
+            "/api/v1/items",
+            headers=regular_user["headers"],
+            data={"title": title, "description": "desc", "subcategory_id": sub_id},
+            files={"photo": ("p.jpg", make_image_bytes("JPEG"), "image/jpeg")},
+        )
+        assert res.status_code == 201
+        return res.json()["id"]
+
+    def _rate(item_id: str, user_headers: dict, val: int, imp: int):
+        res = client.post(
+            f"/api/v1/items/{item_id}/ratings",
+            headers=user_headers,
+            json={
+                "idea": val,
+                "quality": val,
+                "emotion": val,
+                "structure": val,
+                "meaning": val,
+                "re_experience": val,
+                "impression": imp,
+            },
+        )
+        assert res.status_code == 201
+
+    # Item A: single perfect vote (25.00, 1 vote)
+    id_single_high = _create("Single High")
+    _rate(id_single_high, regular_user["headers"], 5, 10)
+
+    # Item B: high score with 2 votes (21.60 avg, 2 votes) — should beat single 25.00
+    id_multi_high = _create("Multi High")
+    _rate(id_multi_high, regular_user["headers"], 4, 9)
+    _rate(id_multi_high, second_user["headers"], 5, 8)
+
+    # Item C: many votes (3 votes) but low score (dirt) — should NOT win
+    id_many_low = _create("Many Low")
+    _rate(id_many_low, regular_user["headers"], 1, 2)
+    _rate(id_many_low, second_user["headers"], 1, 2)
+    _rate(id_many_low, admin_user["headers"], 1, 2)
+
+    popular = client.get("/api/v1/items/popular").json()
+    assert popular is not None
+    assert popular["id"] == id_multi_high
+    assert popular["ratings_count"] == 2

@@ -100,7 +100,7 @@ export function markdownToPreviewText(source) {
     .trim();
 }
 
-const MD_SYNTAX_RE = /(^|\n)\s*(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|```|---)|(\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|\[[^\]]+\]\([^)]+\))/;
+const MD_SYNTAX_RE = /(^|\n)[ \t]*(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|```|---)|(\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|\[[^\]]+\]\([^)]+\))/;
 
 /**
  * Returns true if the review is long, multi-line, or contains Markdown formatting

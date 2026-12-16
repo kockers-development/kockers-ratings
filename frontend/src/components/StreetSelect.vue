@@ -30,44 +30,77 @@
 
     <Teleport to="body">
       <Transition name="dropdown-pop">
-        <ul
+        <div
           v-if="isOpen"
-          :id="listboxId"
           ref="menuRef"
-          role="listbox"
-          :aria-label="ariaLabel || undefined"
-          tabindex="-1"
           :style="menuStyle"
-          class="fixed z-[80] max-h-64 space-y-1 overflow-y-auto rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-2 shadow-[5px_5px_0px_var(--kr-shadow)] focus:outline-none"
-          @keydown="handleKeydown"
+          class="fixed z-[200] flex flex-col overflow-hidden rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-2 shadow-[5px_5px_0px_var(--kr-shadow)] focus:outline-none"
+          @keydown="handleMenuKeydown"
         >
-          <li
-            v-for="(opt, idx) in options"
-            :id="`${listboxId}-opt-${idx}`"
-            :key="String(opt.value)"
-            role="option"
-            :aria-selected="opt.value === modelValue"
-            class="flex w-full cursor-pointer select-none items-center justify-between gap-2 rounded-full border-2 px-4 py-2 font-medium transition-colors"
-            :class="[
-              size === 'sm' ? 'text-sm' : 'text-sm sm:text-base',
-              opt.value === modelValue
-                ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] font-bold text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
-                : activeIndex === idx
-                  ? 'border-transparent bg-[var(--tier-accent-soft)] text-[var(--kr-ink)]'
-                  : 'border-transparent text-[var(--kr-ink)]',
-            ]"
-            @mouseenter="activeIndex = idx"
-            @mousedown.prevent
-            @click="selectOption(opt)"
-          >
-            <span class="min-w-0 truncate">{{ opt.label }}</span>
-            <Check
-              v-if="opt.value === modelValue"
-              class="h-4 w-4 shrink-0"
-              aria-hidden="true"
+          <div v-if="showSearch" class="relative mb-1.5 shrink-0">
+            <Search class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--tier-muted)]" />
+            <input
+              ref="searchInputRef"
+              v-model="searchQuery"
+              type="text"
+              :placeholder="searchPlaceholder || t('common.searchOptions')"
+              class="w-full rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] py-1.5 pl-8 pr-8 text-xs font-medium text-[var(--kr-ink)] placeholder:text-[var(--tier-muted)] focus:bg-[var(--kr-surface)] focus:outline-none"
+              @keydown.stop="handleSearchKeydown"
             />
-          </li>
-        </ul>
+            <button
+              v-if="searchQuery"
+              type="button"
+              class="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+              :aria-label="t('itemPicker.clearSearch')"
+              @mousedown.prevent
+              @click="searchQuery = ''"
+            >
+              <X class="h-3 w-3" />
+            </button>
+          </div>
+
+          <ul
+            :id="listboxId"
+            ref="listRef"
+            role="listbox"
+            :aria-label="ariaLabel || undefined"
+            tabindex="-1"
+            class="max-h-56 space-y-1 overflow-y-auto focus:outline-none"
+          >
+            <li
+              v-for="(opt, idx) in filteredOptions"
+              :id="`${listboxId}-opt-${idx}`"
+              :key="String(opt.value)"
+              role="option"
+              :aria-selected="opt.value === modelValue"
+              class="flex w-full cursor-pointer select-none items-center justify-between gap-2 rounded-full border-2 px-4 py-2 font-medium transition-colors"
+              :class="[
+                size === 'sm' ? 'text-sm' : 'text-sm sm:text-base',
+                opt.value === modelValue
+                  ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] font-bold text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                  : activeIndex === idx
+                    ? 'border-transparent bg-[var(--tier-accent-soft)] text-[var(--kr-ink)]'
+                    : 'border-transparent text-[var(--kr-ink)]',
+              ]"
+              @mouseenter="activeIndex = idx"
+              @mousedown.prevent
+              @click="selectOption(opt)"
+            >
+              <span class="min-w-0 truncate">{{ opt.label }}</span>
+              <Check
+                v-if="opt.value === modelValue"
+                class="h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+            </li>
+            <li
+              v-if="filteredOptions.length === 0"
+              class="px-4 py-3 text-center font-mono text-xs font-bold text-[var(--tier-muted)]"
+            >
+              {{ t('common.noMatches') }}
+            </li>
+          </ul>
+        </div>
       </Transition>
     </Teleport>
   </div>
@@ -75,7 +108,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
-import { Check, ChevronDown } from 'lucide-vue-next';
+import { Check, ChevronDown, Search, X } from 'lucide-vue-next';
 import { t } from '@/i18n';
 
 const props = defineProps({
@@ -104,6 +137,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  searchable: {
+    type: Boolean,
+    default: false,
+  },
+  searchPlaceholder: {
+    type: String,
+    default: '',
+  },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -111,9 +152,20 @@ const emit = defineEmits(['update:modelValue']);
 const listboxId = `street-select-${useId()}`;
 const triggerRef = ref(null);
 const menuRef = ref(null);
+const listRef = ref(null);
+const searchInputRef = ref(null);
 const isOpen = ref(false);
 const activeIndex = ref(-1);
+const searchQuery = ref('');
 const menuStyle = ref({});
+
+const showSearch = computed(() => props.searchable || props.options.length > 8);
+
+const filteredOptions = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return props.options;
+  return props.options.filter((opt) => String(opt.label || '').toLowerCase().includes(q));
+});
 
 const selectedIndex = computed(() =>
   props.options.findIndex((opt) => opt.value === props.modelValue)
@@ -163,9 +215,9 @@ function updatePosition() {
 
 function scrollActiveIntoView() {
   nextTick(() => {
-    const menu = menuRef.value;
-    if (!menu || activeIndex.value < 0) return;
-    const item = menu.children[activeIndex.value];
+    const list = listRef.value;
+    if (!list || activeIndex.value < 0) return;
+    const item = list.children[activeIndex.value];
     if (item && typeof item.scrollIntoView === 'function') {
       item.scrollIntoView({ block: 'nearest' });
     }
@@ -174,18 +226,23 @@ function scrollActiveIntoView() {
 
 function openMenu() {
   if (!props.options.length) return;
+  searchQuery.value = '';
   activeIndex.value = selectedIndex.value >= 0 ? selectedIndex.value : 0;
   isOpen.value = true;
   updatePosition();
   nextTick(() => {
     updatePosition();
     scrollActiveIntoView();
+    if (showSearch.value) {
+      searchInputRef.value?.focus();
+    }
   });
 }
 
 function closeMenu(restoreFocus = false) {
   if (!isOpen.value) return;
   isOpen.value = false;
+  searchQuery.value = '';
   if (restoreFocus) {
     nextTick(() => {
       triggerRef.value?.focus();
@@ -207,14 +264,43 @@ function selectOption(opt) {
 }
 
 function moveActive(delta) {
-  if (!props.options.length) return;
-  const len = props.options.length;
+  const list = filteredOptions.value;
+  if (!list.length) return;
+  const len = list.length;
   const base = activeIndex.value >= 0 ? activeIndex.value : 0;
   activeIndex.value = (base + delta + len) % len;
   scrollActiveIntoView();
 }
 
+function handleSearchKeydown(e) {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    moveActive(1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    moveActive(-1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const list = filteredOptions.value;
+    if (activeIndex.value >= 0 && list[activeIndex.value]) {
+      selectOption(list[activeIndex.value]);
+    } else if (list.length === 1) {
+      selectOption(list[0]);
+    }
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeMenu(true);
+  } else if (e.key === 'Tab') {
+    closeMenu(false);
+  }
+}
+
+function handleMenuKeydown(e) {
+  handleKeydown(e);
+}
+
 function handleKeydown(e) {
+  const list = filteredOptions.value;
   switch (e.key) {
     case 'ArrowDown':
       e.preventDefault();
@@ -233,16 +319,16 @@ function handleKeydown(e) {
       }
       break;
     case 'Home':
-      if (isOpen.value && props.options.length) {
+      if (isOpen.value && list.length) {
         e.preventDefault();
         activeIndex.value = 0;
         scrollActiveIntoView();
       }
       break;
     case 'End':
-      if (isOpen.value && props.options.length) {
+      if (isOpen.value && list.length) {
         e.preventDefault();
-        activeIndex.value = props.options.length - 1;
+        activeIndex.value = list.length - 1;
         scrollActiveIntoView();
       }
       break;
@@ -251,8 +337,8 @@ function handleKeydown(e) {
       e.preventDefault();
       if (!isOpen.value) {
         openMenu();
-      } else if (activeIndex.value >= 0 && props.options[activeIndex.value]) {
-        selectOption(props.options[activeIndex.value]);
+      } else if (activeIndex.value >= 0 && list[activeIndex.value]) {
+        selectOption(list[activeIndex.value]);
       }
       break;
     case 'Escape':
@@ -270,6 +356,10 @@ function handleKeydown(e) {
       break;
   }
 }
+
+watch(searchQuery, () => {
+  activeIndex.value = filteredOptions.value.length ? 0 : -1;
+});
 
 function handleOutsidePointerDown(e) {
   if (!isOpen.value) return;

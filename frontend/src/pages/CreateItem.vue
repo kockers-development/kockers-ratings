@@ -8,11 +8,11 @@
         {{ t('nav.catalog') }}
       </router-link>
       <span>/</span>
-      <router-link :to="`/categories/${categoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
+      <router-link :to="`/categories/${safePathSegment(categoryId)}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
         {{ subcategory?.category?.name ? translateSeededName(subcategory.category.name) : t('catalog.categoryFallback') }}
       </router-link>
       <span>/</span>
-      <router-link :to="`/categories/${categoryId}/${subcategoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
+      <router-link :to="`/categories/${safePathSegment(categoryId)}/${safePathSegment(subcategoryId)}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
         {{ subcategory?.name ? translateSeededName(subcategory.name) : t('catalog.subcategoryFallback') }}
       </router-link>
       <span>/</span>
@@ -134,7 +134,7 @@
             </button>
 
             <router-link
-              :to="`/categories/${categoryId}/${subcategoryId}`"
+              :to="`/categories/${safePathSegment(categoryId)}/${safePathSegment(subcategoryId)}`"
               class="btn-street bg-[var(--kr-surface)] px-5 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--kr-surface-soft)]"
             >
               {{ t('common.cancel') }}
@@ -190,11 +190,12 @@ import { Image as ImageIcon, Sparkles, UploadCloud } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { toast } from '@/store/toastStore';
 import { t, translateSeededName } from '@/i18n';
+import { safePathSegment } from '@/utils/urlSafety';
 
 const route = useRoute();
 const router = useRouter();
-const categoryId = computed(() => String(route.params.category_id));
-const subcategoryId = computed(() => String(route.params.subcategory_id));
+const categoryId = computed(() => String(route.params.category_id ?? '').trim());
+const subcategoryId = computed(() => String(route.params.subcategory_id ?? '').trim());
 
 const subcategory = ref(null);
 const title = ref('');
@@ -225,7 +226,7 @@ function validateAndSetFile(selected) {
     errors.photo = t('catalog.photoSizeError');
     return;
   }
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  if (previewUrl.value && previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value);
   file.value = selected;
   previewUrl.value = URL.createObjectURL(selected);
 }
@@ -242,7 +243,7 @@ function handleDrop(e) {
 }
 
 function clearFile() {
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  if (previewUrl.value && previewUrl.value.startsWith('blob:')) URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = '';
   file.value = null;
   if (fileInputRef.value) fileInputRef.value.value = '';
@@ -275,7 +276,9 @@ async function handleSubmit() {
 
     const { data } = await api.post('/items', formData);
     toast.success(t('toast.itemPublished', { title: data.title }));
-    router.push(`/categories/${categoryId.value}/${subcategoryId.value}/${data.id}/rate`);
+    router.push(
+      `/categories/${safePathSegment(categoryId.value)}/${safePathSegment(subcategoryId.value)}/${safePathSegment(data.id)}/rate`
+    );
   } catch (err) {
     serverError.value = extractApiError(err, t('errors.publishItem'));
   } finally {
@@ -285,7 +288,7 @@ async function handleSubmit() {
 
 onMounted(async () => {
   try {
-    const { data } = await api.get(`/subcategories/${subcategoryId.value}`);
+    const { data } = await api.get(`/subcategories/${safePathSegment(subcategoryId.value)}`);
     subcategory.value = data;
   } catch {
     subcategory.value = null;

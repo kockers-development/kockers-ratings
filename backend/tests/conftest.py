@@ -31,6 +31,17 @@ def make_image_bytes(
     return buf.getvalue()
 
 
+@pytest.fixture(autouse=True)
+def configure_test_security_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Force isolated test environment and strong SECRET_KEY before any fixture runs."""
+    monkeypatch.setattr(settings, "APP_ENV", "test")
+    monkeypatch.setattr(
+        settings,
+        "SECRET_KEY",
+        "test-suite-strong-secret-key-at-least-32-bytes-long-0123456789",
+    )
+
+
 @pytest.fixture()
 def tmp_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Generator[Path, None, None]:
     """Provide an isolated temporary storage directory and bind `/storage` StaticFiles to it."""
@@ -91,6 +102,8 @@ def client(
     """Provide a FastAPI TestClient wired to the isolated temp DB and temp storage."""
     monkeypatch.setattr(settings, "REDIS_URL", None)
     monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
+    monkeypatch.setattr(settings, "TRUST_NEW_ACCOUNT_HOURS", 0)
+    monkeypatch.setattr(settings, "TRUST_MIN_RATINGS", 0)
     clear_memory_locks()
 
     def _override_get_db() -> Generator[Session, None, None]:

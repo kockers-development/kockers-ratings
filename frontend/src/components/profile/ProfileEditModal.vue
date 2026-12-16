@@ -574,7 +574,7 @@ function selectTheme(themeKey) {
 function validateImageFile(file) {
   const ru = localeStore.isRu.value;
   const extOk = /\.(jpe?g|png|webp)$/i.test(file.name || '');
-  if (!ALLOWED_MIME_TYPES.has(file.type) && !extOk) {
+  if (!ALLOWED_MIME_TYPES.has(file.type) || !extOk) {
     return ru
       ? 'Поддерживаются только JPEG, PNG и WEBP'
       : 'Only JPEG, PNG, and WEBP formats are supported';

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --font-display: "Syne", "Unbounded", ui-sans-serif, system-ui, sans-serif;
@@ -256,18 +257,62 @@ html[data-theme="dark"] .grunge-grain {
     background-size: 12px 12px;
   }
 
-  /* Translucent masking tape holding posters */
+  /* Translucent torn masking tape holding posters */
   .street-tape {
-    background: linear-gradient(135deg, rgba(252, 236, 186, 0.92), rgba(242, 219, 158, 0.82));
-    border: 1.5px solid rgba(11, 21, 54, 0.38);
-    box-shadow: 0 2px 6px rgba(11, 21, 54, 0.14);
-    backdrop-filter: blur(2px);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    filter: drop-shadow(0 2px 3px rgba(11, 21, 54, 0.22));
+  }
+
+  .street-tape::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    clip-path: polygon(
+      2% 0%, 98% 0%,
+      100% 18%, 97% 38%, 100% 62%, 98% 82%, 100% 100%,
+      2% 100%,
+      0% 80%, 3% 56%, 0% 34%, 2% 14%
+    );
+    background-color: rgba(246, 238, 206, 0.88);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(11, 21, 54, 0.035) 0px,
+        rgba(11, 21, 54, 0.035) 1px,
+        transparent 1px,
+        transparent 6px
+      ),
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.4) 0%,
+        rgba(255, 255, 255, 0) 28%,
+        rgba(11, 21, 54, 0.09) 100%
+      );
   }
 
   html[data-theme="dark"] .street-tape {
-    background: linear-gradient(135deg, rgba(214, 192, 134, 0.72), rgba(176, 154, 102, 0.62));
-    border: 1.5px solid rgba(245, 248, 255, 0.25);
-    box-shadow: 0 2px 8px rgba(4, 8, 24, 0.45);
+    filter: drop-shadow(0 2px 6px rgba(4, 8, 24, 0.55));
+  }
+
+  html[data-theme="dark"] .street-tape::before {
+    background-color: rgba(222, 212, 178, 0.72);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        rgba(8, 17, 43, 0.06) 0px,
+        rgba(8, 17, 43, 0.06) 1px,
+        transparent 1px,
+        transparent 6px
+      ),
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0) 30%,
+        rgba(4, 8, 24, 0.18) 100%
+      );
   }
 
   /* 3D spinning rank medal вЂ” compensates transparent padding in 180x180 GIFs & adds tactile depth */
@@ -327,18 +372,6 @@ html[data-theme="dark"] .grunge-grain {
       transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
       box-shadow 240ms ease,
       border-color 260ms ease;
-  }
-
-  .card-tier-arch-host {
-    container-type: inline-size;
-  }
-
-  .card-tier-arch {
-    border-radius: 50cqw 50cqw 28px 28px;
-  }
-
-  .vinyl-arch-cover {
-    border-radius: calc(50cqw - 2px) calc(50cqw - 2px) 0 0;
   }
 
   /* Collectible zine pass / banner with subtle lime offset deck */
@@ -1219,17 +1252,67 @@ html[data-theme="dark"] .grunge-grain {
     box-shadow: 0 0 0 2px rgba(245, 248, 255, 0.9), 3px 3px 0 1px var(--kr-shadow);
   }
 
-  /* Cobalt promo-poster Hero surface with subtle folded-paper texture */
+  /* Flat matte cobalt promo-poster Hero surface */
   .poster-hero-bg {
-    background-image:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 44%, rgba(11, 21, 54, 0.14) 100%),
-      radial-gradient(circle at 22% 18%, #255BF0 0%, #1646CE 52%, #1034A6 100%);
+    background-color: #1646CE;
   }
 
   html[data-theme="dark"] .poster-hero-bg {
+    background-color: #0E277A;
+  }
+
+  /* Neutral dark matte charcoal Footer surface (non-blue, understated) */
+  .poster-footer-bg {
+    background-color: #111318;
+  }
+
+  html[data-theme="dark"] .poster-footer-bg {
+    background-color: #0B0D12;
+  }
+
+  /* Corner coarse halftone distress overlay for poster surfaces */
+  .poster-distress {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
     background-image:
-      linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, transparent 44%, rgba(4, 8, 24, 0.26) 100%),
-      radial-gradient(circle at 22% 18%, #1A46C7 0%, #0E277A 54%, #091330 100%);
+      radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.6px),
+      radial-gradient(rgba(50, 224, 91, 0.18) 1.4px, transparent 1.5px);
+    background-size: 16px 16px, 24px 24px;
+    background-position: 0 0, 8px 8px;
+    -webkit-mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 48%,
+      transparent 38%,
+      rgba(0, 0, 0, 0.46) 76%,
+      rgba(0, 0, 0, 0.92) 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 78% 72% at 50% 48%,
+      transparent 38%,
+      rgba(0, 0, 0, 0.46) 76%,
+      rgba(0, 0, 0, 0.92) 100%
+    );
+    opacity: 0.42;
+  }
+
+  html[data-theme="dark"] .poster-distress {
+    opacity: 0.3;
+  }
+
+  /* Oversized vertical pink street-poster spine lettering (flat matte ink, zero neon glow) */
+  .poster-vertical-kockers {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    line-height: 0.92;
+    color: #FF4D8D;
+  }
+
+  html[data-theme="dark"] .poster-vertical-kockers {
+    color: #FF5C97;
   }
 
   /* Print registration crop marks & subtle poster fold */
@@ -1242,7 +1325,8 @@ html[data-theme="dark"] .grunge-grain {
     opacity: 0.28;
   }
 
-  .poster-hero-bg .poster-crop-mark {
+  .poster-hero-bg .poster-crop-mark,
+  .poster-footer-bg .poster-crop-mark {
     color: #FFFFFF;
     opacity: 0.28;
   }
@@ -1297,15 +1381,19 @@ html[data-theme="dark"] .grunge-grain {
     );
   }
 
-  .poster-hero-bg .poster-fold-line {
+  .poster-hero-bg .poster-fold-line,
+  .poster-footer-bg .poster-fold-line {
+    width: 2px;
     background: linear-gradient(
-      180deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.14) 18%,
+      90deg,
+      rgba(255, 255, 255, 0.28) 0%,
       rgba(255, 255, 255, 0.28) 50%,
-      rgba(255, 255, 255, 0.14) 82%,
-      transparent 100%
+      rgba(8, 17, 43, 0.34) 50%,
+      rgba(8, 17, 43, 0.34) 100%
     );
+    opacity: 0.65;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
   }
 
   .poster-fold-line-h {
@@ -1322,6 +1410,21 @@ html[data-theme="dark"] .grunge-grain {
       rgba(255, 255, 255, 0.14) 82%,
       transparent 100%
     );
+  }
+
+  .poster-hero-bg .poster-fold-line-h,
+  .poster-footer-bg .poster-fold-line-h {
+    height: 2px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.26) 50%,
+      rgba(8, 17, 43, 0.32) 50%,
+      rgba(8, 17, 43, 0.32) 100%
+    );
+    opacity: 0.58;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
   }
 
   /* Premium Street header dock & sliding active pill */
@@ -1400,26 +1503,6 @@ html[data-theme="dark"] .grunge-grain {
   }
 }
 
-/* Marquee animation for StreetTicker */
-@keyframes street-marquee {
-  0% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: street-marquee 26s linear infinite;
-}
-
-.marquee-wrapper:hover .marquee-track {
-  animation-play-state: paused;
-}
-
 /* Starburst slow spin */
 @keyframes spin-slow {
   from {
@@ -1454,39 +1537,31 @@ html[data-theme="dark"] .grunge-grain {
   animation: poster-reveal 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Paint wipe route transition overlay */
-.paint-wipe-enter-active,
-.paint-wipe-leave-active {
-  transition: transform 380ms cubic-bezier(0.77, 0, 0.175, 1), opacity 220ms ease;
+/* Smooth backdrop fade-in for dynamic tier pages (no harsh flash) */
+.backdrop-fade-enter-active,
+.backdrop-fade-leave-active {
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.paint-wipe-enter-from {
-  transform: translateY(100%);
-}
-
-.paint-wipe-enter-to,
-.paint-wipe-leave-from {
-  transform: translateY(0%);
-}
-
-.paint-wipe-leave-to {
-  transform: translateY(-100%);
+.backdrop-fade-enter-from,
+.backdrop-fade-leave-to {
+  opacity: 0;
 }
 
 /* Page fade-slide */
 .page-fade-enter-active,
 .page-fade-leave-active {
-  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 220ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-fade-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px);
 }
 
 .page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translateY(-4px);
 }
 
 /* Toast animations */
@@ -1606,7 +1681,6 @@ html[data-theme="dark"] .grunge-grain {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee-track,
   .animate-spin-slow,
   .animate-poster-in,
   .animate-sparkle,
@@ -1623,8 +1697,8 @@ html[data-theme="dark"] .grunge-grain {
     animation: none !important;
   }
 
-  .paint-wipe-enter-active,
-  .paint-wipe-leave-active,
+  .backdrop-fade-enter-active,
+  .backdrop-fade-leave-active,
   .page-fade-enter-active,
   .page-fade-leave-active,
   .dropdown-pop-enter-active,
@@ -1746,4 +1820,19 @@ html[data-theme="dark"] .grunge-grain {
   .header-on-poster .street-nav-dock {
     background-color: var(--kr-surface, #FFFFFF);
   }
+}
+
+/* Low-FX mode: disable heavy shaders, grain, blur, and animations for low-power devices */
+html.low-fx *,
+html.low-fx *::before,
+html.low-fx *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.low-fx .grunge-grain,
+html.low-fx .header-blur-curtain {
+  display: none !important;
 }

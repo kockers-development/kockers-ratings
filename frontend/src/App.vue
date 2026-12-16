@@ -3,31 +3,39 @@
     <!-- Subtle Concrete / Paper Grain Overlay -->
     <div class="grunge-grain" aria-hidden="true" />
 
-    <!-- Tier-Synced Paint-Wipe Route Transition Overlay -->
-    <Transition name="paint-wipe">
-      <div
-        v-if="showWipe"
-        class="pointer-events-none fixed inset-0 z-50 border-y-4 border-[var(--kr-outline)] bg-[var(--tier-accent)]"
-        aria-hidden="true"
-      />
-    </Transition>
-
     <Header />
 
     <main class="flex-1">
       <router-view v-slot="{ Component, route }">
         <Transition name="page-fade" mode="out-in">
-          <component :is="Component" :key="route.fullPath" />
+          <component :is="Component" :key="route.path" />
         </Transition>
       </router-view>
     </main>
 
     <!-- Premium Street Colophon Footer -->
     <footer
-      class="relative mt-24 overflow-hidden border-t-2 border-[var(--kr-outline)] py-12 transition-colors duration-500"
-      :class="colorStore.isDynamic ? 'backdrop-blur-md' : ''"
-      :style="{ backgroundColor: footerBg }"
+      class="relative mt-24 overflow-hidden border-t-2 border-[var(--kr-outline)] pb-16 pt-12 transition-colors duration-500 sm:pb-16 sm:pt-12"
+      :class="isPosterFooter ? 'poster-footer-bg' : 'backdrop-blur-md'"
+      :style="colorStore.isDynamic ? { backgroundColor: footerBg } : undefined"
     >
+      <!-- Poster Paper Distress & Fold Creases -->
+      <div
+        v-if="isPosterFooter"
+        class="poster-distress opacity-30"
+        aria-hidden="true"
+      />
+      <div
+        v-if="isPosterFooter"
+        class="poster-fold-line left-1/2 hidden -translate-x-1/2 lg:block"
+        aria-hidden="true"
+      />
+      <div
+        v-if="isPosterFooter"
+        class="poster-fold-line-h top-1/2 -translate-y-1/2"
+        aria-hidden="true"
+      />
+
       <!-- Giant Translucent Typography Watermark -->
       <div
         class="pointer-events-none absolute inset-x-0 -bottom-5 flex select-none justify-center overflow-hidden"
@@ -35,7 +43,7 @@
       >
         <span
           class="font-display text-[clamp(4.5rem,17vw,11.5rem)] font-extrabold uppercase leading-[0.82] tracking-tighter transition-colors duration-500"
-          :class="isPosterFooter ? 'text-[#FF4D8D]/20' : 'text-[var(--tier-ink)]/[0.045]'"
+          :class="isPosterFooter ? 'text-white/[0.04]' : 'text-[var(--tier-ink)]/[0.045]'"
         >
           KOCKERS
         </span>
@@ -62,6 +70,11 @@
               >
                 RATINGS
               </span>
+              <GraffitiArt
+                kind="star"
+                color="var(--tier-accent)"
+                class="h-5 w-5 shrink-0 rotate-6"
+              />
             </div>
             <p
               class="mt-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] transition-colors duration-500"
@@ -92,6 +105,15 @@
           </router-link>
         </nav>
       </div>
+
+      <!-- Bottom-Right Footer Zine Stencil Stamp -->
+      <div
+        class="pointer-events-none absolute bottom-2.5 right-5 z-10 max-w-[calc(100%-2.5rem)] opacity-45 sm:right-6"
+        :class="isPosterFooter ? 'text-white' : 'text-[var(--tier-ink)]'"
+        aria-hidden="true"
+      >
+        <GraffitiArt kind="stencil-stamp" />
+      </div>
     </footer>
 
     <ToastStack />
@@ -100,59 +122,61 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { authStore } from '@/store/authStore';
 import { colorStore, refreshActiveTheme } from '@/store/colorStore';
-import { themeStore } from '@/store/themeStore';
 import { t } from '@/i18n';
-import { usePerformanceTier } from '@/composables/usePerformanceTier';
 import { hexToRgba } from '@/utils/colors';
+import { isWrappedAvailable } from '@/utils/wrappedAvailability';
+import { useGlobalHotkeys } from '@/composables/useHotkeys';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ClickSparkLayer from '@/components/fx/ClickSparkLayer.vue';
+import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import Header from '@/components/Header.vue';
 import ToastStack from '@/components/ToastStack.vue';
 
+const route = useRoute();
 const router = useRouter();
-const { canAnimate } = usePerformanceTier();
-const showWipe = ref(false);
-let wipeTimer = null;
+
+const wrappedOpen = isWrappedAvailable();
 
 const footerLinks = computed(() => [
   { label: t('nav.home'), to: '/' },
   { label: t('nav.catalog'), to: '/categories' },
+  { label: t('nav.seasons'), to: '/seasons' },
+  ...(wrappedOpen ? [{ label: t('nav.wrapped'), to: '/wrapped' }] : []),
   { label: t('nav.search'), to: '/search' },
+  { label: t('nav.feed'), to: '/feed' },
+  { label: t('nav.collections'), to: '/collections' },
+  { label: t('nav.compare'), to: '/compare' },
   { label: t('nav.favorites'), to: '/favorites' },
 ]);
 
+useGlobalHotkeys({
+  onFocusSearch: async () => {
+    if (route.name !== 'search') {
+      await router.push('/search');
+      await nextTick();
+    }
+    setTimeout(() => {
+      const input = document.querySelector('input[type="search"], #search-query-input, main input[type="text"]');
+      if (input && typeof input.focus === 'function') {
+        input.focus();
+        input.select?.();
+      }
+    }, 60);
+  },
+});
+
 const isPosterFooter = computed(() => !colorStore.isDynamic);
 
-const footerBg = computed(() => {
-  if (colorStore.isDynamic) {
-    return hexToRgba(colorStore.lightColor, 0.84);
-  }
-  return themeStore.isDark.value ? '#07102B' : '#133EC2';
-});
-
-router.beforeResolve((to, from) => {
-  if (!from.name || to.path === from.path) return;
-  if (!canAnimate.value) return;
-  if (wipeTimer) clearTimeout(wipeTimer);
-  showWipe.value = true;
-  wipeTimer = setTimeout(() => {
-    showWipe.value = false;
-  }, 380);
-});
+const footerBg = computed(() =>
+  colorStore.isDynamic ? hexToRgba(colorStore.lightColor, 0.84) : undefined
+);
 
 onMounted(() => {
   refreshActiveTheme();
   authStore.init();
-});
-
-onUnmounted(() => {
-  if (wipeTimer) {
-    clearTimeout(wipeTimer);
-    wipeTimer = null;
-  }
 });
 </script>

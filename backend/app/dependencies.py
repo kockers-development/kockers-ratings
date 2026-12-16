@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.user import User
-from app.services.security import decode_token, is_token_revoked
+from app.services.security import decode_token, ensure_utc, is_token_revoked
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -29,6 +29,13 @@ def _resolve_auth_context(token: str, db: Session) -> AuthContext:
             detail="Invalid or expired authentication token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+    if payload.get("type") != "access":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token type",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
     user_id = payload.get("sub")
     jti = payload.get("jti")
@@ -97,4 +104,39 @@ def require_moderator(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Moderator or admin privileges required",
         )
+    return current_user
+
+
+def require_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Require admin role, otherwise raise HTTP 403."""
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+    return current_user
+
+
+def ensure_not_frozen(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Block write actions for users in temporary read-only freeze."""
+    if current_user.frozen_until is not None:
+        frozen_until = ensure_utc(current_user.frozen_until)
+        now = datetime.now(timezone.utc)
+        if frozen_until > now:
+            reason_part = (
+                f" ({current_user.freeze_reason})"
+                if current_user.freeze_reason
+                else ""
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    f"Account is in read-only mode until "
+                    f"{frozen_until.strftime('%Y-%m-%d %H:%M UTC')}{reason_part}"
+                ),
+            )
     return current_user

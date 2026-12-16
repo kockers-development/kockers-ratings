@@ -125,7 +125,7 @@ def test_extended_profile_stats_and_created_items(
     )
     assert r1.status_code == 201
 
-    # Rating 2: dirt (4.8) without review on Music
+    # Rating 2: dirt (1.0 in v2.3 with penalty) without review on Music
     r2 = client.post(
         f"/api/v1/items/{item_rock_1.id}/ratings",
         headers=regular_user["headers"],
@@ -168,8 +168,8 @@ def test_extended_profile_stats_and_created_items(
     assert stats["created_items_count"] == 1
     assert stats["reviews_written_count"] == 2
     assert stats["highest_score"] == 25.0
-    assert stats["lowest_score"] == 4.8
-    assert stats["avg_score_given"] == 15.2
+    assert stats["lowest_score"] == 1.0
+    assert stats["avg_score_given"] == 13.93
     assert stats["tier_distribution"] == {
         "diamond": 1,
         "platinum": 0,

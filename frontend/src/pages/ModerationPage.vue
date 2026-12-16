@@ -1,0 +1,513 @@
+<template>
+  <section class="mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
+    <!-- Zine Editorial Header -->
+    <div class="relative mb-8 overflow-hidden rounded-[28px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-6 shadow-[5px_5px_0px_var(--kr-shadow)] sm:p-8">
+      <div class="bg-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
+      <span
+        class="pointer-events-none absolute right-6 top-1/2 z-0 -translate-y-1/2 select-none font-display text-[5.5rem] font-extrabold leading-none tracking-tighter text-[var(--tier-ink)] opacity-[0.06] dark:opacity-[0.09] sm:right-10 sm:text-[8.5rem]"
+        aria-hidden="true"
+      >
+        {{ t('moderation.watermark') }}
+      </span>
+      <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
+      <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
+
+      <div class="relative z-10 flex flex-wrap items-end justify-between gap-5">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-3 py-0.5 font-mono text-xs font-bold uppercase tracking-widest text-white">
+              {{ t('moderation.badge') }}
+            </span>
+          </div>
+          <div class="mt-3 inline-flex max-w-full flex-col items-start">
+            <KineticText
+              :text="t('moderation.title')"
+              tag="h1"
+              mode="rise"
+              class="font-display text-3xl font-extrabold text-[var(--tier-ink)] sm:text-5xl"
+            />
+            <GraffitiArt
+              kind="underline"
+              color="var(--tier-accent)"
+              class="mt-1.5 h-3.5 w-full max-w-[240px]"
+            />
+          </div>
+          <p class="mt-2.5 max-w-xl text-sm font-medium leading-relaxed text-[var(--tier-muted)] sm:text-base">
+            {{ t('moderation.subtitle') }}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="tab in tabs"
+            :key="tab.id"
+            type="button"
+            class="btn-street px-4 py-2 text-xs"
+            :class="
+              activeTab === tab.id
+                ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+            "
+            @click="switchTab(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: INBOX -->
+    <div v-if="activeTab === 'inbox'" class="space-y-6">
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="card-poster rounded-[22px] p-4">
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statReports') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ inbox.counts.reports }}</p>
+        </div>
+        <div class="card-poster rounded-[22px] p-4">
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statAutoFlags') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ inbox.counts.auto_flags }}</p>
+        </div>
+        <div class="card-poster rounded-[22px] p-4">
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statPendingCats') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ inbox.counts.pending_categories }}</p>
+        </div>
+        <div class="card-poster rounded-[22px] p-4">
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statPendingSubs') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ inbox.counts.pending_subcategories }}</p>
+        </div>
+      </div>
+
+      <!-- Reports -->
+      <div class="card-poster rounded-[26px] p-6">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.reportsTitle') }}</h2>
+        <p v-if="!inbox.reports.length" class="mt-3 text-sm font-medium text-[var(--tier-muted)]">
+          {{ t('moderation.reportsEmpty') }}
+        </p>
+        <div v-else class="mt-4 space-y-3">
+          <div
+            v-for="r in inbox.reports"
+            :key="r.id"
+            class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 uppercase">
+                  {{ r.target_type }}
+                </span>
+                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 uppercase text-white">
+                  {{ r.reason }}
+                </span>
+                <span v-if="r.reporter_username" class="text-[var(--tier-muted)]">
+                  {{ t('moderation.fromUser', { username: r.reporter_username }) }}
+                </span>
+              </div>
+              <p class="text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ r.target_preview || r.target_id }}
+              </p>
+              <p v-if="r.details" class="text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ r.details }}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)]" @click="reportAction(r.id, 'approve')">
+                {{ t('moderation.actionApprove') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="reportAction(r.id, 'hide')">
+                {{ t('moderation.actionHide') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-white" @click="reportAction(r.id, 'delete')">
+                {{ t('moderation.actionDelete') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="reportAction(r.id, 'warn')">
+                {{ t('moderation.actionWarn') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3 py-1.5 text-xs text-[var(--tier-muted)]" @click="reportAction(r.id, 'dismiss')">
+                {{ t('moderation.actionDismiss') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-flags -->
+      <div class="card-poster rounded-[26px] p-6">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.flagsTitle') }}</h2>
+        <p v-if="!inbox.auto_flags.length" class="mt-3 text-sm font-medium text-[var(--tier-muted)]">
+          {{ t('moderation.flagsEmpty') }}
+        </p>
+        <div v-else class="mt-4 space-y-3">
+          <div
+            v-for="f in inbox.auto_flags"
+            :key="f.id"
+            class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 uppercase text-[var(--tier-contrast-ink)]">
+                  {{ f.flag_type }}
+                </span>
+                <span v-if="f.username">@{{ f.username }}</span>
+              </div>
+              <p class="text-sm font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ f.target_preview || f.target_id }}
+              </p>
+              <p class="text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">{{ f.details }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)]" @click="flagAction(f.id, 'approve')">
+                {{ t('moderation.actionApprove') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="flagAction(f.id, 'hide')">
+                {{ t('moderation.actionHide') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-white" @click="flagAction(f.id, 'delete')">
+                {{ t('moderation.actionDelete') }}
+              </button>
+              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3 py-1.5 text-xs text-[var(--tier-muted)]" @click="flagAction(f.id, 'dismiss')">
+                {{ t('moderation.flagDismiss') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: MERGE & EDIT ITEMS -->
+    <div v-if="activeTab === 'items'" class="grid gap-6 lg:grid-cols-2">
+      <!-- Merge duplicates -->
+      <form class="card-poster space-y-4 rounded-[26px] p-6" @submit.prevent="submitMerge">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.mergeTitle') }}</h2>
+        <p class="text-xs font-medium text-[var(--tier-muted)]">
+          {{ t('moderation.mergeDesc') }}
+        </p>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeSourceLabel') }}</label>
+          <input v-model.trim="mergeForm.source_item_id" type="text" required class="input-street" :placeholder="t('moderation.mergeSourcePlaceholder')" />
+        </div>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeTargetLabel') }}</label>
+          <input v-model.trim="mergeForm.target_item_id" type="text" required class="input-street" :placeholder="t('moderation.mergeTargetPlaceholder')" />
+        </div>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeReasonLabel') }}</label>
+          <input v-model.trim="mergeForm.reason" type="text" class="input-street" :placeholder="t('moderation.mergeReasonPlaceholder')" />
+        </div>
+        <button type="submit" class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]">
+          {{ t('moderation.mergeBtn') }}
+        </button>
+      </form>
+
+      <!-- Edit / Move Item -->
+      <form class="card-poster space-y-4 rounded-[26px] p-6" @submit.prevent="submitItemEdit">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.editItemTitle') }}</h2>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editItemIdLabel') }}</label>
+          <input v-model.trim="editForm.item_id" type="text" required class="input-street" :placeholder="t('moderation.editItemIdPlaceholder')" />
+        </div>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editTitleLabel') }}</label>
+          <input v-model.trim="editForm.title" type="text" class="input-street" :placeholder="t('moderation.editTitlePlaceholder')" />
+        </div>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editSubcatLabel') }}</label>
+          <input v-model.trim="editForm.subcategory_id" type="text" class="input-street" :placeholder="t('moderation.editSubcatPlaceholder')" />
+        </div>
+        <div>
+          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editReasonLabel') }}</label>
+          <input v-model.trim="editForm.reason" type="text" class="input-street" :placeholder="t('moderation.editReasonPlaceholder')" />
+        </div>
+        <button type="submit" class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]">
+          {{ t('moderation.editSaveBtn') }}
+        </button>
+      </form>
+    </div>
+
+    <!-- TAB 3: USERS -->
+    <div v-if="activeTab === 'users'" class="card-poster space-y-4 rounded-[26px] p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.usersTitle') }}</h2>
+        <input
+          v-model.trim="userQuery"
+          type="text"
+          :placeholder="t('moderation.usersSearchPlaceholder')"
+          class="input-street max-w-xs"
+          @input="loadUsers"
+        />
+      </div>
+
+      <div class="space-y-3">
+        <div
+          v-for="u in users"
+          :key="u.id"
+          class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 lg:flex-row lg:items-center lg:justify-between"
+        >
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <router-link :to="`/u/${safePathSegment(u.username)}`" class="font-display text-base font-extrabold hover:underline">
+                @{{ u.username }}
+              </router-link>
+              <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                {{ u.role }}
+              </span>
+              <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                {{ t('moderation.shadowbanBadge') }}
+              </span>
+              <span v-if="u.frozen_until" class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                {{ t('moderation.frozenBadge') }}
+              </span>
+            </div>
+            <p class="mt-1 font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+              {{ u.email }} · {{ t('moderation.warningsCount', { count: u.warnings_count }) }}
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]"
+              @click="toggleShadowban(u)"
+            >
+              {{ u.is_shadowbanned ? t('moderation.unshadowban') : t('moderation.shadowban') }}
+            </button>
+            <button
+              type="button"
+              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]"
+              @click="freezeUser(u, u.frozen_until ? 0 : 7)"
+            >
+              {{ u.frozen_until ? t('moderation.unfreeze') : t('moderation.freeze7d') }}
+            </button>
+            <button
+              type="button"
+              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--kr-crimson)]"
+              @click="warnUser(u)"
+            >
+              {{ t('moderation.warnBtn') }}
+            </button>
+            <StreetSelect
+              v-if="isAdmin"
+              :model-value="u.role"
+              :options="roleOptions"
+              class="w-36"
+              @update:model-value="(val) => changeRole(u, val)"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: AUDIT LOG -->
+    <div v-if="activeTab === 'audit'" class="card-poster space-y-4 rounded-[26px] p-6">
+      <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.auditTitle') }}</h2>
+      <div v-if="!auditLogs.length" class="text-sm font-medium text-[var(--tier-muted)]">{{ t('moderation.auditEmpty') }}</div>
+      <div v-else class="space-y-2.5">
+        <div
+          v-for="log in auditLogs"
+          :key="log.id"
+          class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-3.5 text-xs"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 font-mono font-bold">
+            <span class="[overflow-wrap:anywhere]">@{{ log.actor_username }} → {{ log.action }} ({{ log.target_type }}:{{ log.target_id.slice(0, 8) }})</span>
+            <span class="text-[var(--tier-muted)]">{{ formatDate(log.created_at) }}</span>
+          </div>
+          <p v-if="log.reason" class="mt-1 text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+            {{ t('moderation.auditReason', { reason: log.reason }) }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import api, { extractApiError } from '@/api/client';
+import { authStore } from '@/store/authStore';
+import { toast } from '@/store/toastStore';
+import { formatDate, t } from '@/i18n';
+import { isValidEntityId, safePathSegment } from '@/utils/urlSafety';
+import StreetSelect from '@/components/StreetSelect.vue';
+import GraffitiArt from '@/components/fx/GraffitiArt.vue';
+import KineticText from '@/components/fx/KineticText.vue';
+
+const activeTab = ref('inbox');
+
+const tabs = computed(() => [
+  { id: 'inbox', label: t('moderation.tabInbox') },
+  { id: 'items', label: t('moderation.tabItems') },
+  { id: 'users', label: t('moderation.tabUsers') },
+  { id: 'audit', label: t('moderation.tabAudit') },
+]);
+
+const roleOptions = computed(() => [
+  { value: 'user', label: t('moderation.roleUser') },
+  { value: 'moderator', label: t('moderation.roleMod') },
+  { value: 'admin', label: t('moderation.roleAdmin') },
+]);
+
+const isAdmin = computed(() => authStore.user.value?.role === 'admin');
+
+const inbox = reactive({
+  counts: { reports: 0, auto_flags: 0, pending_categories: 0, pending_subcategories: 0 },
+  reports: [],
+  auto_flags: [],
+  pending_categories: [],
+  pending_subcategories: [],
+});
+
+const users = ref([]);
+const userQuery = ref('');
+const auditLogs = ref([]);
+
+const mergeForm = reactive({ source_item_id: '', target_item_id: '', reason: '' });
+const editForm = reactive({ item_id: '', title: '', subcategory_id: '', reason: '' });
+
+async function loadInbox() {
+  try {
+    const { data } = await api.get('/moderation/inbox');
+    Object.assign(inbox, data);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.loadInboxErr')));
+  }
+}
+
+async function loadUsers() {
+  try {
+    const { data } = await api.get('/moderation/users', {
+      params: userQuery.value ? { q: userQuery.value } : {},
+    });
+    users.value = data.users || [];
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.loadUsersErr')));
+  }
+}
+
+async function loadAudit() {
+  try {
+    const { data } = await api.get('/moderation/audit-logs');
+    auditLogs.value = data.logs || [];
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.loadAuditErr')));
+  }
+}
+
+function switchTab(id) {
+  activeTab.value = id;
+  if (id === 'inbox') loadInbox();
+  else if (id === 'users') loadUsers();
+  else if (id === 'audit') loadAudit();
+}
+
+async function reportAction(id, action) {
+  try {
+    await api.post(`/moderation/reports/${safePathSegment(id)}/action`, { action });
+    toast.success(t('moderation.actionDone'));
+    loadInbox();
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.actionFailed')));
+  }
+}
+
+async function flagAction(id, action) {
+  try {
+    await api.post(`/moderation/flags/${safePathSegment(id)}/action`, { action });
+    toast.success(t('moderation.flagHandled'));
+    loadInbox();
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.flagFailed')));
+  }
+}
+
+async function submitMerge() {
+  try {
+    const { data } = await api.post('/moderation/items/merge', {
+      source_item_id: mergeForm.source_item_id,
+      target_item_id: mergeForm.target_item_id,
+      reason: mergeForm.reason || null,
+    });
+    toast.success(t('moderation.mergeSuccess', { count: data.moved_ratings }));
+    mergeForm.source_item_id = '';
+    mergeForm.target_item_id = '';
+    mergeForm.reason = '';
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.mergeFailed')));
+  }
+}
+
+async function submitItemEdit() {
+  if (!isValidEntityId(editForm.item_id)) {
+    toast.error(t('moderation.itemUpdateFailed'));
+    return;
+  }
+  if (editForm.subcategory_id && !isValidEntityId(editForm.subcategory_id)) {
+    toast.error(t('moderation.itemUpdateFailed'));
+    return;
+  }
+  try {
+    const fd = new FormData();
+    if (editForm.title) fd.append('title', editForm.title);
+    if (editForm.subcategory_id) fd.append('subcategory_id', editForm.subcategory_id);
+    if (editForm.reason) fd.append('reason', editForm.reason);
+    await api.patch(`/moderation/items/${safePathSegment(editForm.item_id)}`, fd);
+    toast.success(t('moderation.itemUpdated'));
+    editForm.item_id = '';
+    editForm.title = '';
+    editForm.subcategory_id = '';
+    editForm.reason = '';
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.itemUpdateFailed')));
+  }
+}
+
+async function toggleShadowban(u) {
+  try {
+    const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/shadowban`, {
+      enabled: !u.is_shadowbanned,
+      reason: 'Moderation panel action',
+    });
+    u.is_shadowbanned = data.is_shadowbanned;
+    toast.success(data.is_shadowbanned ? t('moderation.shadowbanOn') : t('moderation.shadowbanOff'));
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.genericError')));
+  }
+}
+
+async function freezeUser(u, days) {
+  try {
+    const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/freeze`, {
+      days,
+      reason: days > 0 ? 'Temporary posting restriction' : null,
+    });
+    u.frozen_until = data.frozen_until;
+    toast.success(days > 0 ? t('moderation.freezeOn', { days }) : t('moderation.freezeOff'));
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.genericError')));
+  }
+}
+
+async function warnUser(u) {
+  try {
+    const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/warn`, {
+      reason: 'Community guidelines violation',
+    });
+    u.warnings_count = data.warnings_count;
+    toast.success(t('moderation.warnSent'));
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.genericError')));
+  }
+}
+
+async function changeRole(u, role) {
+  try {
+    const { data } = await api.patch(`/moderation/users/${safePathSegment(u.id)}/role`, {
+      role,
+      reason: 'Admin role update',
+    });
+    u.role = data.role;
+    toast.success(t('moderation.roleChanged', { role: data.role }));
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.roleChangeFailed')));
+  }
+}
+
+onMounted(loadInbox);
+</script>

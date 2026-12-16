@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Split Street-Poster Hero -->
-    <section class="poster-hero-bg relative -mt-[88px] overflow-hidden border-b-2 border-[var(--kr-outline)] pt-[88px] transition-colors duration-300">
+    <section class="poster-hero-bg relative -mt-[88px] flex min-h-[100svh] flex-col justify-center overflow-hidden border-b-2 border-[var(--kr-outline)] pt-[88px] transition-colors duration-300">
       <ShaderStreetCanvas
         ink-color="#FFFFFF"
         accent-color="#32E05B"
@@ -11,13 +11,8 @@
         :speed="0.42"
         class="z-0"
       />
-      <!-- Lazy Three.js 3D Liquid-Chrome Sculpture Cluster (Desktop & WebGL-capable devices) -->
-      <ChromeStage3D
-        v-if="canUseWebGL"
-        preset="hero"
-        :tier-key="popularTierKey"
-        class="pointer-events-none absolute inset-0 z-[1] hidden h-full w-full lg:block"
-      />
+      <!-- Coarse Halftone & Paper Distress Overlay -->
+      <div class="poster-distress" aria-hidden="true" />
       <!-- Print Fold Lines & Corner Registration Crop Marks -->
       <div
         class="poster-fold-line left-1/2 hidden -translate-x-1/2 lg:block"
@@ -34,29 +29,37 @@
 
       <!-- Far-Right Vertical Street Poster Spine Typography -->
       <div
-        class="pointer-events-none absolute inset-y-0 right-5 z-10 hidden select-none flex-col items-center justify-center gap-4 xl:flex"
+        class="pointer-events-none absolute inset-y-0 right-3 z-10 hidden select-none flex-col items-center justify-center gap-4 xl:flex 2xl:right-5"
         aria-hidden="true"
       >
-        <span class="h-14 w-[1.5px] bg-white/30" />
-        <span class="writing-vertical font-display text-sm font-extrabold uppercase tracking-[0.38em] text-[#FF4D8D]/85">
+        <span class="h-14 w-[1.5px] bg-white/35" />
+        <span class="poster-vertical-kockers text-[2rem] 2xl:text-[2.5rem]">
           KOCKERS
         </span>
-        <span class="h-14 w-[1.5px] bg-white/30" />
+        <span class="h-14 w-[1.5px] bg-white/35" />
       </div>
 
-      <div class="relative z-10 mx-auto grid max-w-7xl items-center gap-14 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-12 lg:gap-20 lg:px-10 lg:py-32">
+      <!-- Subtle Bottom-Left Zine Stencil Stamp -->
+      <div
+        class="pointer-events-none absolute bottom-5 left-10 z-10 hidden max-w-[calc(100%-5rem)] text-white opacity-40 lg:block"
+        aria-hidden="true"
+      >
+        <GraffitiArt kind="stencil-stamp" />
+      </div>
+
+      <div class="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-14 pt-8 sm:px-8 sm:pb-16 sm:pt-10 lg:grid-cols-12 lg:gap-20 lg:px-10 lg:pb-16 lg:pt-10 xl:pr-20 2xl:px-10">
         <!-- Left Hero Copy -->
         <div class="relative z-10 lg:col-span-7">
-          <div class="mb-5 inline-flex items-center gap-2 rounded-full border-2 border-[#0B1536] bg-white px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-[#0B1536] shadow-[0_0_0_2px_rgba(255,255,255,0.35),4px_4px_0px_#08112B]">
-            <span class="h-2.5 w-2.5 shrink-0 rounded-full border border-[#0B1536] bg-[#32E05B]" />
-            <span>OPEN_BETA 0.2.0</span>
-          </div>
-
-          <h1 class="flex flex-col items-start">
-            <img
-              :src="rateGraphic"
-              alt="RATE"
-              class="h-32 w-auto select-none drop-shadow-[0_0_2px_#FFFFFF] drop-shadow-[5px_5px_0px_#08112B] sm:h-44 lg:h-52 xl:h-56"
+          <h1 class="relative -mt-2 flex flex-col items-start sm:-mt-4">
+            <span class="sr-only">RATE</span>
+            <GraffitiArt
+              kind="crown"
+              class="-mb-2 ml-10 h-14 w-20 -rotate-6 sm:-mb-3 sm:ml-16 sm:h-16 sm:w-24 lg:-mb-4 lg:ml-20 lg:h-[78px] lg:w-[112px]"
+            />
+            <GraffitiArt
+              kind="rate-tag"
+              color="#FF4D8D"
+              class="relative z-10 -ml-1 h-36 w-auto -rotate-2 sm:h-48 lg:h-56 xl:h-60"
             />
             <KineticText
               text="ME."
@@ -65,11 +68,19 @@
               split-by="chars"
               :delay="0.1"
               :stagger="0.065"
-              class="-mt-2 font-display text-7xl font-extrabold leading-[0.85] tracking-tight text-white drop-shadow-[4px_4px_0px_#08112B] sm:-mt-3 sm:text-[6.5rem] lg:text-[7.75rem] xl:text-[8.75rem]"
+              class="mt-2 font-display text-7xl font-extrabold leading-[0.88] tracking-tight text-white drop-shadow-[4px_4px_0px_#08112B] sm:mt-3 sm:text-[6.5rem] lg:text-[7.75rem] xl:text-[8.75rem]"
             />
           </h1>
 
-          <p class="mt-8 max-w-xl text-base font-medium leading-relaxed text-white/90 sm:mt-10 sm:text-xl">
+          <!-- Spray Arrow pointing toward #1 Top Rated Poster -->
+          <div
+            class="pointer-events-none absolute right-0 top-80 z-20 hidden w-40 translate-x-10 lg:block xl:top-[336px] xl:w-48 xl:translate-x-12"
+            aria-hidden="true"
+          >
+            <GraffitiArt kind="arrow" />
+          </div>
+
+          <p class="mt-5 max-w-xl text-base font-medium leading-relaxed text-white/90 sm:mt-6 sm:text-xl">
             {{ t('home.heroSubtitlePrefix') }}
             <span class="inline-block rounded-full border-2 border-[#0B1536] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-sm font-bold leading-none text-[#0B1536] shadow-[2px_2px_0px_#08112B]">
               <ScrambleText text="25.00" trigger="mount" :duration="520" />
@@ -78,7 +89,7 @@
           </p>
 
           <!-- CTA Strip -->
-          <div class="mt-10 flex flex-wrap items-center gap-4 sm:mt-12 sm:gap-5">
+          <div class="mt-7 flex flex-wrap items-center gap-4 sm:mt-8 sm:gap-5">
             <MagneticWrap :strength="0.22" :max-offset="7">
               <router-link
                 to="/categories"
@@ -113,35 +124,43 @@
 
         <!-- Right Hero: Featured Popular Object Poster -->
         <div class="relative flex min-w-0 justify-center lg:col-span-5 lg:justify-end">
-          <!-- Loading Skeleton (Vinyl Arch Bleed) -->
+          <!-- Loading Skeleton (Two-Tone Capsule Pill Card) -->
           <div
             v-if="loading"
-            class="card-tier-arch-host relative z-10 w-full max-w-sm sm:max-w-[380px]"
+            class="relative z-10 w-full max-w-[340px] sm:max-w-[360px]"
           >
             <div
-              class="card-tier-arch flex animate-pulse flex-col overflow-hidden border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] shadow-[6px_6px_0px_var(--kr-shadow)]"
+              class="flex animate-pulse flex-col overflow-hidden rounded-full border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] shadow-[6px_6px_0px_var(--kr-shadow)]"
             >
-              <div class="vinyl-arch-cover aspect-[4/4.1] w-full border-b-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)]" />
-              <div class="-mt-5 px-5">
-                <div class="h-9 w-28 rounded-full border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-skeleton)]" />
+              <div class="aspect-[1/0.96] w-full rounded-t-[9999px] border-b-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)]" />
+              <div class="relative z-10 -mt-11 flex justify-center px-6">
+                <div class="h-[88px] w-[88px] rounded-full border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-skeleton)]" />
               </div>
-              <div class="space-y-3 px-5 pb-5 pt-4">
+              <div class="flex flex-col items-center space-y-3 px-7 pb-7 pt-3">
                 <div class="flex items-center gap-2">
                   <div class="h-5 w-20 rounded-full bg-[var(--kr-skeleton)]" />
                   <div class="h-5 w-24 rounded-full bg-[var(--kr-skeleton)]" />
                 </div>
                 <div class="h-6 w-2/3 rounded-full bg-[var(--kr-skeleton)]" />
-                <div class="h-2 w-full rounded-full bg-[var(--kr-skeleton)] opacity-75" />
-                <div class="flex items-center justify-between pt-1">
-                  <div class="h-4 w-32 rounded-full bg-[var(--kr-skeleton)]" />
-                  <div class="h-10 w-10 rounded-full bg-[var(--kr-skeleton)]" />
-                </div>
+                <div class="h-10 w-36 rounded-full bg-[var(--kr-skeleton)]" />
               </div>
             </div>
           </div>
 
-          <!-- Popular Item Arch / Vertical Pill Collectible -->
-          <div v-else-if="popularItem" class="card-tier-arch-host relative w-full max-w-sm sm:max-w-[380px]">
+          <!-- Popular Item Two-Tone Capsule Pill Collectible -->
+          <div v-else-if="popularItem" class="relative w-full max-w-[340px] sm:max-w-[360px]">
+            <!-- Top-right Die-Cut Peel Sticker (anchored directly onto pill dome curve) -->
+            <div
+              class="pointer-events-none absolute right-0 top-7 z-30 hidden rotate-6 sm:block lg:-right-2 lg:top-8"
+              aria-hidden="true"
+            >
+              <GraffitiArt
+                kind="peel-sticker"
+                label="KOCKERS"
+                tag="★ 25.0 ★"
+                sublabel="RAW SCORE"
+              />
+            </div>
             <TiltHoloCard
               :max-tilt="5.5"
               :scale="1.012"
@@ -150,7 +169,7 @@
             >
               <router-link
                 :to="popularItemRoute"
-                class="card-tier card-tier-arch group relative z-10 flex min-w-0 flex-col overflow-visible"
+                class="card-tier group relative z-10 flex min-w-0 flex-col overflow-visible rounded-full"
                 :class="`card-tier-${popularTierKey}`"
               >
                 <!-- Top Apex #1 Leader Crown Pill (Die-cut Sticker) -->
@@ -197,97 +216,76 @@
                 />
               </div>
 
-              <!-- Vinyl Arch Bleed: Full-Bleed Upper Arch Cover -->
-              <div class="vinyl-arch-cover foil-sheen relative z-10 aspect-[4/4.1] w-full shrink-0 overflow-hidden border-b-2 border-[var(--kr-outline)]">
-                <template v-if="popularCoverUrl && !heroImgError">
-                  <img
-                    :src="popularCoverUrl"
-                    :alt="popularItem.title"
-                    class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-                    @error="heroImgError = true"
-                  />
-                  <!-- Subtle bottom scrim ONLY when real photo exists -->
-                  <div
-                    class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B1536]/45 to-transparent"
-                    aria-hidden="true"
-                  />
-                </template>
+              <!-- Top Half of Capsule: Full-Bleed Cover down to Horizontal Seam -->
+              <div class="relative z-10 shrink-0">
+                <div class="foil-sheen relative aspect-[1/0.96] w-full overflow-hidden rounded-t-[9999px] border-b-2 border-[var(--kr-outline)]">
+                  <template v-if="popularCoverUrl && !heroImgError">
+                    <img
+                      :src="popularCoverUrl"
+                      :alt="popularItem.title"
+                      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+                      @error="heroImgError = true"
+                    />
+                    <!-- Subtle bottom scrim ONLY when real photo exists -->
+                    <div
+                      class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B1536]/45 to-transparent"
+                      aria-hidden="true"
+                    />
+                  </template>
 
-                <!-- Tier-Adaptive Vinyl No-Cover Placeholder (zero dark scrim) -->
-                <div
-                  v-else
-                  class="relative flex h-full w-full flex-col items-center justify-center p-6 text-center"
-                  :class="popularIsDarkCard ? 'bg-[#0D1635]' : 'bg-[#E6EEFF]'"
-                >
+                  <!-- Tier-Adaptive Vinyl No-Cover Placeholder (zero dark scrim) -->
                   <div
-                    class="pointer-events-none absolute inset-0"
-                    :class="popularIsDarkCard ? 'opacity-20' : 'bg-halftone opacity-85'"
-                    :style="
-                      popularIsDarkCard
-                        ? {
-                            backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.28) 1.2px, transparent 1.2px)',
-                            backgroundSize: '12px 12px',
-                          }
-                        : undefined
-                    "
-                    aria-hidden="true"
-                  />
-                  <div
-                    class="relative z-10 flex aspect-square w-[76%] flex-col items-center justify-center rounded-full border-2 border-dashed p-4"
-                    :class="popularIsDarkCard ? 'border-white/20' : 'border-[#0B1536]/22'"
+                    v-else
+                    class="relative flex h-full w-full flex-col items-center justify-center p-6 text-center"
+                    :class="popularIsDarkCard ? 'bg-[#0D1635]' : 'bg-[#E6EEFF]'"
                   >
-                    <span
-                      class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl"
-                      :class="popularIsDarkCard ? 'text-white/30' : 'text-[#0B1536]/28'"
-                    >
-                      KOCKERS
-                    </span>
-                    <span
-                      class="mt-2 rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest"
-                      :class="
+                    <div
+                      class="pointer-events-none absolute inset-0"
+                      :class="popularIsDarkCard ? 'opacity-20' : 'bg-halftone opacity-85'"
+                      :style="
                         popularIsDarkCard
-                          ? 'border-white/25 bg-white/10 text-white/75'
-                          : 'border-[#0B1536]/35 bg-[#FFFFFF] text-[#33457A]'
+                          ? {
+                              backgroundImage: 'radial-gradient(rgba(255, 255, 255, 0.28) 1.2px, transparent 1.2px)',
+                              backgroundSize: '12px 12px',
+                            }
+                          : undefined
                       "
+                      aria-hidden="true"
+                    />
+                    <div
+                      class="relative z-10 flex aspect-square w-[76%] flex-col items-center justify-center rounded-full border-2 border-dashed p-4"
+                      :class="popularIsDarkCard ? 'border-white/20' : 'border-[#0B1536]/22'"
                     >
-                      {{ t('rate.editionNoCover') }}
-                    </span>
+                      <span
+                        class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl"
+                        :class="popularIsDarkCard ? 'text-white/30' : 'text-[#0B1536]/28'"
+                      >
+                        KOCKERS
+                      </span>
+                      <span
+                        class="mt-2 rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest"
+                        :class="
+                          popularIsDarkCard
+                            ? 'border-white/25 bg-white/10 text-white/75'
+                            : 'border-[#0B1536]/35 bg-[#FFFFFF] text-[#33457A]'
+                        "
+                      >
+                        {{ t('rate.editionNoCover') }}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Seam Stickers: Tier/Score Pill + Giant 3D Spinning Medal -->
-              <div class="relative z-20 -mt-6 flex items-center justify-between gap-2 px-5">
-                <div
-                  class="rounded-full border-2 border-[var(--kr-outline)] px-4 py-1.5"
-                  :class="
-                    themeStore.isDark.value
-                      ? 'shadow-[0_0_0_2px_rgba(245,248,255,0.9),3px_3px_0_1px_var(--kr-shadow)]'
-                      : 'shadow-[0_0_0_2px_#FFFFFF,3px_3px_0_1px_var(--kr-shadow)]'
-                  "
-                  :style="
-                    popularHasScore
-                      ? { backgroundColor: popularRankMeta.bg, color: popularRankMeta.text }
-                      : { backgroundColor: 'var(--tier-accent)', color: 'var(--tier-contrast-ink)' }
-                  "
-                >
-                  <p class="font-mono text-[10px] font-bold uppercase opacity-80">
-                    {{ popularHasScore ? t('ranking.tierSuffix', { label: popularRankMeta.label }) : t('common.openVote') }}
-                  </p>
-                  <p class="font-mono text-lg font-bold leading-none tabular-nums">
-                    <CountUpScore
-                      v-if="popularHasScore"
-                      :value="Number(popularItem.avg_result)"
-                      :decimals="2"
-                    />
-                    <template v-else>{{ t('ranking.unrated.label') }}</template>
-                  </p>
-                </div>
-
+              <!-- Capsule Center Seam: Centered Larger 3D Spinning Medal (or Open-Vote Pill) -->
+              <div
+                class="relative z-20 flex items-center justify-center px-6"
+                :class="popularHasScore ? '-mt-[52px] -mb-1 sm:-mt-[59px]' : '-mt-5'"
+              >
                 <!-- Signature Floating 3D Spinning Medal + Starburst -->
                 <div
                   v-if="popularHasScore"
-                  class="tilt-parallax-medal pointer-events-none -my-4 -mr-1 flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28"
+                  class="tilt-parallax-medal pointer-events-none flex h-[104px] w-[104px] shrink-0 items-center justify-center sm:h-[118px] sm:w-[118px]"
                 >
                   <img
                     :src="popularRankMeta.svg"
@@ -303,14 +301,20 @@
                   <img
                     :src="popularRankMeta.gif"
                     :alt="popularRankMeta.label"
-                    class="medal-gif medal-gif-hover relative z-10 h-20 w-20 object-contain sm:h-24 sm:w-24"
+                    class="medal-gif medal-gif-hover relative z-10 h-[82px] w-[82px] object-contain sm:h-[92px] sm:w-[92px]"
                   />
+                </div>
+                <div
+                  v-else
+                  class="score-badge-pill bg-[var(--tier-accent)] text-xs uppercase tracking-wider text-[var(--tier-contrast-ink)]"
+                >
+                  {{ t('common.openVote') }}
                 </div>
               </div>
 
-              <!-- Lower Content Area -->
-              <div class="relative z-10 flex min-w-0 flex-col gap-3 px-5 pb-5 pt-3.5">
-                <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Bottom Half of Capsule: Centered Typography + Compact Pill CTA -->
+              <div class="relative z-10 flex min-w-0 flex-col items-center gap-3 px-7 pb-7 pt-3 text-center">
+                <div class="flex flex-wrap items-center justify-center gap-1.5">
                   <span
                     v-if="popularItem.subcategory?.name"
                     class="max-w-[min(100%,170px)] truncate rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
@@ -331,7 +335,7 @@
                 </div>
 
                 <h2
-                  class="line-clamp-2 font-display text-xl font-extrabold leading-tight transition-colors [overflow-wrap:anywhere] sm:text-2xl"
+                  class="line-clamp-2 w-full font-display text-xl font-extrabold leading-tight transition-colors [overflow-wrap:anywhere] sm:text-2xl"
                   :class="
                     popularIsDarkCard
                       ? 'text-[#F5F8FF] group-hover:text-[var(--tier-accent)]'
@@ -341,32 +345,17 @@
                   {{ popularItem.title }}
                 </h2>
 
-                <!-- Mini Score Scale up to 25.00 -->
-                <div class="pt-0.5">
-                  <div
-                    class="h-2 w-full overflow-hidden rounded-full border"
-                    :class="popularIsDarkCard ? 'border-white/25 bg-white/10' : 'border-[#0B1536]/30 bg-[#0B1536]/8'"
-                  >
-                    <div
-                      class="h-full rounded-full transition-all duration-300"
-                      :style="{
-                        width: `${popularScorePercent}%`,
-                        backgroundColor: popularHasScore ? popularRankMeta.bg : 'var(--tier-accent)',
-                      }"
-                    />
-                  </div>
-
-                  <div class="mt-2.5 flex items-center justify-between gap-3">
-                    <p
-                      class="font-mono text-xs font-bold"
-                      :class="popularIsDarkCard ? 'text-white/80' : 'text-[#33457A]'"
-                    >
-                      {{ popularVotesText }}
-                    </p>
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                      <ArrowUpRight class="h-5 w-5" />
-                    </div>
-                  </div>
+                <!-- Compact Capsule Footer Pill: Votes + Arrow -->
+                <div
+                  class="mt-1 inline-flex items-center gap-2 rounded-full border-2 border-[var(--kr-outline)] py-1 pl-3.5 pr-1 shadow-[2px_2px_0px_var(--kr-shadow)]"
+                  :class="popularIsDarkCard ? 'bg-white/10 text-[#F5F8FF]' : 'bg-[var(--kr-surface)] text-[#0B1536]'"
+                >
+                  <span class="font-mono text-[10.5px] font-bold uppercase tracking-wider">
+                    {{ popularVotesText }}
+                  </span>
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]">
+                    <ArrowUpRight class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
                 </div>
               </div>
             </router-link>
@@ -376,7 +365,7 @@
           <!-- Graceful Empty Featured Poster -->
           <div v-else class="card-poster relative w-full max-w-sm -rotate-1 overflow-visible p-6 text-center">
             <div
-              class="street-tape pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-24 -translate-x-1/2 rounded-full"
+              class="street-tape pointer-events-none absolute -top-2.5 left-1/2 z-20 h-5 w-24 -translate-x-1/2"
               aria-hidden="true"
             />
             <span class="mt-1 inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-xs font-bold uppercase text-[var(--tier-contrast-ink)]">
@@ -398,9 +387,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Dynamic ZineFoil Ticker -->
-    <StreetTicker :items="tickerItems" />
 
     <!-- Interactive Category Stamp Strip -->
     <section class="border-b-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] py-12 transition-colors duration-300 sm:py-14">
@@ -596,28 +582,22 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { ArrowRight, ArrowUpRight, Crown, Layers, Plus, Search, Sparkles } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { themeStore } from '@/store/themeStore';
 import { t, tp, translateSeededName } from '@/i18n';
-import { usePerformanceTier } from '@/composables/usePerformanceTier';
 import { getRankMeta } from '@/utils/ranking';
-import rateGraphic from '@/assets/rate.svg';
 import ItemCard from '@/components/ItemCard.vue';
 import SkeletonCard from '@/components/SkeletonCard.vue';
-import StreetTicker from '@/components/StreetTicker.vue';
-import CountUpScore from '@/components/fx/CountUpScore.vue';
+import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
 import MagneticWrap from '@/components/fx/MagneticWrap.vue';
 import ScrambleText from '@/components/fx/ScrambleText.vue';
 import ScrollReveal from '@/components/fx/ScrollReveal.vue';
 import ShaderStreetCanvas from '@/components/fx/ShaderStreetCanvas.vue';
 import TiltHoloCard from '@/components/fx/TiltHoloCard.vue';
-
-const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
-const { canUseWebGL } = usePerformanceTier();
 
 const loading = ref(true);
 const loadError = ref('');
@@ -659,7 +639,7 @@ const popularScorePercent = computed(() => {
 
 const popularVotesText = computed(() => {
   const count = Number(popularItem.value?.ratings_count || 0);
-  return tp('home.communityVerdicts', count);
+  return tp('common.votes', count);
 });
 
 const popularItemRoute = computed(() => {
@@ -674,18 +654,6 @@ const visibleSections = computed(() => {
   if (!selectedCategoryId.value) return popularCategories.value;
   const matched = popularCategories.value.filter((c) => c.id === selectedCategoryId.value);
   return matched;
-});
-
-const tickerItems = computed(() => {
-  const base = [
-    { text: t('home.tickerScale'), accent: true },
-    t('home.tickerRanks'),
-  ];
-  const catNames = categories.value
-    .slice(0, 6)
-    .map((c) => String(translateSeededName(c.name) || '').trim().toUpperCase())
-    .filter(Boolean);
-  return [...base, ...catNames];
 });
 
 function flattenCategoryItems(category) {

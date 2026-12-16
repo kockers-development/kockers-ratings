@@ -6,6 +6,7 @@ backend/.pytest_cache/
 backend/*.db
 backend/*.sqlite3
 backend/.env
+backend/storage/
 *.py[cod]
 
 # Node / Vue frontend

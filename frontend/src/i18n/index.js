@@ -89,6 +89,18 @@ export function t(key, params = {}) {
   return interpolate(value, params);
 }
 
+/**
+ * Resolves a raw non-string i18n entry (e.g. arrays/objects for scale descriptions).
+ */
+export function tm(key) {
+  const activeDict = MESSAGES[locale.value] || MESSAGES.en;
+  let value = resolveMessage(activeDict, key);
+  if (value === undefined && activeDict !== MESSAGES.en) {
+    value = resolveMessage(MESSAGES.en, key);
+  }
+  return value;
+}
+
 const pluralRulesCache = {};
 function getPluralRules(lang) {
   const tag = lang === 'ru' ? 'ru-RU' : 'en-US';
@@ -239,6 +251,68 @@ const EXACT_API_ERRORS_RU = {
   'Network Error': 'Нет связи с сервером — проверь интернет',
   'Request failed. Please try again.': 'Запрос не прошёл — попробуй ещё раз',
   'Field required': 'Заполни это поле',
+  'Collection title must be at least 2 characters': 'Название подборки — от 2 символов',
+  'Collection not found': 'Подборка не найдена',
+  'This collection is private': 'Эта подборка приватная',
+  'Only the collection owner can edit it': 'Редактировать подборку может только автор',
+  'Only the owner can modify this collection': 'Менять подборку может только автор',
+  'Item is already in this collection': 'Этот объект уже есть в подборке',
+  'Item not in collection': 'Объекта нет в подборке',
+  'Provide between 2 and 3 distinct item IDs to compare': 'Выбери от 2 до 3 разных объектов',
+  'Not enough valid items found for comparison': 'Недостаточно объектов для сравнения',
+  'User not found': 'Пользователь не найден',
+  'You cannot follow yourself': 'Нельзя подписаться на себя',
+  'Comment cannot be empty': 'Напиши текст комментария',
+  'You have already reported this content': 'Жалоба уже отправлена',
+  'New accounts must wait 24 hours and post at least 3 ratings before creating categories':
+    'Новым аккаунтам нужно подождать 24 часа и поставить хотя бы 3 оценки, прежде чем создавать категории',
+  'New accounts must wait 24 hours and post at least 3 ratings before creating subcategories':
+    'Новым аккаунтам нужно подождать 24 часа и поставить хотя бы 3 оценки, прежде чем создавать подкатегории',
+  'Selected profile_banner_theme is not unlocked': 'Выбранная тема баннера ещё не открыта',
+  'Selected avatar_frame is not unlocked': 'Выбранная рамка аватара ещё не открыта',
+  'Selected equipped_title is not unlocked': 'Выбранный титул ещё не открыт',
+  'Selected trophy is not unlocked': 'Выбранный трофей ещё не получен',
+  'Selected badge sticker is not unlocked': 'Выбранный стикер ещё не открыт',
+  'Admin privileges required': 'Доступ только для администраторов',
+  'Not allowed to delete this collection': 'Удалять подборку может только автор или модератор',
+  'Cover photo file or metadata photo_url is required': 'Загрузи обложку или выбери её через поиск метаданных',
+  'Report not found': 'Жалоба не найдена',
+  'Auto-flag not found': 'Автофлаг не найден',
+  'Target subcategory not found': 'Целевая подкатегория не найдена',
+  'Source and target items must be different': 'Выбери два разных объекта для объединения',
+  'Source or target item not found': 'Исходный или целевой объект не найден',
+  'Cannot moderate an administrator': 'Нельзя применять модерацию к администратору',
+  'Notification not found': 'Уведомление не найдено',
+  'You can only edit your own rating': 'Редактировать можно только свою оценку',
+  'Parent comment not found': 'Родительский комментарий не найден',
+  'Comment not found': 'Комментарий не найден',
+  'You do not have permission to delete this comment': 'Удалять можно только свои комментарии',
+  'Reported target not found': 'Объект жалобы не найден',
+  'TMDB API key is not configured on the server': 'Ключ TMDB API не настроен на сервере',
+  "Unsupported metadata source. Use 'jikan' or 'tmdb'":
+    'Неподдерживаемый источник метаданных (доступны Jikan и TMDB)',
+  'Remote photo URL must use HTTPS from an allowlisted metadata provider':
+    'Укажи HTTPS-ссылку на обложку с разрешённого источника',
+  'Customization ID must be between 1 and 64 characters': 'Идентификатор оформления — от 1 до 64 символов',
+  'equipped_title must be at most 80 characters': 'Титул — не больше 80 символов',
+  'Invalid profile_accent value': 'Некорректный цвет акцента профиля',
+  'At most 4 trophies can be pinned': 'В шапке можно закрепить не больше 4 кубков',
+  'At most 6 badges can be pinned': 'В шапке можно закрепить не больше 6 стикеров',
+  'profile_layout payload is too large': 'Слишком большой размер настроек раскладки профиля',
+  'Category name cannot be empty': 'Введи название категории',
+  'Subcategory name cannot be empty': 'Введи название подкатегории',
+  'An account with this email or username already exists.':
+    'Аккаунт с таким email или именем пользователя уже существует.',
+  'You already have an open report for this target':
+    'Вы уже отправили жалобу на этот объект, она ещё на рассмотрении.',
+  'Password must not exceed 72 bytes': 'Пароль не должен превышать 72 байта.',
+  'Cannot moderate yourself': 'Нельзя применять меры модерации к самому себе.',
+  'Insufficient privileges to moderate a staff account':
+    'Недостаточно прав для модерации сотрудника.',
+  'Cannot demote the last administrator':
+    'Нельзя снять права у последнего администратора.',
+  'Too many requests. Please try again later.':
+    'Слишком много запросов. Попробуйте чуть позже.',
 };
 
 /**
@@ -253,9 +327,54 @@ export function translateApiError(message) {
     return EXACT_API_ERRORS_RU[trimmed];
   }
 
+  const frozenMatch = trimmed.match(/^Account is in read-only mode until (.+)$/i);
+  if (frozenMatch) {
+    return `Аккаунт в режиме только чтения до ${frozenMatch[1]}`;
+  }
+
+  const waitMatch = trimmed.match(
+    /^New accounts must wait (\d+) hours? and post at least (\d+) ratings? before creating (categories|subcategories)$/i
+  );
+  if (waitMatch) {
+    const target = waitMatch[3].toLowerCase() === 'categories' ? 'категории' : 'подкатегории';
+    return `Новым аккаунтам нужно подождать ${waitMatch[1]} ч. и поставить хотя бы ${waitMatch[2]} оценки, прежде чем создавать ${target}`;
+  }
+
   if (trimmed.startsWith('Similar title already exists:')) {
     const existing = trimmed.slice('Similar title already exists:'.length).trim();
     return `Похожее название уже есть: ${existing}`;
+  }
+
+  if (trimmed.startsWith('Invalid rank value(s):')) {
+    const vals = trimmed.slice('Invalid rank value(s):'.length).trim();
+    return `Некорректное значение ранга: ${vals}`;
+  }
+
+  if (/^Invalid season/i.test(trimmed) || /^Unknown season/i.test(trimmed)) {
+    return 'Некорректный код сезона';
+  }
+
+  if (trimmed === 'Jikan API lookup failed' || trimmed.startsWith('Jikan API lookup failed:')) {
+    return 'Не удалось выполнить поиск в Jikan — попробуй ещё раз';
+  }
+
+  if (trimmed === 'TMDB API lookup failed' || trimmed.startsWith('TMDB API lookup failed:')) {
+    return 'Не удалось выполнить поиск в TMDB — попробуй ещё раз';
+  }
+
+  if (
+    trimmed === 'Failed to fetch remote cover image' ||
+    trimmed.startsWith('Failed to fetch remote cover image:')
+  ) {
+    return 'Не удалось загрузить обложку по ссылке';
+  }
+
+  if (trimmed.startsWith('card_theme must be one of:')) {
+    return 'Выбрана некорректная тема карточки';
+  }
+
+  if (/cannot be null$/i.test(trimmed)) {
+    return 'Поле не может быть пустым';
   }
 
   const sizeMatch = trimmed.match(/^Image exceeds maximum upload size of (\d+(?:\.\d+)?) MB$/i);
@@ -263,9 +382,13 @@ export function translateApiError(message) {
     return `Картинка больше лимита в ${sizeMatch[1]} МБ`;
   }
 
+  if (trimmed === 'Invalid image file') {
+    return 'Не удалось прочитать картинку';
+  }
+
   if (trimmed.startsWith('Invalid image file:')) {
     const reason = trimmed.slice('Invalid image file:'.length).trim();
-    return `Не удалось прочитать картинку: ${reason}`;
+    return reason ? `Не удалось прочитать картинку: ${reason}` : 'Не удалось прочитать картинку';
   }
 
   if (/timeout of \d+ms exceeded/i.test(trimmed)) {
@@ -282,13 +405,29 @@ export function translateApiError(message) {
     return `Максимум ${maxCharsMatch[1]} симв.`;
   }
 
+  const geMatch = trimmed.match(/Input should be greater than or equal to (\d+(?:\.\d+)?)/i);
+  if (geMatch) {
+    return `Укажи значение не меньше ${geMatch[1]}`;
+  }
+
+  const leMatch = trimmed.match(/Input should be less than or equal to (\d+(?:\.\d+)?)/i);
+  if (leMatch) {
+    return `Укажи значение не больше ${leMatch[1]}`;
+  }
+
+  if (/Input should be a valid integer/i.test(trimmed)) {
+    return 'Введи целое число';
+  }
+
   if (/not a valid email address/i.test(trimmed)) {
     return 'Укажи корректный адрес почты';
   }
 
-  if (/Value error,\s*/i.test(trimmed)) {
+  if (/^Value error,\s*/i.test(trimmed)) {
     const inner = trimmed.replace(/^Value error,\s*/i, '');
-    return EXACT_API_ERRORS_RU[inner] || inner;
+    if (inner !== trimmed) {
+      return translateApiError(inner);
+    }
   }
 
   return trimmed;

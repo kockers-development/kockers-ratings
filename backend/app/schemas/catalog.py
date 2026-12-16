@@ -58,6 +58,7 @@ class ItemOut(BaseModel):
     avg_attributes: RatingsAverages
     icon: str = "dirt"
     is_favorite: bool = False
+    season_badges: list[str] = Field(default_factory=list)
     photo: PhotoOut | None = None
     subcategory: SubcategoryBrief | None = None
 

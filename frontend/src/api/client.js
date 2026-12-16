@@ -4,13 +4,74 @@ import { t, translateApiError } from '@/i18n';
 const api = axios.create({
   baseURL: '/api/v1',
   timeout: 20000,
+  withCredentials: true,
   headers: {
     Accept: 'application/json',
   },
 });
 
+let accessToken = null;
+let unauthorizedHandler = null;
+let tokenRefreshedHandler = null;
+let activeRefreshPromise = null;
+
+const REFRESH_EXCLUDED_PATHS = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/refresh',
+  '/auth/logout',
+];
+
+export function getAccessToken() {
+  return accessToken;
+}
+
+export function setAccessToken(token) {
+  accessToken = token ? String(token) : null;
+}
+
+export function setUnauthorizedHandler(fn) {
+  unauthorizedHandler = fn;
+}
+
+export function setTokenRefreshedHandler(fn) {
+  tokenRefreshedHandler = fn;
+}
+
+function isRefreshExcluded(url) {
+  const normalized = String(url || '');
+  return REFRESH_EXCLUDED_PATHS.some((path) => normalized.includes(path));
+}
+
+export function performSilentRefresh() {
+  if (!activeRefreshPromise) {
+    activeRefreshPromise = axios
+      .post('/api/v1/auth/refresh', null, {
+        withCredentials: true,
+        timeout: 20000,
+        headers: {
+          Accept: 'application/json',
+        },
+      })
+      .then(({ data }) => {
+        if (!data?.token) {
+          throw new Error('Refresh response did not include an access token');
+        }
+        setAccessToken(data.token);
+        if (typeof tokenRefreshedHandler === 'function') {
+          tokenRefreshedHandler(data.user, data.token);
+        }
+        return data;
+      })
+      .finally(() => {
+        activeRefreshPromise = null;
+      });
+  }
+  return activeRefreshPromise;
+}
+
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
+  const token = getAccessToken();
   if (token) {
     config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
@@ -18,24 +79,34 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let unauthorizedHandler = null;
-
-export function setUnauthorizedHandler(fn) {
-  unauthorizedHandler = fn;
-}
-
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error?.response?.status;
-    const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
-    const reqUrl = String(error?.config?.url || '');
-    if (status === 401 && hadAuthHeader && !reqUrl.includes('/auth/login')) {
-      localStorage.removeItem('access_token');
-      if (typeof unauthorizedHandler === 'function') {
-        unauthorizedHandler();
+    const originalRequest = error?.config;
+    const reqUrl = String(originalRequest?.url || '');
+
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isRefreshExcluded(reqUrl)
+    ) {
+      originalRequest._retry = true;
+      try {
+        const data = await performSilentRefresh();
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${data.token}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        setAccessToken(null);
+        if (typeof unauthorizedHandler === 'function') {
+          unauthorizedHandler();
+        }
+        return Promise.reject(refreshError);
       }
     }
+
     return Promise.reject(error);
   }
 );
@@ -89,9 +160,15 @@ export function extractApiError(err, fallback = '') {
  * Ensures relative media URLs resolve against Vite proxy (/storage -> backend) cleanly.
  */
 export function resolveMediaUrl(url) {
-  if (!url) return '';
-  if (/^(https?:|data:|blob:)/i.test(url)) return url;
-  return url.startsWith('/') ? url : `/${url}`;
+  if (!url || typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\')) return '';
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^blob:/i.test(trimmed)) return trimmed;
+  if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(trimmed)) return trimmed;
+  if (/^data:/i.test(trimmed)) return '';
+  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return '';
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 }
 
 export default api;

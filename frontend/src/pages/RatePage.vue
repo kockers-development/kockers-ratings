@@ -2,19 +2,16 @@
   <section class="relative mx-auto max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10">
     <!-- Tier-Synced WebGL Aurora & Rays Backdrop (teleported to body behind UI) -->
     <Teleport to="body">
-      <ShaderTierBackdrop
-        :tier-key="heroTierKey"
-        :bg-color="colorStore.bgColor"
-        :accent-color="colorStore.accentColor"
-        :logo-color="colorStore.logoColor"
-        :bar-color="colorStore.barColor"
-      />
-      <ChromeStage3D
-        v-if="canUseWebGL"
-        preset="tier"
-        :tier-key="heroTierKey"
-        class="pointer-events-none fixed inset-0 z-0 hidden h-full w-full opacity-80 lg:block"
-      />
+      <Transition name="backdrop-fade" appear>
+        <ShaderTierBackdrop
+          v-if="item"
+          :tier-key="heroTierKey"
+          :bg-color="colorStore.bgColor"
+          :accent-color="colorStore.accentColor"
+          :logo-color="colorStore.logoColor"
+          :bar-color="colorStore.barColor"
+        />
+      </Transition>
     </Teleport>
 
     <!-- SVG Liquid Glass Distortion Filter -->
@@ -89,7 +86,7 @@
         <template v-if="resolvedCatId">
           <span>/</span>
           <router-link
-            :to="`/categories/${resolvedCatId}`"
+            :to="`/categories/${safePathSegment(resolvedCatId)}`"
             class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]"
           >
             {{ item.subcategory?.category?.name ? translateSeededName(item.subcategory.category.name) : t('catalog.categoryFallback') }}
@@ -98,7 +95,7 @@
         <template v-if="resolvedSubId">
           <span>/</span>
           <router-link
-            :to="`/categories/${resolvedCatId || 'all'}/${resolvedSubId}`"
+            :to="`/categories/${safePathSegment(resolvedCatId || 'all')}/${safePathSegment(resolvedSubId)}`"
             class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]"
           >
             {{ item.subcategory?.name ? translateSeededName(item.subcategory.name) : t('catalog.subcategoryFallback') }}
@@ -196,6 +193,47 @@
                 >
                   <Heart class="h-3.5 w-3.5" :class="item.is_favorite ? 'fill-current' : ''" />
                   <span>{{ item.is_favorite ? t('rate.savedItem') : t('rate.saveItem') }}</span>
+                </button>
+
+                <!-- Seasonal Cover Stickers -->
+                <div
+                  v-if="itemSeasonBadges.length > 0"
+                  class="pointer-events-none absolute bottom-2.5 left-2.5 z-20 flex max-w-[calc(100%-1.25rem)] flex-wrap gap-1.5"
+                >
+                  <SeasonSticker
+                    v-for="(badge, bIdx) in itemSeasonBadges"
+                    :key="bIdx"
+                    :season-code="badge.seasonCode"
+                    :rank="badge.rank"
+                    :label-override="badge.label"
+                    size="xs"
+                  />
+                </div>
+              </div>
+
+              <!-- Quick Item Action Pills: VS, Collection, Report -->
+              <div class="mt-2.5 flex flex-wrap justify-center gap-1.5">
+                <router-link
+                  :to="`/compare?ids=${safePathSegment(item.id)}`"
+                  class="rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                >
+                  VS
+                </router-link>
+                <button
+                  v-if="authStore.isAuth.value"
+                  type="button"
+                  class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  @click="collectionModalOpen = true"
+                >
+                  {{ t('rate.addToCollection') }}
+                </button>
+                <button
+                  v-if="authStore.isAuth.value"
+                  type="button"
+                  class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
+                  @click="openReport('item', item.id, item.title)"
+                >
+                  {{ t('rate.reportBtn') }}
                 </button>
               </div>
             </div>
@@ -527,35 +565,83 @@
               </div>
             </div>
 
+            <!-- Category Criteria Hints Selector Strip -->
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)] px-3.5 py-2.5">
+              <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('rate.categoryGuideLabel') }}:
+              </span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-for="group in categoryHintGroups"
+                  :key="group.id"
+                  type="button"
+                  class="cursor-pointer rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase transition-colors"
+                  :class="
+                    activeHintGroup === group.id
+                      ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                      : 'border-[var(--kr-outline)]/35 bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="manualHintGroup = group.id"
+                >
+                  {{ group.label }}
+                </button>
+              </div>
+            </div>
+
             <!-- 6 Core Criteria (1..5 Tactile Number Pads in crisp 2-col grid) -->
-            <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
+            <div class="mt-4 grid gap-3.5 sm:grid-cols-2">
               <div
                 v-for="cfg in coreCriteria"
                 :key="cfg.key"
-                class="flex flex-col justify-between rounded-[22px] border-2 border-[var(--kr-outline)]/35 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[var(--kr-outline)]"
+                class="flex flex-col justify-between rounded-[22px] border-2 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[var(--kr-outline)]"
+                :class="form[cfg.key] < 2 ? 'border-[var(--kr-crimson)]' : 'border-[var(--kr-outline)]/35'"
               >
                 <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-1.5">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
                       <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
                         {{ cfg.label }}
                       </span>
                       <span class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
                         ×{{ cfg.weight.toFixed(2) }}
                       </span>
+                      <span
+                        v-if="form[cfg.key] < 2"
+                        class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--kr-crimson)]"
+                      >
+                        {{ t('rate.criterionPenaltyBadge', { penalty: ((2 - form[cfg.key]) * 2 * cfg.weight).toFixed(2) }) }}
+                      </span>
                     </div>
-                    <p class="mt-0.5 text-[11px] font-medium leading-snug text-[var(--tier-muted)]/85">
-                      {{ cfg.hint }}
+                    <p class="mt-0.5 text-[11px] font-medium leading-snug text-[var(--tier-muted)]/90 [overflow-wrap:anywhere]">
+                      {{ activeCategoryHints.criteria[cfg.key] || cfg.hint }}
                     </p>
                   </div>
 
-                  <span
-                    v-if="hasRatings && communityAvgFor(cfg.key) !== null"
-                    class="shrink-0 rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
-                    :title="t('rate.communityAvgTitle')"
-                  >
-                    {{ t('common.avg') }} {{ communityAvgFor(cfg.key) }}
-                  </span>
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    <span
+                      v-if="hasRatings && communityAvgFor(cfg.key) !== null"
+                      class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
+                      :title="t('rate.communityAvgTitle')"
+                    >
+                      {{ t('common.avg') }} {{ communityAvgFor(cfg.key) }}
+                    </span>
+                    <div class="group/help relative">
+                      <button
+                        type="button"
+                        class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] text-[var(--tier-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                        :aria-label="t('rate.criterionHelpAria', { label: cfg.label })"
+                        @click="openCriterionHelp(cfg.key)"
+                      >
+                        <HelpCircle class="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        class="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-30 hidden whitespace-nowrap rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold text-[var(--tier-ink)] opacity-0 shadow-[3px_3px_0px_var(--kr-shadow)] transition-opacity duration-150 group-hover/help:opacity-100 group-focus-within/help:opacity-100 sm:block"
+                        aria-hidden="true"
+                      >
+                        {{ t('rate.criterionHelpTitle') }}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- 1..5 Tactile Clickable Buttons -->
@@ -587,19 +673,28 @@
             </div>
 
             <!-- 7th Criterion: Impression (1..10 Full-Width Tactile Bar) -->
-            <div class="mt-3.5 rounded-[22px] border-2 border-[var(--kr-outline)]/35 bg-[var(--tier-surface)]/80 p-4">
+            <div
+              class="mt-3.5 rounded-[22px] border-2 bg-[var(--tier-surface)]/80 p-4"
+              :class="form.impression < 2 ? 'border-[var(--kr-crimson)]' : 'border-[var(--kr-outline)]/35'"
+            >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
                       {{ impressionCriteria.label }}
                     </span>
                     <span class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[9px] font-bold text-[var(--tier-muted)]">
                       ×{{ impressionCriteria.weight.toFixed(2) }}
                     </span>
+                    <span
+                      v-if="form.impression < 2"
+                      class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--kr-crimson)]"
+                    >
+                      {{ t('rate.criterionPenaltyBadge', { penalty: ((2 - form.impression) * 2 * impressionCriteria.weight).toFixed(2) }) }}
+                    </span>
                   </div>
-                  <p class="mt-0.5 text-[11px] font-medium text-[var(--tier-muted)]/85">
-                    {{ impressionCriteria.hint }}
+                  <p class="mt-0.5 text-[11px] font-medium text-[var(--tier-muted)]/90 [overflow-wrap:anywhere]">
+                    {{ activeCategoryHints.criteria.impression || impressionCriteria.hint }}
                   </p>
                 </div>
 
@@ -613,6 +708,22 @@
                   <span class="rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
                     {{ form.impression }} / 10
                   </span>
+                  <div class="group/help relative">
+                    <button
+                      type="button"
+                      class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] text-[var(--tier-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                      :aria-label="t('rate.criterionHelpAria', { label: impressionCriteria.label })"
+                      @click="openCriterionHelp('impression')"
+                    >
+                      <HelpCircle class="h-3.5 w-3.5" />
+                    </button>
+                    <span
+                      class="pointer-events-none absolute bottom-[calc(100%+8px)] right-0 z-30 hidden whitespace-nowrap rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold text-[var(--tier-ink)] opacity-0 shadow-[3px_3px_0px_var(--kr-shadow)] transition-opacity duration-150 group-hover/help:opacity-100 group-focus-within/help:opacity-100 sm:block"
+                      aria-hidden="true"
+                    >
+                      {{ t('rate.criterionHelpTitle') }}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -639,6 +750,74 @@
                 >
                   {{ val }}
                 </button>
+              </div>
+            </div>
+
+            <!-- Live Penalty Indicator (when any criterion < 2) -->
+            <div
+              v-if="previewBreakdown.penalty > 0"
+              class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-4 py-3 text-xs font-bold text-[var(--tier-ink)] shadow-[3px_3px_0px_var(--kr-shadow)]"
+              role="status"
+            >
+              <div class="min-w-0">
+                <p class="font-mono text-xs font-extrabold uppercase text-[var(--kr-crimson-ink)]">
+                  {{ t('rate.penaltyActive', { penalty: previewBreakdown.penalty.toFixed(2) }) }}
+                </p>
+                <p class="mt-0.5 font-mono text-[11px] font-bold text-[var(--tier-ink)]">
+                  {{
+                    t('rate.penaltyBreakdown', {
+                      raw: previewBreakdown.raw.toFixed(2),
+                      penalty: previewBreakdown.penalty.toFixed(2),
+                      total: previewBreakdown.total.toFixed(2),
+                    })
+                  }}
+                </p>
+              </div>
+              <span
+                v-if="previewBreakdown.isFloored"
+                class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)]"
+              >
+                {{ t('rate.penaltyFloorNote') }}
+              </span>
+            </div>
+
+            <!-- KXP Reward Hint & Live 40-char Review Bonus Progress -->
+            <div class="mt-4 rounded-[22px] border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)] px-4 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-bold">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 text-[10px] text-[var(--tier-contrast-ink)]">
+                    {{ t('rate.kxpRatingBonus') }}
+                  </span>
+                  <span
+                    class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 text-[10px]"
+                    :class="
+                      reviewLength >= 40
+                        ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                        : 'bg-[var(--kr-surface)] text-[var(--tier-muted)]'
+                    "
+                  >
+                    {{ t('rate.kxpReviewBonus') }}
+                  </span>
+                </div>
+                <span
+                  class="tabular-nums"
+                  :class="reviewLength >= 40 ? 'text-[var(--tier-bar)]' : 'text-[var(--tier-muted)]'"
+                >
+                  {{
+                    reviewLength >= 40
+                      ? t('rate.kxpReviewUnlocked')
+                      : t('rate.kxpReviewCharsLeft', { current: reviewLength })
+                  }}
+                </span>
+              </div>
+              <div class="mt-2 h-2 w-full overflow-hidden rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)]">
+                <div
+                  class="h-full rounded-full transition-all duration-200"
+                  :style="{
+                    width: `${Math.min(100, Math.round((reviewLength / 40) * 100))}%`,
+                    backgroundColor: reviewLength >= 40 ? 'var(--tier-accent)' : 'var(--tier-bar)',
+                  }"
+                />
               </div>
             </div>
 
@@ -710,7 +889,24 @@
                 rows="4"
                 :placeholder="t('rate.reviewPlaceholder')"
                 class="input-street resize-y font-sans"
+                @keydown="onReviewKeydown"
               />
+              <div
+                v-if="reviewTab === 'write'"
+                class="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
+              >
+                <span>{{ t('rate.hotkeyHint') }}</span>
+                <span v-if="draftSavedAt" class="flex items-center gap-2 text-[var(--tier-ink)]">
+                  <span>{{ t('rate.draftSaved') }}</span>
+                  <button
+                    type="button"
+                    class="cursor-pointer underline hover:text-[var(--kr-crimson)]"
+                    @click="clearRatingDraft"
+                  >
+                    {{ t('rate.resetBtn') }}
+                  </button>
+                </span>
+              </div>
 
               <div
                 v-else
@@ -789,7 +985,7 @@
                   </div>
 
                   <div class="relative z-10 flex items-center justify-between gap-4">
-                    <div>
+                    <div class="min-w-0">
                       <span
                         class="font-mono text-[10px] font-bold uppercase tracking-widest"
                         :class="
@@ -823,10 +1019,16 @@
                       </div>
 
                       <span
-                        class="mt-2 inline-block rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_var(--kr-shadow)]"
+                        class="mt-2 inline-block max-w-full truncate rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest shadow-[2px_2px_0px_var(--kr-shadow)]"
                         :style="{ backgroundColor: previewRankMeta.bg, color: previewRankMeta.text }"
                       >
                         {{ previewRankMeta.label }} · {{ previewRankMeta.edition }}
+                      </span>
+                      <span
+                        v-if="previewBreakdown.penalty > 0"
+                        class="mt-1.5 inline-block max-w-full truncate rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                      >
+                        {{ t('rate.penaltyActive', { penalty: previewBreakdown.penalty.toFixed(2) }) }}
                       </span>
                     </div>
 
@@ -1064,12 +1266,38 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 flex-1 items-center gap-3">
-                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] font-mono text-sm font-bold uppercase text-[var(--tier-ink)]">
+                  <router-link
+                    v-if="r.user?.username"
+                    :to="`/u/${safePathSegment(r.user.username)}`"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] font-mono text-sm font-bold uppercase text-[var(--tier-ink)]"
+                    :style="reviewAvatarFrameStyle(r.user?.avatar_frame)"
+                  >
+                    <img
+                      v-if="r.user?.avatar_url && !failedReviewAvatars[r.id]"
+                      :src="resolveMediaUrl(r.user.avatar_url)"
+                      :alt="r.user.username"
+                      loading="lazy"
+                      class="h-full w-full rounded-full object-cover"
+                      @error="failedReviewAvatars[r.id] = true"
+                    />
+                    <span v-else>{{ (r.user?.username || '?').slice(0, 2) }}</span>
+                  </router-link>
+                  <div
+                    v-else
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] font-mono text-sm font-bold uppercase text-[var(--tier-ink)]"
+                  >
                     {{ (r.user?.username || '?').slice(0, 2) }}
                   </div>
                   <div class="min-w-0">
-                    <p class="truncate font-display text-base font-extrabold text-[var(--tier-ink)]">
-                      {{ r.user?.username || t('common.anonymous') }}
+                    <router-link
+                      v-if="r.user?.username"
+                      :to="`/u/${safePathSegment(r.user.username)}`"
+                      class="block truncate font-display text-base font-extrabold text-[var(--tier-ink)] hover:underline"
+                    >
+                      {{ r.user.username }}
+                    </router-link>
+                    <p v-else class="truncate font-display text-base font-extrabold text-[var(--tier-ink)]">
+                      {{ t('common.anonymous') }}
                     </p>
                     <p class="font-mono text-[11px] text-[var(--tier-muted)]">
                       {{ formatReviewDate(r.created_at) }}
@@ -1137,6 +1365,61 @@
                 {{ cfg.label }}: {{ r[cfg.key] }}/{{ cfg.max }}
               </span>
             </div>
+
+            <!-- Social Reactions, Comments & Share Bar -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[var(--kr-outline)]/20 pt-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--kr-outline)]/45 px-2.5 py-1 font-mono text-[11px] font-bold transition-colors"
+                  :class="
+                    r.user_reaction === 1
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                      : 'bg-[var(--tier-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="reactToReview(r, r.user_reaction === 1 ? 0 : 1)"
+                >
+                  <span>👍</span>
+                  <span>{{ r.likes_count || 0 }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--kr-outline)]/45 px-2.5 py-1 font-mono text-[11px] font-bold transition-colors"
+                  :class="
+                    r.user_reaction === -1
+                      ? 'bg-[var(--kr-crimson)] text-white'
+                      : 'bg-[var(--tier-surface)] text-[var(--tier-ink)] hover:bg-[var(--kr-danger-bg)]'
+                  "
+                  @click="reactToReview(r, r.user_reaction === -1 ? 0 : -1)"
+                >
+                  <span>👎</span>
+                  <span>{{ r.dislikes_count || 0 }}</span>
+                </button>
+                <router-link
+                  :to="`/share/rating/${safePathSegment(r.id)}`"
+                  class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)]/45 bg-[var(--tier-surface)] px-2.5 py-1 font-mono text-[11px] font-bold text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+                >
+                  <span>💬 {{ r.comments_count || 0 }}</span>
+                </router-link>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  class="cursor-pointer rounded-full border border-[var(--kr-outline)]/40 bg-[var(--tier-surface)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+                  @click="copyRatingShareLink(r.id)"
+                >
+                  {{ t('rate.shareBtn') }}
+                </button>
+                <button
+                  v-if="authStore.isAuth.value"
+                  type="button"
+                  class="cursor-pointer rounded-full border border-[var(--kr-outline)]/40 bg-[var(--tier-surface)] px-2.5 py-1 font-mono text-[10px] font-bold text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
+                  @click="openReport('rating', r.id, t('rate.reportReviewTarget', { user: r.user?.username || t('common.anonymous') }))"
+                >
+                  {{ t('rate.reportBtn') }}
+                </button>
+              </div>
+            </div>
             </SpotlightCard>
           </ScrollReveal>
         </div>
@@ -1185,35 +1468,201 @@
       :fallback-author="authStore.user.value?.username || t('common.anonymous')"
       @close="activeReview = null"
     />
+
+    <AddToCollectionModal
+      v-if="item"
+      :open="collectionModalOpen"
+      :item-id="item.id"
+      @close="collectionModalOpen = false"
+    />
+
+    <ReportModal
+      :open="reportState.open"
+      :target-type="reportState.targetType"
+      :target-id="reportState.targetId"
+      :target-label="reportState.targetLabel"
+      @close="reportState.open = false"
+    />
+
+    <!-- Criterion Details Guide Modal -->
+    <Teleport to="body">
+      <Transition name="page-fade">
+        <div
+          v-if="activeHelpCriterion"
+          class="fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('criteria.modalAria', { label: activeHelpCriterion.label })"
+          @click.self="closeCriterionHelp"
+        >
+          <div
+            class="pointer-events-none fixed inset-0 bg-[#040818]/75 backdrop-blur-sm"
+            aria-hidden="true"
+          />
+
+          <div class="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] shadow-[8px_8px_0px_var(--kr-shadow)]">
+            <div class="bg-halftone pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" />
+            <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
+            <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
+
+            <!-- Modal Header -->
+            <div class="relative z-10 flex items-start justify-between gap-4 border-b-2 border-[var(--kr-outline)] px-6 py-5 sm:px-7">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="sticker-diecut-sm inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-contrast-ink)]">
+                    {{ activeHelpCriterion.formulaNote }}
+                  </span>
+                  <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-[var(--tier-muted)]">
+                    {{ t('criteria.modalBadge', { current: helpCriterionIdx + 1, total: criteriaList.length }) }}
+                  </span>
+                </div>
+                <h2 class="mt-3 font-display text-2xl font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere] sm:text-3xl">
+                  {{ activeHelpCriterion.label }}
+                </h2>
+                <p class="mt-1 text-sm font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                  {{ activeHelpCriterion.hint }}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                class="btn-street h-10 w-10 shrink-0 bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('criteria.closePopup')"
+                @click="closeCriterionHelp"
+              >
+                <X class="h-5 w-5" />
+              </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="relative z-10 flex-1 space-y-5 overflow-y-auto px-6 py-5 sm:px-7">
+              <div class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4">
+                <p class="text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                  {{ activeHelpCriterion.details }}
+                </p>
+              </div>
+
+              <div>
+                <p class="mb-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                  {{ t('criteria.scaleHeading') }}
+                </p>
+                <div class="space-y-2">
+                  <div
+                    v-for="row in activeHelpCriterion.scale"
+                    :key="row.range"
+                    class="flex items-start gap-3 rounded-[20px] border-2 px-3.5 py-2.5 transition-colors"
+                    :class="
+                      isCurrentHelpScaleMatch(activeHelpCriterion.key, row.range)
+                        ? 'border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                        : 'border-[var(--kr-outline)]/30 bg-[var(--kr-surface)]'
+                    "
+                  >
+                    <span
+                      class="mt-0.5 inline-flex min-w-[3rem] shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-xs font-extrabold"
+                      :class="
+                        isCurrentHelpScaleMatch(activeHelpCriterion.key, row.range)
+                          ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                          : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)]'
+                      "
+                    >
+                      {{ row.range }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-display text-sm font-extrabold text-[var(--tier-ink)]">
+                          {{ row.title }}
+                        </span>
+                        <span
+                          v-if="isCurrentHelpScaleMatch(activeHelpCriterion.key, row.range)"
+                          class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--tier-contrast-ink)]"
+                        >
+                          {{ t('criteria.currentScoreTag') }}
+                        </span>
+                      </div>
+                      <p class="mt-0.5 text-xs font-medium leading-snug text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                        {{ row.desc }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Modal Footer: Prev / Next Criterion -->
+            <div class="relative z-10 flex items-center justify-between gap-3 border-t-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-6 py-4 sm:px-7">
+              <button
+                type="button"
+                class="btn-street bg-[var(--kr-surface)] px-4 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                @click="stepCriterionHelp(-1)"
+              >
+                <ArrowLeft class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ t('criteria.prevCriterion') }}</span>
+              </button>
+
+              <div class="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
+                <button
+                  v-for="(cfg, idx) in criteriaList"
+                  :key="cfg.key"
+                  type="button"
+                  class="h-2.5 cursor-pointer rounded-full border border-[var(--kr-outline)] transition-all"
+                  :class="idx === helpCriterionIdx ? 'w-7 bg-[var(--tier-accent)]' : 'w-2.5 bg-[var(--kr-surface)]'"
+                  :aria-label="cfg.label"
+                  @click="helpCriterionIdx = idx"
+                />
+              </div>
+
+              <button
+                type="button"
+                class="btn-street bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                @click="stepCriterionHelp(1)"
+              >
+                <span>{{ t('criteria.nextCriterion') }}</span>
+                <ArrowRight class="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Heart, Maximize2, MessageSquare, RotateCcw, Search, Sparkles, Trash2 } from 'lucide-vue-next';
+import { ArrowLeft, ArrowRight, Heart, HelpCircle, Maximize2, MessageSquare, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { applyTierTheme, colorStore, resetColors } from '@/store/colorStore';
 import { themeStore } from '@/store/themeStore';
 import { toast } from '@/store/toastStore';
-import { formatDate, t, tp, translateSeededName } from '@/i18n';
+import { formatDate, localeStore, t, tp, translateSeededName } from '@/i18n';
 import {
-  calculateRatingResult,
+  calculateRatingBreakdown,
+  CATEGORY_CRITERIA_HINTS,
   formatScore,
+  getCategoryCriteriaHints,
   getCriteriaConfig,
   getRankMeta,
   getRankTiers,
+  resolveCategoryHintGroup,
 } from '@/utils/ranking';
+import { SEASON_ASSETS } from '@/data/seasonAssets';
+import { getAvatarFrameMeta } from '@/data/profileAssets';
+import SeasonSticker from '@/components/seasons/SeasonSticker.vue';
 import {
   isExpandableReview,
   markdownToPreviewText,
   renderMarkdown,
 } from '@/utils/markdown';
 import Chart from '@/components/Chart.vue';
+import AddToCollectionModal from '@/components/AddToCollectionModal.vue';
+import ReportModal from '@/components/ReportModal.vue';
 import ReviewModal from '@/components/ReviewModal.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
+import { handleMarkdownKeydown, isEditableElement } from '@/composables/useHotkeys';
 import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import { safePathSegment } from '@/utils/urlSafety';
 import CountUpScore from '@/components/fx/CountUpScore.vue';
 import MagneticWrap from '@/components/fx/MagneticWrap.vue';
 import ScrambleText from '@/components/fx/ScrambleText.vue';
@@ -1222,8 +1671,7 @@ import ShaderTierBackdrop from '@/components/fx/ShaderTierBackdrop.vue';
 import SpotlightCard from '@/components/fx/SpotlightCard.vue';
 import TiltHoloCard from '@/components/fx/TiltHoloCard.vue';
 
-const ChromeStage3D = defineAsyncComponent(() => import('@/components/fx/ChromeStage3D.vue'));
-const { perfState, canUseWebGL } = usePerformanceTier();
+const { perfState } = usePerformanceTier();
 const TIER_ORDER = { dirt: 1, bronze: 2, silver: 3, gold: 4, platinum: 5, diamond: 6 };
 
 const reviewSortOptions = computed(() => [
@@ -1236,13 +1684,21 @@ const reviewSortOptions = computed(() => [
 const route = useRoute();
 const router = useRouter();
 
-const itemId = computed(() => String(route.params.item_id));
+const itemId = computed(() => String(route.params.item_id ?? '').trim());
 const loading = ref(true);
 const errorMsg = ref('');
 const item = ref(null);
 const ratings = ref([]);
 const alreadyRated = ref({ already_rated: false, rating: null });
 const coverFailed = ref(false);
+const failedReviewAvatars = reactive({});
+function reviewAvatarFrameStyle(frameId) {
+  if (!frameId || frameId === 'none') return undefined;
+  const meta = getAvatarFrameMeta(frameId);
+  if (!meta?.ringStyle) return undefined;
+  const bg = meta.ringStyle.replace(/^background:\s*/i, '').replace(/;$/, '');
+  return { background: bg, padding: '2px' };
+}
 const favLoading = ref(false);
 const submittingRating = ref(false);
 const deletingRating = ref(false);
@@ -1255,6 +1711,196 @@ const previewCardRef = ref(null);
 const submitBtnRef = ref(null);
 const reviewTab = ref('write');
 const activeReview = ref(null);
+const collectionModalOpen = ref(false);
+const reportState = reactive({ open: false, targetType: 'item', targetId: '', targetLabel: '' });
+const draftSavedAt = ref(0);
+const activeCriterionIndex = ref(0);
+const helpCriterionIdx = ref(null);
+const CRITERIA_ORDER = ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'];
+const manualHintGroup = ref('');
+
+const categoryHintGroups = computed(() =>
+  Object.values(CATEGORY_CRITERIA_HINTS).map((g) => ({
+    id: g.id,
+    label: localeStore.isRu.value ? g.labelRu : g.labelEn,
+  }))
+);
+
+const activeHintGroup = computed(() => {
+  if (manualHintGroup.value) return manualHintGroup.value;
+  return resolveCategoryHintGroup(
+    item.value?.subcategory?.category?.name || item.value?.category_name || '',
+    item.value?.subcategory?.name || item.value?.subcategory_name || ''
+  );
+});
+
+const activeCategoryHints = computed(() =>
+  getCategoryCriteriaHints(activeHintGroup.value)
+);
+
+const itemSeasonBadges = computed(() => {
+  const raw = item.value?.season_badges;
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, 4).map((entry) => {
+    if (typeof entry === 'string') {
+      const upper = entry.toUpperCase();
+      const matched = SEASON_ASSETS.find(
+        (s) => upper.includes(s.stamp) || upper.includes(s.code)
+      );
+      return {
+        seasonCode: matched ? matched.code : 'WINTER_2027',
+        rank: '',
+        label: entry,
+      };
+    }
+    return {
+      seasonCode: entry?.season_code || entry?.code || 'WINTER_2027',
+      rank: entry?.rank || '',
+      label: entry?.label || '',
+    };
+  });
+});
+
+const activeHelpCriterion = computed(() => {
+  if (helpCriterionIdx.value === null) return null;
+  return criteriaList.value[helpCriterionIdx.value] || null;
+});
+
+function openCriterionHelp(key) {
+  const idx = criteriaList.value.findIndex((c) => c.key === key);
+  helpCriterionIdx.value = idx >= 0 ? idx : 0;
+}
+
+function closeCriterionHelp() {
+  helpCriterionIdx.value = null;
+}
+
+function stepCriterionHelp(delta) {
+  const len = criteriaList.value.length;
+  if (!len || helpCriterionIdx.value === null) return;
+  helpCriterionIdx.value = (helpCriterionIdx.value + delta + len) % len;
+}
+
+function isCurrentHelpScaleMatch(key, rangeStr) {
+  const currentVal = Number(form[key]);
+  if (!Number.isFinite(currentVal)) return false;
+  const parts = String(rangeStr || '').split(/[–-]/).map((s) => Number(s.trim()));
+  if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+    return currentVal >= parts[0] && currentVal <= parts[1];
+  }
+  return currentVal === parts[0];
+}
+
+function openReport(targetType, targetId, targetLabel = '') {
+  reportState.targetType = targetType;
+  reportState.targetId = targetId;
+  reportState.targetLabel = targetLabel;
+  reportState.open = true;
+}
+
+function getDraftKey() {
+  return `kockers_draft_rating_${itemId.value}`;
+}
+
+function restoreRatingDraft() {
+  try {
+    const raw = localStorage.getItem(getDraftKey());
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    for (const k of CRITERIA_ORDER) {
+      if (typeof parsed[k] === 'number') form[k] = parsed[k];
+    }
+    if (typeof parsed.description === 'string') form.description = parsed.description;
+    draftSavedAt.value = parsed.savedAt || Date.now();
+  } catch {
+    // Ignore malformed draft
+  }
+}
+
+function clearRatingDraft() {
+  try {
+    localStorage.removeItem(getDraftKey());
+  } catch {
+    // Ignore storage error
+  }
+  draftSavedAt.value = 0;
+  form.description = '';
+}
+
+function onReviewKeydown(event) {
+  const descProxy = {
+    get value() {
+      return form.description;
+    },
+    set value(v) {
+      form.description = v;
+    },
+  };
+  handleMarkdownKeydown(event, reviewTextareaRef.value, descProxy, () => {
+    reviewTab.value = reviewTab.value === 'write' ? 'preview' : 'write';
+  });
+}
+
+function onRateHotkeys(event) {
+  if (helpCriterionIdx.value !== null) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCriterionHelp();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      stepCriterionHelp(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepCriterionHelp(1);
+    }
+    return;
+  }
+  if (!authStore.isAuth.value || alreadyRated.value?.already_rated) return;
+  if (isEditableElement(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+  const key = event.key;
+  const criterion = CRITERIA_ORDER[activeCriterionIndex.value];
+  const maxVal = criterion === 'impression' ? 10 : 5;
+
+  if (key === 'ArrowDown') {
+    activeCriterionIndex.value = (activeCriterionIndex.value + 1) % CRITERIA_ORDER.length;
+  } else if (key === 'ArrowUp') {
+    activeCriterionIndex.value = (activeCriterionIndex.value - 1 + CRITERIA_ORDER.length) % CRITERIA_ORDER.length;
+  } else if (key === 'ArrowRight') {
+    form[criterion] = Math.min(maxVal, Number(form[criterion]) + 1);
+  } else if (key === 'ArrowLeft') {
+    form[criterion] = Math.max(1, Number(form[criterion]) - 1);
+  } else if (/^[1-9]$/.test(key)) {
+    const n = Number(key);
+    if (n <= maxVal) form[criterion] = n;
+  } else if (key === '0' && criterion === 'impression') {
+    form.impression = 10;
+  }
+}
+
+async function reactToReview(r, value) {
+  if (!authStore.isAuth.value) {
+    toast.info(t('toast.authRequired'));
+    return;
+  }
+  try {
+    const { data } = await api.post(`/ratings/${safePathSegment(r.id)}/react`, { value });
+    r.likes_count = data.likes_count;
+    r.dislikes_count = data.dislikes_count;
+    r.user_reaction = data.user_reaction;
+  } catch (err) {
+    toast.error(extractApiError(err, t('toast.reactionFailed')));
+  }
+}
+
+async function copyRatingShareLink(ratingId) {
+  const url = `${window.location.origin}/share/rating/${safePathSegment(ratingId)}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success(t('toast.ratingShareCopied'));
+  } catch {
+    toast.info(url);
+  }
+}
 const reviewTierFilter = ref('');
 const reviewSort = ref('newest');
 const reviewTextOnly = ref(false);
@@ -1331,14 +1977,14 @@ const resolvedCatId = computed(
   () =>
     item.value?.subcategory?.category_id ||
     item.value?.subcategory?.category?.id ||
-    (route.params.category_id !== 'archive' ? String(route.params.category_id) : '')
+    (route.params.category_id !== 'archive' ? String(route.params.category_id ?? '').trim() : '')
 );
 
 const resolvedSubId = computed(
   () =>
     item.value?.subcategory_id ||
     item.value?.subcategory?.id ||
-    (route.params.subcategory_id !== 'general' ? String(route.params.subcategory_id) : '')
+    (route.params.subcategory_id !== 'general' ? String(route.params.subcategory_id ?? '').trim() : '')
 );
 
 const hasRatings = computed(
@@ -1365,25 +2011,27 @@ const glassSheenStyle = computed(() => ({
     : 'linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.2))',
 }));
 
-const previewScore = computed(() => calculateRatingResult(form));
+const previewBreakdown = computed(() => calculateRatingBreakdown(form));
+const previewScore = computed(() => previewBreakdown.value.total);
 const previewRankMeta = computed(() => getRankMeta(previewScore.value));
 const previewIsDark = computed(
   () => themeStore.isDark.value || Boolean(previewRankMeta.value.isDarkCard)
 );
+const reviewLength = computed(() => (form.description || '').trim().length);
 
 const previewPercent = computed(() => {
-  const pct = ((previewScore.value - 4.8) / (25 - 4.8)) * 100;
+  const pct = ((previewScore.value - 1.0) / (25.0 - 1.0)) * 100;
   return Math.max(2, Math.min(100, Math.round(pct)));
 });
 
 const nextTierHint = computed(() => {
   const s = previewScore.value;
-  if (s > 22) return t('rate.topTierUnlocked', { rank: getRankMeta('diamond').label });
-  if (s > 19) return t('rate.ptsToNextTier', { pts: (22.01 - s).toFixed(2), rank: getRankMeta('diamond').label });
-  if (s > 15) return t('rate.ptsToNextTier', { pts: (19.01 - s).toFixed(2), rank: getRankMeta('platinum').label });
-  if (s > 10) return t('rate.ptsToNextTier', { pts: (15.01 - s).toFixed(2), rank: getRankMeta('gold').label });
-  if (s > 5) return t('rate.ptsToNextTier', { pts: (10.01 - s).toFixed(2), rank: getRankMeta('silver').label });
-  return t('rate.ptsToNextTier', { pts: (5.01 - s).toFixed(2), rank: getRankMeta('bronze').label });
+  if (s >= 23.0) return t('rate.topTierUnlocked', { rank: getRankMeta('diamond').label });
+  if (s >= 19.5) return t('rate.ptsToNextTier', { pts: (23.0 - s).toFixed(2), rank: getRankMeta('diamond').label });
+  if (s >= 15.5) return t('rate.ptsToNextTier', { pts: (19.5 - s).toFixed(2), rank: getRankMeta('platinum').label });
+  if (s >= 11.0) return t('rate.ptsToNextTier', { pts: (15.5 - s).toFixed(2), rank: getRankMeta('gold').label });
+  if (s >= 6.0) return t('rate.ptsToNextTier', { pts: (11.0 - s).toFixed(2), rank: getRankMeta('silver').label });
+  return t('rate.ptsToNextTier', { pts: (6.0 - s).toFixed(2), rank: getRankMeta('bronze').label });
 });
 
 const myRankMeta = computed(() =>
@@ -1503,7 +2151,7 @@ async function fetchAlreadyRatedSafe() {
     return { already_rated: false, rating: null };
   }
   try {
-    const { data } = await api.get(`/items/${itemId.value}/already-rated`);
+    const { data } = await api.get(`/items/${safePathSegment(itemId.value)}/already-rated`);
     return data || { already_rated: false, rating: null };
   } catch (err) {
     if (err?.response?.status === 401) {
@@ -1520,9 +2168,10 @@ async function loadAll() {
   coverFailed.value = false;
 
   try {
+    const encodedItemId = safePathSegment(itemId.value);
     const [itemRes, ratingsRes, ratedData] = await Promise.all([
-      api.get(`/items/${itemId.value}`),
-      api.get(`/items/${itemId.value}/ratings`),
+      api.get(`/items/${encodedItemId}`),
+      api.get(`/items/${encodedItemId}/ratings`),
       fetchAlreadyRatedSafe(),
     ]);
     if (isUnmounted || seq !== loadSeq) return;
@@ -1544,9 +2193,10 @@ async function loadAll() {
 async function refreshRatingsOnly() {
   const seq = loadSeq;
   try {
+    const encodedItemId = safePathSegment(itemId.value);
     const [itemRes, ratingsRes, ratedData] = await Promise.all([
-      api.get(`/items/${itemId.value}`),
-      api.get(`/items/${itemId.value}/ratings`),
+      api.get(`/items/${encodedItemId}`),
+      api.get(`/items/${encodedItemId}/ratings`),
       fetchAlreadyRatedSafe(),
     ]);
     if (isUnmounted || seq !== loadSeq) return;
@@ -1585,7 +2235,7 @@ async function toggleFavorite(e) {
   item.value.is_favorite = !previous;
   favLoading.value = true;
   try {
-    const { data } = await api.post(`/items/${item.value.id}/favorite`);
+    const { data } = await api.post(`/items/${safePathSegment(item.value.id)}/favorite`);
     item.value.is_favorite = Boolean(data?.is_favorite);
     toast.success(
       item.value.is_favorite
@@ -1621,7 +2271,7 @@ async function submitRating() {
       payload.description = trimmedReview;
     }
 
-    await api.post(`/items/${itemId.value}/ratings`, payload);
+    const { data } = await api.post(`/items/${safePathSegment(itemId.value)}/ratings`, payload);
     if (typeof window !== 'undefined') {
       const anchorEl = previewCardRef.value || submitBtnRef.value;
       const rect = anchorEl?.getBoundingClientRect();
@@ -1637,13 +2287,14 @@ async function submitRating() {
         })
       );
     }
+    const kxpSuffix = data?.kxp_earned ? ` • +${data.kxp_earned} KXP` : '';
     toast.success(
-      t('toast.ratingSubmitted', {
+      `${t('toast.ratingSubmitted', {
         rank: submittedRankLabel,
-        score: formatScore(submittedScore),
-      })
+        score: formatScore(data?.result ?? submittedScore),
+      })}${kxpSuffix}`
     );
-    form.description = '';
+    clearRatingDraft();
     reviewTab.value = 'write';
     await refreshRatingsOnly();
   } catch (err) {
@@ -1657,7 +2308,7 @@ async function handleDeleteRating(ratingId) {
   if (!ratingId || deletingRating.value) return;
   deletingRating.value = true;
   try {
-    await api.delete(`/ratings/${ratingId}`);
+    await api.delete(`/ratings/${safePathSegment(ratingId)}`);
     toast.info(t('toast.ratingDeleted'));
     await refreshRatingsOnly();
   } catch (err) {
@@ -1761,7 +2412,44 @@ watch(itemId, () => {
   resetColors();
   resetReviewFilters();
   loadAll();
+  restoreRatingDraft();
 });
+
+watch(
+  () => [
+    form.idea,
+    form.quality,
+    form.emotion,
+    form.structure,
+    form.meaning,
+    form.re_experience,
+    form.impression,
+    form.description,
+  ],
+  () => {
+    if (!authStore.isAuth.value || alreadyRated.value?.already_rated) return;
+    try {
+      const now = Date.now();
+      localStorage.setItem(
+        getDraftKey(),
+        JSON.stringify({
+          idea: form.idea,
+          quality: form.quality,
+          emotion: form.emotion,
+          structure: form.structure,
+          meaning: form.meaning,
+          re_experience: form.re_experience,
+          impression: form.impression,
+          description: form.description,
+          savedAt: now,
+        })
+      );
+      draftSavedAt.value = now;
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+);
 
 watch(
   () => authStore.isAuth.value,
@@ -1774,14 +2462,26 @@ onMounted(() => {
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', onRateHotkeys);
+  }
+  restoreRatingDraft();
   loadAll();
   if (shouldShimmerGlass.value) {
     startGlassShimmer();
   }
 });
 
+watch(helpCriterionIdx, (val) => {
+  if (typeof document === 'undefined') return;
+  document.body.style.overflow = val !== null ? 'hidden' : '';
+});
+
 onUnmounted(() => {
   isUnmounted = true;
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = '';
+  }
   stopGlassShimmer();
   if (heroObserver) {
     heroObserver.disconnect();
@@ -1789,6 +2489,9 @@ onUnmounted(() => {
   }
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', onVisibilityChange);
+  }
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onRateHotkeys);
   }
   resetColors();
 });

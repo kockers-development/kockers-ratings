@@ -1,14 +1,45 @@
 from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.moderation import AuditLog, AutoFlag, RatingHistory, Report
+from app.models.progression import (
+    KxpLedger,
+    SeasonPick,
+    SeasonTrophy,
+    UserAchievement,
+    UserSeasonStats,
+)
 from app.models.rating import Favorite, Rating
+from app.models.social import (
+    Collection,
+    CollectionItem,
+    Follow,
+    Notification,
+    RatingComment,
+    RatingReaction,
+)
 from app.models.user import RevokedToken, User
 
 __all__ = [
-    "User",
-    "RevokedToken",
+    "AuditLog",
+    "AutoFlag",
     "Category",
-    "Subcategory",
-    "Photo",
-    "Item",
-    "Rating",
+    "Collection",
+    "CollectionItem",
     "Favorite",
+    "Follow",
+    "Item",
+    "KxpLedger",
+    "Notification",
+    "Photo",
+    "Rating",
+    "RatingComment",
+    "RatingHistory",
+    "RatingReaction",
+    "Report",
+    "RevokedToken",
+    "SeasonPick",
+    "SeasonTrophy",
+    "Subcategory",
+    "User",
+    "UserAchievement",
+    "UserSeasonStats",
 ]

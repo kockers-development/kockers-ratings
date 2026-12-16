@@ -122,23 +122,51 @@ let downgradedTierCap = null;
 let slowWindowStreak = 0;
 let lastSlowWindowAt = 0;
 
+const LOW_FX_STORAGE_KEY = 'kockers_low_fx';
+
+function readStoredLowFx() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(LOW_FX_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function applyLowFxDomClass(enabled) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('low-fx', Boolean(enabled));
+}
+
+const initialLowFxMode = readStoredLowFx();
+applyLowFxDomClass(initialLowFxMode);
+
 const perfState = reactive({
-  tier: computeBaselineTier({
-    isReducedMotion: initialReducedMotion,
-    saveData: initialSaveData,
-    webglSupported: initialWebglSupported,
-    isCoarsePointer: initialCoarsePointer,
-  }),
+  tier: initialLowFxMode
+    ? 'low'
+    : computeBaselineTier({
+        isReducedMotion: initialReducedMotion,
+        saveData: initialSaveData,
+        webglSupported: initialWebglSupported,
+        isCoarsePointer: initialCoarsePointer,
+      }),
   isReducedMotion: initialReducedMotion,
   isCoarsePointer: initialCoarsePointer,
   saveData: initialSaveData,
   webglSupported: initialWebglSupported,
+  lowFxMode: initialLowFxMode,
   downgraded: false,
 });
 
 const TIER_ORDER = { low: 0, balanced: 1, high: 2 };
 
 function recalculateTier() {
+  if (perfState.lowFxMode) {
+    perfState.tier = 'low';
+    applyLowFxDomClass(true);
+    return;
+  }
+  applyLowFxDomClass(false);
   const baseline = computeBaselineTier({
     isReducedMotion: perfState.isReducedMotion,
     saveData: perfState.saveData,
@@ -151,6 +179,19 @@ function recalculateTier() {
   } else {
     perfState.tier = baseline;
   }
+}
+
+export function setLowFxMode(enabled) {
+  const next = Boolean(enabled);
+  perfState.lowFxMode = next;
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(LOW_FX_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  recalculateTier();
 }
 
 let listenersAttached = false;
@@ -194,14 +235,25 @@ function attachSystemListeners() {
 attachSystemListeners();
 
 const canUseWebGL = computed(
-  () => perfState.tier !== 'low' && perfState.webglSupported && !perfState.isReducedMotion
+  () =>
+    !perfState.lowFxMode &&
+    perfState.tier !== 'low' &&
+    perfState.webglSupported &&
+    !perfState.isReducedMotion
 );
 
 const canUsePointerFX = computed(
-  () => perfState.tier !== 'low' && !perfState.isCoarsePointer && !perfState.isReducedMotion
+  () =>
+    !perfState.lowFxMode &&
+    perfState.tier !== 'low' &&
+    !perfState.isCoarsePointer &&
+    !perfState.isReducedMotion
 );
 
-const canAnimate = computed(() => !perfState.isReducedMotion);
+const canAnimate = computed(() => !perfState.lowFxMode && !perfState.isReducedMotion);
+const isLowFx = computed(
+  () => perfState.lowFxMode || perfState.tier === 'low' || !canUseWebGL.value
+);
 
 function getTargetDpr() {
   const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
@@ -259,6 +311,8 @@ export function usePerformanceTier() {
     canUseWebGL,
     canUsePointerFX,
     canAnimate,
+    isLowFx,
+    setLowFxMode,
     getTargetDpr,
     getTargetFps,
     reportSlowFrameWindow,

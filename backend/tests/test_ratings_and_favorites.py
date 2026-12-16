@@ -11,30 +11,32 @@ from tests.conftest import make_image_bytes
 
 
 def test_rating_formula_bounds():
-    # Minimum possible: all 1s -> 0.8 + 1.0 + 0.6 + 0.85 + 0.85 + 0.5 + 0.2 = 4.80
-    assert calculate_result(1, 1, 1, 1, 1, 1, 1) == 4.80
-    # Exact 5.00: impression=2 adds +0.20
-    assert calculate_result(1, 1, 1, 1, 1, 1, 2) == 5.00
-    # Maximum possible: six 5s + impression 10 -> 4.0 + 5.0 + 3.0 + 4.25 + 4.25 + 2.5 + 2.0 = 25.00
+    # Minimum possible in v2.3: all 1s -> raw=4.80, penalty=9.60, clamped to 1.00
+    assert calculate_result(1, 1, 1, 1, 1, 1, 1) == 1.00
+    # All 1s except impression=2 -> raw=5.00, penalty=9.20, clamped to 1.00
+    assert calculate_result(1, 1, 1, 1, 1, 1, 2) == 1.00
+    # All 2s (no penalty): 2 * (1.0 + 0.9 + 0.8 + 0.7 + 0.6 + 0.6 + 0.2) = 9.60
+    assert calculate_result(2, 2, 2, 2, 2, 2, 2) == 9.60
+    # Maximum possible: six 5s + impression 10 -> 25.00
     assert calculate_result(5, 5, 5, 5, 5, 5, 10) == 25.00
-    # Mixed mid-score: 0.8*4 + 1.0*5 + 0.6*3 + 0.85*4 + 0.85*2 + 0.5*3 + 0.2*7 = 18.00
-    assert calculate_result(4, 5, 3, 4, 2, 3, 7) == 18.00
+    # Mixed mid-score: 0.8*4 + 1.0*5 + 0.9*3 + 0.7*4 + 0.6*2 + 0.6*3 + 0.2*7 = 18.10
+    assert calculate_result(4, 5, 3, 4, 2, 3, 7) == 18.10
 
 
 @pytest.mark.parametrize(
     ("score", "expected_icon"),
     [
-        (4.80, "dirt"),
-        (5.00, "dirt"),
-        (5.01, "bronze"),
-        (10.00, "bronze"),
-        (10.01, "silver"),
-        (15.00, "silver"),
-        (15.01, "gold"),
-        (19.00, "gold"),
-        (19.01, "platinum"),
-        (22.00, "platinum"),
-        (22.01, "diamond"),
+        (1.00, "dirt"),
+        (5.99, "dirt"),
+        (6.00, "bronze"),
+        (10.99, "bronze"),
+        (11.00, "silver"),
+        (15.49, "silver"),
+        (15.50, "gold"),
+        (19.49, "gold"),
+        (19.50, "platinum"),
+        (22.99, "platinum"),
+        (23.00, "diamond"),
         (25.00, "diamond"),
     ],
 )
@@ -104,7 +106,9 @@ def test_rating_server_computation_validation_duplicate_and_already_rated(
     )
     assert submit.status_code == 201
     created = submit.json()
-    assert created["result"] == 4.80
+    assert created["result"] == 1.00
+    assert created["raw_result"] == 4.80
+    assert created["penalty"] == 9.60
     assert created["icon"] == "dirt"
     assert created["description"] == "Honest low score"
     assert created["user"]["id"] == regular_user["user"].id
@@ -126,7 +130,7 @@ def test_rating_server_computation_validation_duplicate_and_already_rated(
     after_data = after.json()
     assert after_data["already_rated"] is True
     assert after_data["rating"]["id"] == created["id"]
-    assert after_data["rating"]["result"] == 4.80
+    assert after_data["rating"]["result"] == 1.00
 
 
 def test_delete_rating_rbac_and_avg_recalculation(
@@ -160,9 +164,9 @@ def test_delete_rating_rbac_and_avg_recalculation(
         },
     ).json()
 
-    # Combined average: (25.00 + 5.00) / 2 = 15.00 (silver)
+    # Combined average: (25.00 + 1.00) / 2 = 13.00 (silver)
     mid_item = client.get(f"/api/v1/items/{item_id}").json()
-    assert mid_item["avg_result"] == 15.0
+    assert mid_item["avg_result"] == 13.0
     assert mid_item["ratings_count"] == 2
     assert mid_item["icon"] == "silver"
 
@@ -181,9 +185,9 @@ def test_delete_rating_rbac_and_avg_recalculation(
     assert owner_del.status_code == 200
     assert owner_del.json() == {"deleted": True}
 
-    # Item avg_result cleanly recalculates to second_user's 5.00 (dirt)
+    # Item avg_result cleanly recalculates to second_user's 1.00 (dirt)
     after_owner_del = client.get(f"/api/v1/items/{item_id}").json()
-    assert after_owner_del["avg_result"] == 5.0
+    assert after_owner_del["avg_result"] == 1.0
     assert after_owner_del["ratings_count"] == 1
     assert after_owner_del["icon"] == "dirt"
 
@@ -267,13 +271,33 @@ def test_favorites_toggle_and_persistence(
     )
 
 
-def test_long_markdown_review_has_no_length_cap(
+def test_long_markdown_review_enforces_length_cap(
     client: TestClient, regular_user: dict, sample_catalog: dict
 ):
     sub_id = sample_catalog["subcategory"].id
     item_id = _create_test_item(client, regular_user["headers"], sub_id, "Long Review Item")
-    long_markdown = "# Deep Dive\n\n**Standout craft** and _pacing_.\n\n" + ("A" * 6000)
+    prefix = "# Deep Dive\n\n**Standout craft** and _pacing_.\n\n"
 
+    too_long_markdown = prefix + ("A" * (5001 - len(prefix)))
+    assert len(too_long_markdown) == 5001
+    rejected = client.post(
+        f"/api/v1/items/{item_id}/ratings",
+        headers=regular_user["headers"],
+        json={
+            "idea": 5,
+            "quality": 5,
+            "emotion": 4,
+            "structure": 5,
+            "meaning": 4,
+            "re_experience": 4,
+            "impression": 9,
+            "description": too_long_markdown,
+        },
+    )
+    assert rejected.status_code == 422
+
+    max_allowed_markdown = prefix + ("A" * (5000 - len(prefix)))
+    assert len(max_allowed_markdown) == 5000
     res = client.post(
         f"/api/v1/items/{item_id}/ratings",
         headers=regular_user["headers"],
@@ -285,10 +309,10 @@ def test_long_markdown_review_has_no_length_cap(
             "meaning": 4,
             "re_experience": 4,
             "impression": 9,
-            "description": long_markdown,
+            "description": max_allowed_markdown,
         },
     )
     assert res.status_code == 201, res.text
     body = res.json()
-    assert body["description"] == long_markdown
-    assert len(body["description"]) > 6000
+    assert body["description"] == max_allowed_markdown
+    assert len(body["description"]) == 5000

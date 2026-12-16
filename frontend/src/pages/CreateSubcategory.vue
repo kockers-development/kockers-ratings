@@ -8,7 +8,7 @@
         {{ t('nav.catalog') }}
       </router-link>
       <span>/</span>
-      <router-link :to="`/categories/${categoryId}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
+      <router-link :to="`/categories/${safePathSegment(categoryId)}`" class="max-w-full [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline">
         {{ categoryName ? translateSeededName(categoryName) : t('catalog.categoryFallback') }}
       </router-link>
       <span>/</span>
@@ -71,7 +71,7 @@
           </button>
 
           <router-link
-            :to="`/categories/${categoryId}`"
+            :to="`/categories/${safePathSegment(categoryId)}`"
             class="btn-street bg-[var(--kr-surface)] px-5 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--kr-surface-soft)]"
           >
             {{ t('common.cancel') }}
@@ -89,10 +89,11 @@ import { Plus } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { toast } from '@/store/toastStore';
 import { t, translateSeededName } from '@/i18n';
+import { safePathSegment } from '@/utils/urlSafety';
 
 const route = useRoute();
 const router = useRouter();
-const categoryId = computed(() => String(route.params.category_id));
+const categoryId = computed(() => String(route.params.category_id ?? '').trim());
 
 const categoryName = ref('');
 const name = ref('');
@@ -102,7 +103,7 @@ const submitting = ref(false);
 
 onMounted(async () => {
   try {
-    const { data } = await api.get(`/categories/${categoryId.value}`);
+    const { data } = await api.get(`/categories/${safePathSegment(categoryId.value)}`);
     categoryName.value = data?.name || '';
   } catch {
     categoryName.value = '';
@@ -125,7 +126,7 @@ async function handleSubmit() {
       category_id: categoryId.value,
     });
     toast.success(t('toast.subcategoryCreated', { name: data.name }));
-    router.push(`/categories/${categoryId.value}/${data.id}`);
+    router.push(`/categories/${safePathSegment(categoryId.value)}/${safePathSegment(data.id)}`);
   } catch (err) {
     serverError.value = extractApiError(err, t('errors.createSubcategory'));
   } finally {

@@ -29,23 +29,6 @@
               {{ t('auth.loginSubtitle') }}
             </p>
 
-            <!-- Subtle clickable demo-fill hint -->
-            <button
-              type="button"
-              class="mt-5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/50 bg-[var(--kr-surface-soft)] px-4 py-2.5 text-left transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent-soft)]"
-              @click="fillDemoCredentials"
-            >
-              <div class="min-w-0">
-                <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--kr-crimson)]">
-                  {{ t('auth.demoHintLabel') }}
-                </span>
-                <span class="block truncate font-mono text-xs font-bold text-[var(--tier-ink)]">
-                  demo@kockers.dev / password123
-                </span>
-              </div>
-              <Sparkles class="h-4 w-4 shrink-0 text-[var(--tier-ink)]" />
-            </button>
-
             <form class="mt-6 space-y-5" novalidate @submit.prevent="handleSubmit">
               <div>
                 <label for="login-email" class="mb-1.5 block font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
@@ -135,11 +118,12 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { LogIn, Sparkles } from 'lucide-vue-next';
+import { LogIn } from 'lucide-vue-next';
 import { extractApiError } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { t } from '@/i18n';
+import { sanitizeInternalRedirect } from '@/utils/urlSafety';
 import MagneticWrap from '@/components/fx/MagneticWrap.vue';
 import ShaderStreetCanvas from '@/components/fx/ShaderStreetCanvas.vue';
 import SpotlightCard from '@/components/fx/SpotlightCard.vue';
@@ -156,13 +140,6 @@ const errors = reactive({
   email: '',
   password: '',
 });
-
-function fillDemoCredentials() {
-  email.value = 'demo@kockers.dev';
-  password.value = 'password123';
-  errors.email = '';
-  errors.password = '';
-}
 
 async function handleSubmit() {
   errors.email = '';
@@ -181,7 +158,7 @@ async function handleSubmit() {
   try {
     const data = await authStore.login(email.value, password.value);
     toast.success(t('toast.signedInWelcome', { name: data.user?.username || t('common.anonymous') }));
-    const redirectTarget = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
+    const redirectTarget = sanitizeInternalRedirect(route.query.redirect, '/');
     router.push(redirectTarget);
   } catch (err) {
     serverError.value = extractApiError(err, t('errors.loginFailed'));

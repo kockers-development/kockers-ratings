@@ -3,38 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1646CE" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Kockers Ratings</title>
     <link rel="icon" type="image/svg+xml" href="/img/logo.svg" />
-    <script>
-      (function () {
-        try {
-          var savedTheme = localStorage.getItem('kockers_theme');
-          var prefersDark =
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme =
-            savedTheme === 'dark' || savedTheme === 'light'
-              ? savedTheme
-              : prefersDark
-                ? 'dark'
-                : 'light';
-          var root = document.documentElement;
-          root.dataset.theme = theme;
-          root.classList.toggle('dark', theme === 'dark');
-          root.style.colorScheme = theme;
-
-          var savedLocale = localStorage.getItem('kockers_locale');
-          var navLang = (navigator.language || '').toLowerCase();
-          var locale =
-            savedLocale === 'ru' || savedLocale === 'en'
-              ? savedLocale
-              : navLang.indexOf('ru') === 0
-                ? 'ru'
-                : 'en';
-          root.lang = locale;
-        } catch (e) {}
-      })();
-    </script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script src="/theme-init.js"></script>
   </head>
   <body
     class="bg-[var(--tier-bg)] text-[var(--tier-ink)] antialiased selection:bg-[var(--tier-accent)] selection:text-[var(--tier-contrast-ink)]"

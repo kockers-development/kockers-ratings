@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_moderator
+from app.dependencies import ensure_not_frozen, get_optional_user, require_moderator
 from app.models.catalog import Category, Item, Photo, Subcategory
 from app.models.user import User
 from app.schemas.catalog import (
@@ -12,6 +12,7 @@ from app.schemas.catalog import (
     SubcategoryDetailOut,
     SubcategoryOut,
 )
+from app.services.antispam import is_newcomer
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
 from app.services.smart_unique import ensure_smart_unique_title
@@ -23,21 +24,36 @@ router = APIRouter(prefix="/api/v1", tags=["Subcategories"])
     "/categories/{category_id}/subcategories", response_model=list[SubcategoryOut]
 )
 def list_subcategories_for_category(
-    category_id: str, db: Session = Depends(get_db)
+    category_id: str,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
 ) -> list[SubcategoryOut]:
     """List subcategories belonging to a given category."""
-    if db.get(Category, category_id) is None:
+    is_mod = current_user is not None and current_user.role in ("admin", "moderator")
+    category = db.get(Category, category_id)
+    if category is None or (
+        not is_mod and (category.status != "approved" or category.is_hidden)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    rows = db.execute(
+    stmt = (
         select(Subcategory, func.count(Item.id).label("items_count"))
-        .outerjoin(Item, Item.subcategory_id == Subcategory.id)
+        .outerjoin(
+            Item,
+            (Item.subcategory_id == Subcategory.id) & (Item.is_hidden.is_(False)),
+        )
         .where(Subcategory.category_id == category_id)
         .group_by(Subcategory.id)
         .order_by(Subcategory.name.asc())
-    ).all()
+    )
+    if not is_mod:
+        stmt = stmt.where(
+            Subcategory.status == "approved",
+            Subcategory.is_hidden.is_(False),
+        )
+    rows = db.execute(stmt).all()
 
     return [
         SubcategoryOut(
@@ -53,7 +69,9 @@ def list_subcategories_for_category(
 
 @router.get("/subcategories/{subcategory_id}", response_model=SubcategoryDetailOut)
 def get_subcategory(
-    subcategory_id: str, db: Session = Depends(get_db)
+    subcategory_id: str,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
 ) -> SubcategoryDetailOut:
     """Fetch a single subcategory along with its parent category."""
     subcat = db.scalar(
@@ -61,14 +79,27 @@ def get_subcategory(
         .where(Subcategory.id == subcategory_id)
         .options(joinedload(Subcategory.category))
     )
-    if subcat is None:
+    is_mod = current_user is not None and current_user.role in ("admin", "moderator")
+    if subcat is None or (
+        not is_mod
+        and (
+            subcat.status != "approved"
+            or subcat.is_hidden
+            or subcat.category is None
+            or subcat.category.status != "approved"
+            or subcat.category.is_hidden
+        )
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Subcategory not found"
         )
 
     items_count = (
         db.scalar(
-            select(func.count(Item.id)).where(Item.subcategory_id == subcategory_id)
+            select(func.count(Item.id)).where(
+                Item.subcategory_id == subcategory_id,
+                Item.is_hidden.is_(False),
+            )
         )
         or 0
     )
@@ -88,10 +119,15 @@ def get_subcategory(
 )
 def create_subcategory(
     payload: SubcategoryCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(ensure_not_frozen),
     db: Session = Depends(get_db),
 ) -> SubcategoryOut:
     """Create a subcategory inside an existing category."""
+    if is_newcomer(db, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="New accounts must wait 24 hours and post at least 3 ratings before creating subcategories",
+        )
     category = db.get(Category, payload.category_id)
     if category is None:
         raise HTTPException(
@@ -107,7 +143,12 @@ def create_subcategory(
     )
     check_rate_limit(f"subcategory:create:{current_user.id}")
 
-    subcat = Subcategory(name=payload.name, category_id=payload.category_id)
+    subcat = Subcategory(
+        name=payload.name,
+        category_id=payload.category_id,
+        created_by=current_user.id,
+        status="approved",
+    )
     db.add(subcat)
     db.commit()
     db.refresh(subcat)
