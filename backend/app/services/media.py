@@ -24,10 +24,12 @@ _FORMAT_TO_MIME: dict[str, str] = {
     "WEBP": "image/webp",
 }
 
-THUMBNAIL_SIZE = (400, 700)
-THUMBNAIL_QUALITY = 85
+THUMBNAIL_SIZE = (600, 800)
+THUMBNAIL_QUALITY = 86
+ORIGINAL_MAX_SIDE = 1600
+ORIGINAL_QUALITY = 90
 AVATAR_SIZE = (320, 320)
-AVATAR_QUALITY = 88
+AVATAR_QUALITY = 86
 AVATAR_MAX_UPLOAD_SIZE_MB = 5
 
 
@@ -200,25 +202,32 @@ def _validate_and_decode_rgb(data: bytes, max_mb: int) -> tuple[str, Image.Image
 
 
 def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
-    """Validate image bytes, save original and 400x700 JPEG thumbnail (Vercel Blob or local disk)."""
-    fmt, rgb_img = _validate_and_decode_rgb(data, settings.MAX_UPLOAD_SIZE_MB)
+    """Validate image bytes, save optimized WebP original (<=1600px) and 600x800 WebP thumbnail."""
+    _, rgb_img = _validate_and_decode_rgb(data, settings.MAX_UPLOAD_SIZE_MB)
+
+    # Optimize original: cap max side at 1600px and encode as high-quality WebP
+    orig_img = rgb_img.copy()
+    orig_img.thumbnail((ORIGINAL_MAX_SIDE, ORIGINAL_MAX_SIDE), Image.Resampling.LANCZOS)
+    orig_buf = BytesIO()
+    orig_img.save(orig_buf, format="WEBP", quality=ORIGINAL_QUALITY, method=4)
+    orig_bytes = orig_buf.getvalue()
+
+    # Crisp 3:4 Retina thumbnail in WebP
     thumb = ImageOps.fit(
         rgb_img, THUMBNAIL_SIZE, method=Image.Resampling.LANCZOS
     )
+    thumb_buf = BytesIO()
+    thumb.save(thumb_buf, format="WEBP", quality=THUMBNAIL_QUALITY, method=4)
+    thumb_bytes = thumb_buf.getvalue()
 
     file_id = str(uuid.uuid4())
-    ext = _FORMAT_TO_EXT[fmt]
-    rel_original = f"items/{file_id}.{ext}"
-    rel_thumb = f"items/thumbnails/{file_id}.jpg"
+    rel_original = f"items/{file_id}.webp"
+    rel_thumb = f"items/thumbnails/{file_id}.webp"
 
     if _get_blob_token():
-        thumb_buf = BytesIO()
-        thumb.save(thumb_buf, format="JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
-        orig_url = _put_blob(rel_original, data, content_type=_FORMAT_TO_MIME[fmt])
+        orig_url = _put_blob(rel_original, orig_bytes, content_type="image/webp")
         try:
-            thumb_url = _put_blob(
-                rel_thumb, thumb_buf.getvalue(), content_type="image/jpeg"
-            )
+            thumb_url = _put_blob(rel_thumb, thumb_bytes, content_type="image/webp")
         except Exception:
             _delete_blob_safe(orig_url)
             raise
@@ -228,9 +237,9 @@ def _process_and_store_bytes(data: bytes) -> tuple[str, str]:
     orig_path = storage_root / rel_original
     thumb_path = storage_root / rel_thumb
 
-    orig_path.write_bytes(data)
+    orig_path.write_bytes(orig_bytes)
     try:
-        thumb.save(thumb_path, format="JPEG", quality=THUMBNAIL_QUALITY, optimize=True)
+        thumb_path.write_bytes(thumb_bytes)
     except Exception:
         orig_path.unlink(missing_ok=True)
         raise
@@ -253,16 +262,16 @@ async def save_avatar_image(upload: UploadFile) -> str:
     )
 
     file_id = str(uuid.uuid4())
-    rel_avatar = f"avatars/{file_id}.jpg"
+    rel_avatar = f"avatars/{file_id}.webp"
 
     if _get_blob_token():
         avatar_buf = BytesIO()
-        avatar.save(avatar_buf, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
-        return _put_blob(rel_avatar, avatar_buf.getvalue(), content_type="image/jpeg")
+        avatar.save(avatar_buf, format="WEBP", quality=AVATAR_QUALITY, method=4)
+        return _put_blob(rel_avatar, avatar_buf.getvalue(), content_type="image/webp")
 
     storage_root = ensure_storage_dirs()
     avatar_path = storage_root / rel_avatar
-    avatar.save(avatar_path, format="JPEG", quality=AVATAR_QUALITY, optimize=True)
+    avatar.save(avatar_path, format="WEBP", quality=AVATAR_QUALITY, method=4)
     return f"/storage/{rel_avatar}"
 
 

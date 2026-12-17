@@ -304,13 +304,13 @@ def test_avatar_upload_crops_to_320_square_replaces_and_deletes(
     avatar_url_1 = upload_1.json()["avatar_url"]
     assert avatar_url_1 is not None
     assert avatar_url_1.startswith("/storage/avatars/")
-    assert avatar_url_1.endswith(".jpg")
+    assert avatar_url_1.endswith(".webp")
 
     file_1 = tmp_storage / "avatars" / avatar_url_1.split("/")[-1]
     assert file_1.is_file()
 
     with Image.open(BytesIO(file_1.read_bytes())) as saved_img:
-        assert saved_img.format == "JPEG"
+        assert saved_img.format == "WEBP"
         assert saved_img.mode == "RGB"
         assert saved_img.size == (320, 320)
 

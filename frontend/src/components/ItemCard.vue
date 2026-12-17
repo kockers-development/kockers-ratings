@@ -49,11 +49,13 @@
         <div class="foil-sheen relative aspect-[1/0.96] w-full overflow-hidden rounded-t-[9999px] border-b-2 border-[var(--kr-outline)]">
           <template v-if="coverUrl && !imgFailed">
             <img
+              :key="coverUrl"
               :src="coverUrl"
               :alt="item.title"
               loading="lazy"
+              decoding="async"
               class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-              @error="imgFailed = true"
+              @error="onImgError"
             />
             <!-- Subtle bottom scrim ONLY when real cover photo exists -->
             <div
@@ -258,10 +260,25 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-favorite']);
 const imgFailed = ref(false);
+const coverIdx = ref(0);
 
-const coverUrl = computed(() =>
-  resolveMediaUrl(props.item?.photo?.thumbnail_url || props.item?.photo?.url || '')
-);
+const coverCandidates = computed(() => {
+  const list = [
+    resolveMediaUrl(props.item?.photo?.thumbnail_url || ''),
+    resolveMediaUrl(props.item?.photo?.url || ''),
+  ].filter(Boolean);
+  return [...new Set(list)];
+});
+
+const coverUrl = computed(() => coverCandidates.value[coverIdx.value] || '');
+
+function onImgError() {
+  if (coverIdx.value + 1 < coverCandidates.value.length) {
+    coverIdx.value += 1;
+    return;
+  }
+  imgFailed.value = true;
+}
 
 const hasRatings = computed(
   () =>

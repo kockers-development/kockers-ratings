@@ -151,14 +151,25 @@
             <!-- Left: Compact Crisp Cover Frame -->
             <div class="relative z-10 mx-auto w-full max-w-[230px] shrink-0 sm:max-w-[244px] lg:mx-0">
               <div class="relative aspect-[3/4] w-full overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-surface)] shadow-[4px_4px_0px_var(--kr-shadow)]">
-                <img
-                  v-if="coverUrl && !coverFailed"
-                  :src="coverUrl"
-                  :alt="item.title"
-                  crossOrigin="anonymous"
-                  class="h-full w-full object-cover"
-                  @error="coverFailed = true"
-                />
+                <template v-if="coverUrl && !coverFailed">
+                  <div
+                    v-if="!coverLoaded"
+                    class="absolute inset-0 animate-pulse bg-[var(--kr-skeleton)]"
+                    aria-hidden="true"
+                  />
+                  <img
+                    :key="coverUrl"
+                    :src="coverUrl"
+                    :alt="item.title"
+                    fetchpriority="high"
+                    decoding="async"
+                    crossOrigin="anonymous"
+                    class="h-full w-full object-cover transition-opacity duration-300"
+                    :class="coverLoaded ? 'opacity-100' : 'opacity-0'"
+                    @load="coverLoaded = true"
+                    @error="onCoverError"
+                  />
+                </template>
                 <div v-else class="bg-halftone relative flex h-full w-full flex-col items-center justify-center p-4 text-center">
                   <div
                     class="flex aspect-square w-[86%] flex-col items-center justify-center rounded-full border-2 border-dashed border-[var(--kr-outline)]/40 p-3"
@@ -1691,6 +1702,9 @@ const item = ref(null);
 const ratings = ref([]);
 const alreadyRated = ref({ already_rated: false, rating: null });
 const coverFailed = ref(false);
+const coverLoaded = ref(false);
+const coverCandidateIdx = ref(0);
+const coverRetryCount = ref(0);
 const failedReviewAvatars = reactive({});
 function reviewAvatarFrameStyle(frameId) {
   if (!frameId || frameId === 'none') return undefined;
@@ -1969,9 +1983,38 @@ const form = reactive({
   description: '',
 });
 
-const coverUrl = computed(() =>
-  resolveMediaUrl(item.value?.photo?.url || item.value?.photo?.thumbnail_url || '')
-);
+const coverCandidates = computed(() => {
+  const list = [
+    resolveMediaUrl(item.value?.photo?.url || ''),
+    resolveMediaUrl(item.value?.photo?.thumbnail_url || ''),
+  ].filter(Boolean);
+  return [...new Set(list)];
+});
+
+const coverUrl = computed(() => {
+  const base = coverCandidates.value[coverCandidateIdx.value] || '';
+  if (!base) return '';
+  if (coverRetryCount.value > 0) {
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}_r=${coverRetryCount.value}`;
+  }
+  return base;
+});
+
+function onCoverError() {
+  if (coverCandidateIdx.value + 1 < coverCandidates.value.length) {
+    coverCandidateIdx.value += 1;
+    coverLoaded.value = false;
+    return;
+  }
+  if (coverRetryCount.value < 1) {
+    coverCandidateIdx.value = 0;
+    coverRetryCount.value += 1;
+    coverLoaded.value = false;
+    return;
+  }
+  coverFailed.value = true;
+}
 
 const resolvedCatId = computed(
   () =>
@@ -2166,6 +2209,9 @@ async function loadAll() {
   loading.value = true;
   errorMsg.value = '';
   coverFailed.value = false;
+  coverLoaded.value = false;
+  coverCandidateIdx.value = 0;
+  coverRetryCount.value = 0;
 
   try {
     const encodedItemId = safePathSegment(itemId.value);

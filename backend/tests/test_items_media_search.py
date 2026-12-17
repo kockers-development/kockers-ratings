@@ -45,7 +45,7 @@ def test_create_item_with_valid_formats_generates_400x700_jpeg_thumbnail(
     assert item["photo"] is not None
     assert item["photo"]["url"].startswith("/storage/items/")
     assert item["photo"]["thumbnail_url"].startswith("/storage/items/thumbnails/")
-    assert item["photo"]["thumbnail_url"].endswith(".jpg")
+    assert item["photo"]["thumbnail_url"].endswith(".webp")
 
     orig_path = tmp_storage / item["photo"]["url"].removeprefix("/storage/")
     thumb_path = tmp_storage / item["photo"]["thumbnail_url"].removeprefix("/storage/")
@@ -53,8 +53,8 @@ def test_create_item_with_valid_formats_generates_400x700_jpeg_thumbnail(
     assert thumb_path.is_file()
 
     with Image.open(thumb_path) as thumb:
-        assert thumb.format == "JPEG"
-        assert thumb.size == (400, 700)
+        assert thumb.format == "WEBP"
+        assert thumb.size == (600, 800)
 
     # Verify static serving + CORS headers for node-vibrant
     static_resp = client.get(item["photo"]["thumbnail_url"])

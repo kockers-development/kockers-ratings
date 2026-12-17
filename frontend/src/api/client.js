@@ -158,14 +158,28 @@ export function extractApiError(err, fallback = '') {
   return resolvedFallback;
 }
 
+const VERCEL_BLOB_URL_RE = /^https:\/\/mwsmkvi2ckom8vlo\.public\.blob\.vercel-storage\.com\/(.+)$/i;
+
 /**
- * Ensures relative media URLs resolve against Vite proxy (/storage -> backend) cleanly.
+ * Ensures relative media URLs resolve against Vite proxy (/storage -> backend) cleanly,
+ * and proxies Vercel Blob assets through same-origin /media/* on production for HTTP/2 speed.
  */
 export function resolveMediaUrl(url) {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
   if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/\\')) return '';
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    const blobMatch = trimmed.match(VERCEL_BLOB_URL_RE);
+    if (
+      blobMatch &&
+      typeof window !== 'undefined' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1'
+    ) {
+      return `/media/${blobMatch[1]}`;
+    }
+    return trimmed;
+  }
   if (/^blob:/i.test(trimmed)) return trimmed;
   if (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(trimmed)) return trimmed;
   if (/^data:/i.test(trimmed)) return '';

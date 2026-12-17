@@ -13,7 +13,20 @@
       "entrypoint": "app.main:app"
     }
   },
+  "headers": [
+    {
+      "source": "/media/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/media/:path*",
+      "destination": "https://mwsmkvi2ckom8vlo.public.blob.vercel-storage.com/:path*"
+    },
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/up", "destination": { "service": "backend" } },
     {

@@ -220,11 +220,21 @@
               <div class="relative z-10 shrink-0">
                 <div class="foil-sheen relative aspect-[1/0.96] w-full overflow-hidden rounded-t-[9999px] border-b-2 border-[var(--kr-outline)]">
                   <template v-if="popularCoverUrl && !heroImgError">
+                    <div
+                      v-if="!heroImgLoaded"
+                      class="absolute inset-0 animate-pulse bg-[var(--kr-skeleton)]"
+                      aria-hidden="true"
+                    />
                     <img
+                      :key="popularCoverUrl"
                       :src="popularCoverUrl"
                       :alt="popularItem.title"
-                      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-                      @error="heroImgError = true"
+                      fetchpriority="high"
+                      decoding="async"
+                      class="h-full w-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.06]"
+                      :class="heroImgLoaded ? 'opacity-100' : 'opacity-0'"
+                      @load="heroImgLoaded = true"
+                      @error="onHeroImgError"
                     />
                     <!-- Subtle bottom scrim ONLY when real photo exists -->
                     <div
@@ -606,10 +616,29 @@ const popularCategories = ref([]);
 const categories = ref([]);
 const selectedCategoryId = ref('');
 const heroImgError = ref(false);
+const heroImgLoaded = ref(false);
+const heroCoverIdx = ref(0);
 
-const popularCoverUrl = computed(() =>
-  resolveMediaUrl(popularItem.value?.photo?.url || popularItem.value?.photo?.thumbnail_url || '')
+const popularCoverCandidates = computed(() => {
+  const list = [
+    resolveMediaUrl(popularItem.value?.photo?.url || ''),
+    resolveMediaUrl(popularItem.value?.photo?.thumbnail_url || ''),
+  ].filter(Boolean);
+  return [...new Set(list)];
+});
+
+const popularCoverUrl = computed(
+  () => popularCoverCandidates.value[heroCoverIdx.value] || ''
 );
+
+function onHeroImgError() {
+  if (heroCoverIdx.value + 1 < popularCoverCandidates.value.length) {
+    heroCoverIdx.value += 1;
+    heroImgLoaded.value = false;
+    return;
+  }
+  heroImgError.value = true;
+}
 
 const popularHasScore = computed(
   () =>
