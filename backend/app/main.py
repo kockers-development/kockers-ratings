@@ -11,7 +11,14 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.config import BACKEND_DIR, INSECURE_SECRET_KEYS, settings
-from app.database import Base, SessionLocal, engine, ensure_schema_upgrades
+from app.database import (
+    Base,
+    SessionLocal,
+    engine,
+    ensure_schema_upgrades,
+    is_missing_schema_error,
+    recover_schema_if_needed,
+)
 import app.models  # noqa: F401
 from app.routers import (
     api_health_router,
@@ -85,6 +92,60 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+_MAX_SCHEMA_RECOVERY_BODY_BYTES = 65536
+
+
+class SchemaRecoveryMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        buffered_messages: list[dict] = []
+        buffered_bytes = 0
+        can_replay = True
+        response_started = False
+
+        async def capturing_receive():
+            nonlocal buffered_bytes, can_replay
+            message = await receive()
+            if message.get("type") == "http.request" and can_replay:
+                body = message.get("body", b"")
+                buffered_bytes += len(body)
+                if buffered_bytes <= _MAX_SCHEMA_RECOVERY_BODY_BYTES:
+                    buffered_messages.append(message)
+                else:
+                    can_replay = False
+                    buffered_messages.clear()
+            return message
+
+        async def tracking_send(message):
+            nonlocal response_started
+            if message.get("type") == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, capturing_receive, tracking_send)
+        except Exception as exc:
+            if response_started or not is_missing_schema_error(exc):
+                raise
+            recovered = recover_schema_if_needed(engine)
+            if not recovered or not can_replay:
+                raise
+            replay_queue = list(buffered_messages)
+
+            async def replay_receive():
+                if replay_queue:
+                    return replay_queue.pop(0)
+                return await receive()
+
+            await self.app(scope, replay_receive, send)
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
@@ -94,6 +155,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(SchemaRecoveryMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,

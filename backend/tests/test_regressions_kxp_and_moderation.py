@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from PIL import Image, ImageFont
+import pytest
 from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.orm import Session
 
@@ -415,3 +416,101 @@ def test_current_season_user_progress_and_profile_season_stats(
     assert idle_progress["season_kxp"] == 0
     assert idle_progress["ratings_count"] == 0
     assert idle_progress["tier"] is None
+
+
+def test_login_recovers_missing_user_columns_when_schema_sync_disabled(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sqlalchemy import inspect as sa_inspect, text as sa_text
+    from sqlalchemy.exc import ProgrammingError
+    from sqlalchemy.orm import sessionmaker
+
+    from app.config import settings
+    from app.database import (
+        _build_engine,
+        get_db,
+        is_missing_schema_error,
+        reset_schema_recovery_state,
+    )
+    import app.main as main_module
+    from app.services.security import hash_password
+
+    class _FakePgError(Exception):
+        def __init__(self, sqlstate: str, msg: str = "column users.avatar_locked does not exist"):
+            super().__init__(msg)
+            self.sqlstate = sqlstate
+
+    assert is_missing_schema_error(ProgrammingError("SELECT 1", {}, _FakePgError("42703")))
+    assert is_missing_schema_error(ProgrammingError("SELECT 1", {}, _FakePgError("42P01")))
+    assert not is_missing_schema_error(
+        ProgrammingError("SELECT 1", {}, _FakePgError("42601", "syntax error"))
+    )
+
+    db_file = tmp_path / "legacy_login.db"
+    legacy_engine = _build_engine(f"sqlite:///{db_file.as_posix()}")
+    legacy_factory = sessionmaker(autocommit=False, autoflush=False, bind=legacy_engine)
+
+    with legacy_engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                """
+                CREATE TABLE users (
+                    id VARCHAR(36) PRIMARY KEY,
+                    username VARCHAR(64) NOT NULL UNIQUE,
+                    email VARCHAR(255) NOT NULL UNIQUE,
+                    password_hash VARCHAR(255) NOT NULL,
+                    role VARCHAR(20) NOT NULL DEFAULT 'user',
+                    token_valid_after DATETIME,
+                    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """
+            )
+        )
+        conn.execute(
+            sa_text(
+                """
+                INSERT INTO users (id, username, email, password_hash, role)
+                VALUES (:id, :username, :email, :password_hash, 'user')
+                """
+            ),
+            {
+                "id": "u-legacy-1",
+                "username": "legacy_user",
+                "email": "legacy@example.com",
+                "password_hash": hash_password("StrongPass123!"),
+            },
+        )
+
+    def _override_get_db():
+        db = legacy_factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    reset_schema_recovery_state()
+    monkeypatch.setattr(settings, "RUN_SCHEMA_SYNC_ON_START", False)
+    monkeypatch.setattr(main_module, "engine", legacy_engine)
+    monkeypatch.setattr(main_module, "SessionLocal", legacy_factory)
+    monkeypatch.setattr(main_module, "seed_database", lambda db: None)
+    monkeypatch.setattr(main_module, "purge_expired_revoked_tokens", lambda db: 0)
+    main_module.app.dependency_overrides[get_db] = _override_get_db
+    try:
+        with TestClient(main_module.app) as tc:
+            resp = tc.post(
+                "/api/v1/auth/login",
+                json={"email": "legacy@example.com", "password": "StrongPass123!"},
+            )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["token"]
+        assert body["user"]["username"] == "legacy_user"
+        assert body["user"]["avatar_locked"] is False
+        assert body["user"]["bio_locked"] is False
+        cols = {c["name"] for c in sa_inspect(legacy_engine).get_columns("users")}
+        assert {"avatar_locked", "avatar_lock_reason", "bio_locked", "bio_lock_reason"} <= cols
+    finally:
+        main_module.app.dependency_overrides.pop(get_db, None)
+        reset_schema_recovery_state()
+        legacy_engine.dispose()

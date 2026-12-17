@@ -1,12 +1,23 @@
 from collections.abc import Generator
+import logging
 import os
+import threading
+import time
 from typing import Any
 
 from sqlalchemy import Engine, create_engine, event, inspect, text
+from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError, SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
+
+logger = logging.getLogger("kockers.database")
+
+_POSTGRES_SCHEMA_LOCK_KEY = 748291043
+_SCHEMA_RECOVERY_COOLDOWN_SECONDS = 15.0
+_schema_recovery_lock = threading.Lock()
+_last_schema_recovery_at = 0.0
 
 
 def normalize_database_url(database_url: str) -> str:
@@ -51,7 +62,7 @@ class Base(DeclarativeBase):
     """Base declarative class for all ORM models."""
 
 
-def ensure_schema_upgrades(target_engine: Engine) -> None:
+def ensure_schema_upgrades(target_engine: Engine) -> bool:
     """Safely add missing columns to existing tables without data loss."""
     inspector = inspect(target_engine)
     is_sqlite = target_engine.dialect.name == "sqlite"
@@ -259,11 +270,61 @@ def ensure_schema_upgrades(target_engine: Engine) -> None:
             )
 
     if not missing_ddls:
-        return
+        return False
 
     with target_engine.begin() as conn:
+        if not is_sqlite:
+            conn.execute(text(f"SELECT pg_advisory_xact_lock({_POSTGRES_SCHEMA_LOCK_KEY})"))
         for ddl in missing_ddls:
-            conn.execute(text(ddl))
+            if ddl.startswith("CREATE UNIQUE INDEX"):
+                try:
+                    with conn.begin_nested():
+                        conn.execute(text(ddl))
+                except (IntegrityError, SQLAlchemyError) as exc:
+                    logger.warning("Skipping optional index DDL due to DB error: %s", exc)
+            else:
+                conn.execute(text(ddl))
+    return True
+
+
+def is_missing_schema_error(exc: BaseException) -> bool:
+    """Return True if an exception indicates a missing DB column or table."""
+    if not isinstance(exc, (ProgrammingError, OperationalError)):
+        return False
+    orig = getattr(exc, "orig", None)
+    sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+    if sqlstate is not None:
+        return sqlstate in {"42703", "42P01"}
+    msg = f"{exc} {orig or ''}".lower()
+    if "no such column" in msg or "no such table" in msg:
+        return True
+    if "does not exist" in msg and ("column " in msg or "relation " in msg):
+        return True
+    return False
+
+
+def reset_schema_recovery_state() -> None:
+    global _last_schema_recovery_at
+    with _schema_recovery_lock:
+        _last_schema_recovery_at = 0.0
+
+
+def recover_schema_if_needed(target_engine: Engine) -> bool:
+    """Run idempotent schema sync once when a request hits a missing column/table."""
+    global _last_schema_recovery_at
+    with _schema_recovery_lock:
+        now = time.monotonic()
+        if _last_schema_recovery_at and (now - _last_schema_recovery_at) < _SCHEMA_RECOVERY_COOLDOWN_SECONDS:
+            return True
+        try:
+            Base.metadata.create_all(bind=target_engine)
+            ensure_schema_upgrades(target_engine)
+            _last_schema_recovery_at = time.monotonic()
+            logger.warning("Recovered database schema on demand after missing column/table error")
+            return True
+        except Exception:
+            logger.exception("On-demand database schema recovery failed")
+            return False
 
 
 def get_db() -> Generator[Session, None, None]:
