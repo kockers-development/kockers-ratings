@@ -1,10 +1,11 @@
 import json
 import os
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import urlparse
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -59,13 +60,13 @@ class Settings(BaseSettings):
     REDIS_URL: str | None = None
     RATE_LIMIT_SECONDS: int = 600
     RATE_LIMIT_ENABLED: bool = True
-    CORS_ORIGINS: list[str] = [
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ]
-    ALLOWED_HOSTS: list[str] = ["localhost", "127.0.0.1", "testserver"]
+    ALLOWED_HOSTS: Annotated[list[str], NoDecode] = ["localhost", "127.0.0.1", "testserver"]
     STORAGE_DIR: str = "storage"
     BLOB_READ_WRITE_TOKEN: str = ""
     TRUST_PROXY_HEADERS: bool = False
