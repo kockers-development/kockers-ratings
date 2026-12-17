@@ -423,8 +423,14 @@ const EXACT_API_ERRORS_RU = {
   'New password must be different from the current password': 'Новый пароль совпадает со старым — выбери другой',
   'Not authenticated': 'Войди в аккаунт',
   'Invalid or expired authentication token': 'Сессия устарела — войди снова',
+  'Invalid authentication token type': 'Сессия устарела — войди снова',
   'Malformed authentication token': 'Некорректный токен входа',
   'Authentication token has been revoked or user not found': 'Сессия завершена — войди снова',
+  'Missing refresh token': 'Сессия устарела — войди снова',
+  'Invalid or expired refresh token': 'Сессия устарела — войди снова',
+  'Invalid refresh token type': 'Сессия устарела — войди снова',
+  'Malformed refresh token': 'Сессия устарела — войди снова',
+  'Refresh token has been revoked or user not found': 'Сессия завершена — войди снова',
   'Moderator or admin privileges required': 'Доступ только для модераторов и администраторов',
   'Category not found': 'Категория не найдена',
   'Subcategory not found': 'Подкатегория не найдена',
@@ -489,43 +495,43 @@ const EXACT_API_ERRORS_RU = {
   'Invalid profile_accent value': 'Некорректный цвет акцента профиля',
   'At most 4 trophies can be pinned': 'В шапке можно закрепить не больше 4 кубков',
   'At most 6 badges can be pinned': 'В шапке можно закрепить не больше 6 стикеров',
-  'profile_layout payload is too large': 'Слишком большой размер настроек раскладки профиля',
+  'profile_layout payload is too large': 'Слишком большой объём настроек профиля',
   'Category name cannot be empty': 'Введи название категории',
   'Subcategory name cannot be empty': 'Введи название подкатегории',
   'An account with this email or username already exists.':
-    'Аккаунт с таким email или именем пользователя уже существует.',
+    'Аккаунт с такой почтой или именем уже есть',
   'You already have an open report for this target':
-    'Вы уже отправили жалобу на этот объект, она ещё на рассмотрении.',
-  'Password must not exceed 72 bytes': 'Пароль не должен превышать 72 байта.',
-  'Cannot moderate yourself': 'Нельзя применять меры модерации к самому себе.',
+    'Жалоба на этот объект уже отправлена и ждёт проверки',
+  'Password must not exceed 72 bytes': 'Сократи пароль — максимум 72 байта',
+  'Cannot moderate yourself': 'Нельзя модерировать свой аккаунт',
   'Insufficient privileges to moderate a staff account':
-    'Недостаточно прав для модерации сотрудника.',
+    'Недостаточно прав для модерации сотрудника',
   'Cannot demote the last administrator':
-    'Нельзя снять права у последнего администратора.',
+    'Нельзя снять права у последнего администратора',
   'Too many requests. Please try again later.':
-    'Слишком много запросов. Попробуйте чуть позже.',
+    'Слишком много попыток подряд. Подожди немного и попробуй снова.',
   'Account is pending administrator approval':
-    'Заявка на регистрацию ещё проверяется администратором.',
+    'Администратор ещё проверяет твою заявку',
   'Your account is pending administrator approval':
-    'Заявка на регистрацию ещё проверяется администратором.',
+    'Администратор ещё проверяет твою заявку',
   'Account is pending approval':
-    'Заявка на регистрацию ещё проверяется администратором.',
+    'Администратор ещё проверяет твою заявку',
   'Account registration was rejected':
-    'Заявка на регистрацию отклонена.',
+    'Заявка на регистрацию отклонена',
   'Your registration request was rejected':
-    'Заявка на регистрацию отклонена.',
+    'Заявка на регистрацию отклонена',
   'Invalid or expired password reset token':
-    'Ссылка для смены пароля недействительна или устарела.',
+    'Ссылка для смены пароля недействительна или устарела',
   'Invalid or expired reset token':
-    'Ссылка для смены пароля недействительна или устарела.',
+    'Ссылка для смены пароля недействительна или устарела',
   'Password reset token has expired':
-    'Срок действия ссылки для смены пароля истёк.',
+    'Ссылка для смены пароля устарела',
   'Password reset token has already been used':
-    'Эта ссылка для смены пароля уже использована.',
+    'Эта ссылка для смены пароля уже использована',
   'Registration reason must be at least 10 characters long':
-    'Напиши хотя бы 10 символов о цели регистрации.',
+    'Напиши хотя бы 10 символов о цели регистрации',
   'Rejection reason must be at least 5 characters long':
-    'Укажи причину отказа — минимум 5 символов.',
+    'Укажи причину отказа — минимум 5 символов',
   'Only the creator can request edits': 'Предлагать правки может только автор',
   'An edit request for this entry is already pending': 'Заявка на правку для этой записи уже на проверке',
   'No changes specified': 'Нет изменений для сохранения',
@@ -536,7 +542,7 @@ const EXACT_API_ERRORS_RU = {
   'Name must be between 2 and 120 characters': 'В названии от 2 до 120 символов',
   'Reason must be between 3 and 500 characters': 'Укажи причину правки — от 3 до 500 символов',
   'Comment must be between 3 and 500 characters': 'Укажи причину отказа — от 3 до 500 символов',
-  'Category with this name already exists': 'Категория с таким названием уже существует',
+  'Category with this name already exists': 'Категория с таким названием уже есть',
   'Lock reason is required': 'Укажи причину блокировки',
   'Avatar editing is locked': 'Смена аватара заблокирована модератором',
   'Profile bio editing is locked': 'Редактирование описания заблокировано модератором',
@@ -614,17 +620,17 @@ export function translateApiError(message) {
   }
 
   if (/timeout of \d+ms exceeded/i.test(trimmed)) {
-    return 'Сервер долго не отвечает — попробуй ещё раз';
+    return 'Сервер отвечает дольше обычного — попробуй ещё раз через пару секунд';
   }
 
   const minCharsMatch = trimmed.match(/String should have at least (\d+) characters?/i);
   if (minCharsMatch) {
-    return `Минимум ${minCharsMatch[1]} симв.`;
+    return `Минимум ${minCharsMatch[1]} ${pluralRuChars(Number(minCharsMatch[1]))}`;
   }
 
   const maxCharsMatch = trimmed.match(/String should have at most (\d+) characters?/i);
   if (maxCharsMatch) {
-    return `Максимум ${maxCharsMatch[1]} симв.`;
+    return `Максимум ${maxCharsMatch[1]} ${pluralRuChars(Number(maxCharsMatch[1]))}`;
   }
 
   const geMatch = trimmed.match(/Input should be greater than or equal to (\d+(?:\.\d+)?)/i);
@@ -639,6 +645,14 @@ export function translateApiError(message) {
 
   if (/Input should be a valid integer/i.test(trimmed)) {
     return 'Введи целое число';
+  }
+
+  if (/Input should be a valid boolean/i.test(trimmed)) {
+    return 'Выбери корректное значение';
+  }
+
+  if (/String should match pattern/i.test(trimmed)) {
+    return 'Проверь формат значения';
   }
 
   if (/not a valid email address/i.test(trimmed)) {
@@ -667,4 +681,22 @@ export function translateApiError(message) {
   }
 
   return trimmed;
+}
+
+function pluralRuChars(count) {
+  const category = getPluralRules('ru').select(Math.abs(count));
+  if (category === 'one') return 'символ';
+  if (category === 'few') return 'символа';
+  return 'символов';
+}
+
+export function translateApiField(field) {
+  if (!field || typeof field !== 'string') return '';
+  const clean = field.trim();
+  if (!clean) return '';
+  const map = tm('errors.fields');
+  if (map && typeof map === 'object' && typeof map[clean] === 'string') {
+    return map[clean];
+  }
+  return clean;
 }

@@ -1,5 +1,6 @@
 from app.models.catalog import Category, Item, Photo, Subcategory
 from app.models.moderation import AuditLog, AutoFlag, EditRequest, RatingHistory, Report
+from app.models.monitoring import ErrorAlertDedup
 from app.models.progression import (
     KxpLedger,
     SeasonPick,
@@ -25,6 +26,7 @@ __all__ = [
     "Collection",
     "CollectionItem",
     "EditRequest",
+    "ErrorAlertDedup",
     "Favorite",
     "Follow",
     "Item",

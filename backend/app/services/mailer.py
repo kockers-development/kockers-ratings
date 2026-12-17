@@ -193,6 +193,8 @@ def send_email(
     subject: str,
     html_body: str,
     text_body: str,
+    *,
+    timeout: float = 10.0,
 ) -> bool:
     """Send an email via Resend API or SMTP; logs warning and returns False if unconfigured or failed."""
     resend_key = (settings.RESEND_API_KEY or "").strip()
@@ -213,7 +215,7 @@ def send_email(
                     "html": resend_html,
                     "text": text_body,
                 },
-                timeout=10.0,
+                timeout=timeout,
             )
             if 200 <= resp.status_code < 300:
                 return True
@@ -254,11 +256,11 @@ def send_email(
             msg["To"] = to_email
 
             if settings.SMTP_USE_SSL:
-                with smtplib.SMTP_SSL(smtp_host, settings.SMTP_PORT, timeout=10) as server:
+                with smtplib.SMTP_SSL(smtp_host, settings.SMTP_PORT, timeout=timeout) as server:
                     server.login(smtp_user, smtp_password)
                     server.send_message(msg)
             else:
-                with smtplib.SMTP(smtp_host, settings.SMTP_PORT, timeout=10) as server:
+                with smtplib.SMTP(smtp_host, settings.SMTP_PORT, timeout=timeout) as server:
                     if settings.SMTP_USE_TLS:
                         server.ehlo()
                         server.starttls()
@@ -371,3 +373,87 @@ def send_password_reset(email: str, username: str, reset_url: str) -> bool:
         "Если ты не запрашивал сброс пароля, проигнорируй это письмо.\n"
     )
     return send_email(email, subject, html_body, text_body)
+
+
+def send_error_alert_email(
+    to_email: str,
+    *,
+    incident_id: str,
+    source: str,
+    title: str,
+    occurred_at_utc: str,
+    method_and_path: str,
+    user_label: str,
+    user_agent: str,
+    query_summary: str,
+    details_text: str,
+    suppressed_count: int = 0,
+    timeout: float | None = None,
+) -> bool:
+    short_title = " ".join(title.split())[:120] or "Неизвестная ошибка"
+    is_backend = source.startswith("Backend")
+    eyebrow = "Сбой бэкенда" if is_backend else "Сбой фронтенда"
+    source_label = "Бэкенд (500)" if is_backend else "Фронтенд"
+    subject = f"{eyebrow} #{incident_id}: {short_title}"
+    heading = f"Инцидент #{incident_id}: {short_title}"
+
+    meta_lines = [
+        f"<strong>Время (UTC):</strong> {html.escape(occurred_at_utc, quote=True)}",
+        f"<strong>Маршрут:</strong> {html.escape(method_and_path, quote=True)}",
+        f"<strong>Пользователь:</strong> {html.escape(user_label, quote=True)}",
+    ]
+    if query_summary:
+        meta_lines.append(f"<strong>Параметры запроса:</strong> {html.escape(query_summary, quote=True)}")
+    if user_agent:
+        meta_lines.append(f"<strong>User-Agent:</strong> {html.escape(user_agent, quote=True)}")
+    if suppressed_count > 0:
+        meta_lines.append(f"<strong>Повторов с прошлого письма:</strong> {suppressed_count}")
+
+    safe_details = html.escape(details_text or "Подробностей нет", quote=True)
+    highlight_html = (
+        '<pre style="margin:0;white-space:pre-wrap;word-break:break-word;'
+        f'font-family:\'Courier New\',Courier,monospace;font-size:12px;">{safe_details}</pre>'
+    )
+
+    html_body = _render_email_html(
+        eyebrow=eyebrow,
+        title=heading,
+        badge_bg=_PINK,
+        badge_ink="#FFFFFF",
+        paragraphs_html=["<br />".join(meta_lines)],
+        highlight_title="Стек ошибки",
+        highlight_body_html=highlight_html,
+        highlight_bg=_PINK_SOFT,
+        highlight_title_color=_PINK_INK,
+        cta_label="Открыть сайт",
+        cta_url=_public_base_url(),
+        cta_bg=_LIME,
+        cta_ink=_INK,
+        footer_note="Это автоматическое письмо для администраторов Kockers Ratings.",
+    )
+
+    text_lines = [
+        heading,
+        f"Источник: {source_label}",
+        f"Время (UTC): {occurred_at_utc}",
+        f"Маршрут: {method_and_path}",
+        f"Пользователь: {user_label}",
+    ]
+    if query_summary:
+        text_lines.append(f"Параметры запроса: {query_summary}")
+    if user_agent:
+        text_lines.append(f"User-Agent: {user_agent}")
+    if suppressed_count > 0:
+        text_lines.append(f"Повторов с прошлого письма: {suppressed_count}")
+    text_lines.extend(["", "Стек ошибки:", details_text or "Подробностей нет"])
+
+    effective_timeout = (
+        float(timeout) if timeout is not None else float(settings.ERROR_ALERT_TIMEOUT_SECONDS)
+    )
+    return send_email(
+        to_email,
+        subject,
+        html_body,
+        "\n".join(text_lines),
+        timeout=effective_timeout,
+    )

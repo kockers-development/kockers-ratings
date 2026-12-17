@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     MAIL_FROM: str = "Kockers Ratings <noreply@kockers.app>"
     PUBLIC_BASE_URL: str = ""
     DISABLE_DOCS: bool | None = None
+    ERROR_ALERTS_ENABLED: bool = True
+    ERROR_ALERT_EMAILS: Annotated[list[str], NoDecode] = []
+    ERROR_ALERT_DEDUP_SECONDS: int = 900
+    ERROR_ALERT_TIMEOUT_SECONDS: float = 4.0
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
@@ -105,7 +109,7 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("CORS_ORIGINS", "ALLOWED_HOSTS", mode="before")
+    @field_validator("CORS_ORIGINS", "ALLOWED_HOSTS", "ERROR_ALERT_EMAILS", mode="before")
     @classmethod
     def _parse_str_list(cls, value):
         if isinstance(value, str):

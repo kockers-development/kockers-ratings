@@ -24,6 +24,7 @@ from app.routers import (
     api_health_router,
     auth_router,
     categories_router,
+    client_errors_router,
     collections_router,
     edit_requests_router,
     favorites_router,
@@ -41,6 +42,7 @@ from app.routers import (
     wrapped_router,
 )
 from app.routers.og import build_og_metadata, render_og_preview_html
+from app.services.error_handling import UnhandledExceptionMiddleware
 from app.services.media import ensure_storage_dirs
 from app.services.og_card import strip_markdown
 from app.services.security import purge_expired_revoked_tokens
@@ -156,12 +158,14 @@ app = FastAPI(
 )
 
 app.add_middleware(SchemaRecoveryMiddleware)
+app.add_middleware(UnhandledExceptionMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
+    expose_headers=["X-Incident-Id"],
 )
 app.add_middleware(
     TrustedHostMiddleware,
@@ -222,6 +226,7 @@ app.include_router(metadata_router)
 app.include_router(og_router)
 app.include_router(seasons_router)
 app.include_router(wrapped_router)
+app.include_router(client_errors_router)
 
 try:
     storage_dir = ensure_storage_dirs()

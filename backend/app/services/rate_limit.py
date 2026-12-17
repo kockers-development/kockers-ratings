@@ -29,13 +29,18 @@ def _get_redis_client() -> redis.Redis | None:
         return None
     with _redis_lock:
         if _redis_client is None or _redis_url != url:
-            _redis_client = redis.from_url(
-                url,
-                socket_connect_timeout=1,
-                socket_timeout=1,
-                decode_responses=True,
-            )
-            _redis_url = url
+            try:
+                _redis_client = redis.from_url(
+                    url,
+                    socket_connect_timeout=1,
+                    socket_timeout=1,
+                    decode_responses=True,
+                )
+                _redis_url = url
+            except Exception as exc:
+                logger.warning("Invalid REDIS_URL configuration, disabling Redis client: %s", exc)
+                _redis_client = None
+                _redis_url = url
         return _redis_client
 
 

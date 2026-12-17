@@ -3,12 +3,19 @@
     <!-- Subtle Concrete / Paper Grain Overlay -->
     <div class="grunge-grain" aria-hidden="true" />
 
-    <Header />
+    <div @click.capture="handleHeaderNavigationClick">
+      <Header />
+    </div>
 
     <main class="flex-1">
-      <router-view v-slot="{ Component, route }">
+      <CrashFallbackScreen
+        v-if="crashStore.hasCrash"
+        @retry="handleCrashRetry"
+        @go-home="handleCrashHome"
+      />
+      <router-view v-else v-slot="{ Component, route: activeRoute }">
         <Transition name="page-fade" mode="out-in">
-          <component :is="Component" :key="route.path" />
+          <component :is="Component" :key="`${activeRoute.path}:${crashRetryCount}`" />
         </Transition>
       </router-view>
     </main>
@@ -122,15 +129,17 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { authStore } from '@/store/authStore';
 import { colorStore, refreshActiveTheme } from '@/store/colorStore';
+import { crashStore, resetCrash } from '@/store/crashStore';
 import { t } from '@/i18n';
 import { hexToRgba } from '@/utils/colors';
 import { isWrappedAvailable } from '@/utils/wrappedAvailability';
 import { useGlobalHotkeys } from '@/composables/useHotkeys';
 import BrandLogo from '@/components/BrandLogo.vue';
+import CrashFallbackScreen from '@/components/CrashFallbackScreen.vue';
 import ClickSparkLayer from '@/components/fx/ClickSparkLayer.vue';
 import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import Header from '@/components/Header.vue';
@@ -138,6 +147,38 @@ import ToastStack from '@/components/ToastStack.vue';
 
 const route = useRoute();
 const router = useRouter();
+const crashRetryCount = ref(0);
+
+function handleCrashRetry() {
+  crashRetryCount.value += 1;
+  resetCrash();
+}
+
+function handleCrashHome() {
+  resetCrash();
+  if (route.path === '/') {
+    crashRetryCount.value += 1;
+  } else {
+    router.push('/');
+  }
+}
+
+function handleHeaderNavigationClick(event) {
+  if (!crashStore.hasCrash) return;
+  if (event?.target?.closest?.('a[href]')) {
+    crashRetryCount.value += 1;
+    resetCrash();
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (crashStore.hasCrash) {
+      resetCrash();
+    }
+  }
+);
 
 const wrappedOpen = isWrappedAvailable();
 

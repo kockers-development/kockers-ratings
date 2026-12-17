@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { t, translateApiError } from '@/i18n';
+import { t, translateApiError, translateApiField } from '@/i18n';
 
 const api = axios.create({
   baseURL: '/api/v1',
@@ -101,9 +101,12 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${data.token}`;
         return api(originalRequest);
       } catch (refreshError) {
-        setAccessToken(null);
-        if (typeof unauthorizedHandler === 'function') {
-          unauthorizedHandler();
+        const refreshStatus = refreshError?.response?.status;
+        if (refreshStatus === 401 || refreshStatus === 403) {
+          setAccessToken(null);
+          if (typeof unauthorizedHandler === 'function') {
+            unauthorizedHandler();
+          }
         }
         return Promise.reject(refreshError);
       }
@@ -113,49 +116,201 @@ api.interceptors.response.use(
   }
 );
 
-/**
- * Extracts and translates a clean, human-readable message from FastAPI/Axios errors.
- */
-export function extractApiError(err, fallback = '') {
-  const resolvedFallback = fallback || t('errors.requestFailed');
-  if (!err) return resolvedFallback;
+const RAW_GENERIC_HTTP_RE =
+  /^(Request failed with status code \d+|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout|Not Found|Unauthorized|Forbidden|Bad Request|Method Not Allowed|Unprocessable Entity)$/i;
 
-  if (err?.code === 'ECONNABORTED') {
-    return t('errors.timeout');
+const TECHNICAL_NOISE_RE =
+  /(Request failed with status code \d+|AxiosError|ERR_BAD_RESPONSE|ERR_BAD_REQUEST|ERR_NETWORK|ECONNABORTED|TypeError:|SyntaxError:|ReferenceError:|RangeError:|Traceback|\bSQL(?:ite|Alchemy)?\b|sqlite3\.|psycopg|SELECT\s+.+\s+FROM\s+|Internal Server Error|Bad Gateway|Service Unavailable|Gateway Timeout)/i;
+
+const INCIDENT_ID_RE = /^[A-F0-9]{4,16}$/i;
+
+function extractIncidentId(err) {
+  const fromBody = err?.response?.data?.incident_id;
+  const headers = err?.response?.headers;
+  const fromHeader =
+    typeof headers?.get === 'function'
+      ? headers.get('x-incident-id')
+      : headers?.['x-incident-id'] || headers?.['X-Incident-Id'];
+  const raw = String(fromBody || fromHeader || '').trim();
+  return INCIDENT_ID_RE.test(raw) ? raw.toUpperCase() : '';
+}
+
+function isTechnicalText(text) {
+  if (!text || typeof text !== 'string') return true;
+  const clean = text.trim();
+  if (!clean) return true;
+  return RAW_GENERIC_HTTP_RE.test(clean) || TECHNICAL_NOISE_RE.test(clean);
+}
+
+function sanitizeErrorMessage(candidate, fallback) {
+  const safeDefault = t('errors.requestFailed');
+  const safeFallback = !isTechnicalText(fallback) ? String(fallback).trim() : safeDefault;
+  if (typeof candidate !== 'string') return safeFallback;
+  const clean = candidate.trim();
+  if (!clean || isTechnicalText(clean)) return safeFallback;
+  return clean;
+}
+
+function fallbackForClientStatus(status, resolvedFallback) {
+  if (status === 401) return t('errors.unauthorized');
+  if (status === 403) return t('errors.forbidden');
+  if (status === 404) return t('errors.notFound');
+  if (status === 422) return t('errors.validation');
+  return resolvedFallback;
+}
+
+export function normalizeApiError(err, fallback = '') {
+  const resolvedFallback = sanitizeErrorMessage(fallback, t('errors.requestFailed'));
+  if (!err) {
+    return { message: resolvedFallback, incidentId: '', kind: 'unknown', retryable: false };
   }
 
-  const detail = err?.response?.data?.detail;
+  const rawMessage = typeof err?.message === 'string' ? err.message.trim() : '';
+
+  if (err?.code === 'ECONNABORTED' || /timeout of \d+ms exceeded/i.test(rawMessage)) {
+    return {
+      message: t('errors.timeout'),
+      incidentId: '',
+      kind: 'timeout',
+      retryable: true,
+    };
+  }
+
+  if (!err?.response || rawMessage === 'Network Error' || err?.code === 'ERR_NETWORK') {
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    return {
+      message: isOffline ? t('errors.offline') : t('errors.network'),
+      incidentId: '',
+      kind: isOffline ? 'offline' : 'network',
+      retryable: true,
+    };
+  }
+
+  const status = Number(err.response.status) || 0;
+  const incidentId = extractIncidentId(err);
+
+  if (status >= 500) {
+    if (status === 502 || status === 503 || status === 504) {
+      return {
+        message: t('errors.gateway'),
+        incidentId,
+        kind: 'gateway',
+        retryable: true,
+      };
+    }
+
+    const notified = err.response.data?.notified === true;
+    let message = t('errors.serverGeneric');
+    if (notified && incidentId) {
+      message = t('errors.serverNotified', { code: incidentId });
+    } else if (incidentId) {
+      message = t('errors.serverWithCode', { code: incidentId });
+    }
+
+    return {
+      message,
+      incidentId,
+      kind: 'server',
+      retryable: true,
+    };
+  }
+
+  if (status === 429) {
+    return {
+      message: t('errors.tooManyRequests'),
+      incidentId: '',
+      kind: 'rate_limit',
+      retryable: true,
+    };
+  }
+
+  if (status === 413) {
+    return {
+      message: t('errors.payloadTooLarge'),
+      incidentId: '',
+      kind: 'payload_too_large',
+      retryable: false,
+    };
+  }
+
+  const clientKind =
+    status === 401
+      ? 'unauthorized'
+      : status === 403
+        ? 'forbidden'
+        : status === 404
+          ? 'not_found'
+          : status === 422
+            ? 'validation'
+            : 'client';
+
+  const detail = err.response.data?.detail;
   if (typeof detail === 'string' && detail.trim()) {
-    return translateApiError(detail.trim());
+    const translated = translateApiError(detail.trim());
+    if (!isTechnicalText(translated)) {
+      return {
+        message: translated,
+        incidentId: '',
+        kind: clientKind,
+        retryable: false,
+      };
+    }
   }
 
   if (Array.isArray(detail) && detail.length > 0) {
     const msgs = detail
       .map((entry) => {
-        if (typeof entry === 'string') return translateApiError(entry);
+        if (typeof entry === 'string') {
+          const translated = translateApiError(entry);
+          return isTechnicalText(translated) ? null : translated;
+        }
         if (entry?.msg) {
           const translated = translateApiError(entry.msg);
-          const field = Array.isArray(entry.loc) ? entry.loc[entry.loc.length - 1] : null;
-          return field && field !== 'body' ? `${field}: ${translated}` : translated;
+          if (isTechnicalText(translated)) return null;
+          const rawField = Array.isArray(entry.loc) ? entry.loc[entry.loc.length - 1] : null;
+          const field =
+            typeof rawField === 'string' && rawField !== 'body'
+              ? translateApiField(rawField)
+              : '';
+          return field ? `${field}: ${translated}` : translated;
         }
         return null;
       })
       .filter(Boolean);
-    if (msgs.length > 0) return msgs.join(' • ');
+    if (msgs.length > 0) {
+      return {
+        message: sanitizeErrorMessage(msgs.join(' • '), resolvedFallback),
+        incidentId: '',
+        kind: clientKind,
+        retryable: false,
+      };
+    }
   }
 
-  const message = err?.response?.data?.message || err?.message;
-  if (typeof message === 'string' && message.trim()) {
-    if (message.trim() === 'Network Error') {
-      return t('errors.network');
+  const responseMessage = err.response.data?.message;
+  if (typeof responseMessage === 'string' && responseMessage.trim()) {
+    const translated = translateApiError(responseMessage.trim());
+    if (!isTechnicalText(translated)) {
+      return {
+        message: translated,
+        incidentId: '',
+        kind: clientKind,
+        retryable: false,
+      };
     }
-    if (!err?.response) {
-      return translateApiError(message.trim());
-    }
-    return translateApiError(message.trim());
   }
 
-  return resolvedFallback;
+  const statusFallback = fallbackForClientStatus(status, resolvedFallback);
+  return {
+    message: sanitizeErrorMessage(statusFallback, resolvedFallback),
+    incidentId: '',
+    kind: clientKind,
+    retryable: false,
+  };
+}
+
+export function extractApiError(err, fallback = '') {
+  return normalizeApiError(err, fallback).message;
 }
 
 const VERCEL_BLOB_URL_RE = /^https:\/\/mwsmkvi2ckom8vlo\.public\.blob\.vercel-storage\.com\/(.+)$/i;
