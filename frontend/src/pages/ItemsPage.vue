@@ -45,15 +45,27 @@
           </p>
         </div>
 
-        <MagneticWrap v-if="authStore.isAuth.value">
-          <router-link
-            :to="`/categories/${safePathSegment(categoryId)}/${safePathSegment(subcategoryId)}/create`"
-            class="btn-street bg-[var(--tier-accent)] px-6 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+        <div v-if="authStore.isAuth.value" class="flex flex-wrap items-center gap-2.5">
+          <button
+            v-if="canEditSubcategory"
+            type="button"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-3 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+            @click="editModalOpen = true"
           >
-            <Plus class="h-4 w-4" />
-            <span>{{ t('catalog.addItem') }}</span>
-          </router-link>
-        </MagneticWrap>
+            <Pencil class="h-4 w-4 shrink-0" />
+            <span>{{ isDirectEdit ? t('editEntity.editBtn') : t('editEntity.requestEditBtn') }}</span>
+          </button>
+
+          <MagneticWrap>
+            <router-link
+              :to="`/categories/${safePathSegment(categoryId)}/${safePathSegment(subcategoryId)}/create`"
+              class="btn-street bg-[var(--tier-accent)] px-6 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+            >
+              <Plus class="h-4 w-4" />
+              <span>{{ t('catalog.addItem') }}</span>
+            </router-link>
+          </MagneticWrap>
+        </div>
       </div>
     </div>
 
@@ -162,18 +174,29 @@
         {{ t('catalog.addFirstItem') }}
       </router-link>
     </div>
+
+    <EditEntityModal
+      v-if="subcategory"
+      :open="editModalOpen"
+      entity-type="subcategory"
+      :entity="subcategory"
+      :is-direct-edit="isDirectEdit"
+      @close="editModalOpen = false"
+      @updated="onSubcategoryUpdated"
+    />
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { Plus, Search, X } from 'lucide-vue-next';
+import { Pencil, Plus, Search, X } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { t, tp, translateSeededName } from '@/i18n';
 import { getRankTiers } from '@/utils/ranking';
 import { safePathSegment } from '@/utils/urlSafety';
+import EditEntityModal from '@/components/EditEntityModal.vue';
 import ItemCard from '@/components/ItemCard.vue';
 import SkeletonCard from '@/components/SkeletonCard.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
@@ -192,6 +215,22 @@ const errorMsg = ref('');
 const filterQuery = ref('');
 const rankFilter = ref('');
 const sortMode = ref('top_rated');
+const editModalOpen = ref(false);
+
+const isDirectEdit = computed(() => authStore.isAdminOrMod.value);
+const canEditSubcategory = computed(
+  () =>
+    authStore.isAuthenticated.value &&
+    Boolean(subcategory.value) &&
+    (isDirectEdit.value ||
+      (Boolean(subcategory.value?.created_by) && subcategory.value.created_by === authStore.user.value?.id))
+);
+
+function onSubcategoryUpdated(updated) {
+  if (subcategory.value && updated?.name) {
+    subcategory.value.name = updated.name;
+  }
+}
 
 const sortOptions = computed(() => [
   { value: 'top_rated', label: t('search.sortTopRated') },

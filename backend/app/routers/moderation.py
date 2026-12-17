@@ -18,13 +18,15 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.dependencies import require_admin, require_moderator
 from app.models.catalog import Category, Item, Photo, Subcategory
-from app.models.moderation import AuditLog, AutoFlag, Report
+from app.models.moderation import AuditLog, AutoFlag, EditRequest, Report
 from app.models.rating import Favorite, Rating
 from app.models.social import CollectionItem, RatingComment
 from app.models.user import User
 from app.schemas.catalog import ItemOut
 from app.schemas.moderation import (
     ChangeRoleRequest,
+    EditRequestOut,
+    EditRequestRejectRequest,
     FreezeUserRequest,
     MergeItemsRequest,
     ModerationActionRequest,
@@ -34,10 +36,17 @@ from app.schemas.moderation import (
 )
 from app.services.cache import cache_invalidate_prefix
 from app.services.catalog_presenter import build_items_out
+from app.services.edit_requests import (
+    build_edit_requests_out,
+    get_edit_target_entity,
+    get_entity_label,
+    get_entity_link,
+)
 from app.services.mailer import send_registration_approved, send_registration_rejected
 from app.services.media import delete_photo_files, save_uploaded_photo
 from app.services.metadata_lookup import download_remote_photo
 from app.services.notifications import create_notification
+from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1/moderation", tags=["Moderation"])
 
@@ -146,6 +155,13 @@ def get_moderation_inbox(
         .limit(100)
     ).all()
 
+    pending_edit_requests_count = (
+        db.scalar(
+            select(func.count(EditRequest.id)).where(EditRequest.status == "pending")
+        )
+        or 0
+    )
+
     return {
         "counts": {
             "reports": len(reports),
@@ -153,6 +169,7 @@ def get_moderation_inbox(
             "pending_categories": len(pending_categories),
             "pending_subcategories": len(pending_subcategories),
             "pending_registrations": len(pending_registrations),
+            "pending_edit_requests": int(pending_edit_requests_count),
         },
         "reports": [
             {
@@ -220,6 +237,231 @@ def _invalidate_catalog_caches() -> None:
     cache_invalidate_prefix("categories:")
     cache_invalidate_prefix("subcategories:")
     cache_invalidate_prefix("items:popular:")
+
+
+@router.get("/edit-requests", response_model=list[EditRequestOut])
+def list_edit_requests(
+    status_filter: Literal["pending", "approved", "rejected", "all"] = Query(
+        default="pending", alias="status"
+    ),
+    limit: int = Query(default=100, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _mod: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> list[EditRequestOut]:
+    """List user edit requests for moderation filtered by status."""
+    stmt = (
+        select(EditRequest)
+        .options(joinedload(EditRequest.requester))
+        .order_by(EditRequest.created_at.desc())
+    )
+    if status_filter != "all":
+        stmt = stmt.where(EditRequest.status == status_filter)
+    requests = db.scalars(stmt.offset(offset).limit(limit)).unique().all()
+    return build_edit_requests_out(db, requests)
+
+
+@router.post("/edit-requests/{request_id}/approve", response_model=EditRequestOut)
+def approve_edit_request(
+    request_id: str,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> EditRequestOut:
+    """Approve a pending edit request, apply changes to the catalog entity, and notify the requester."""
+    edit_req = db.scalar(
+        select(EditRequest)
+        .where(EditRequest.id == request_id)
+        .options(joinedload(EditRequest.requester))
+    )
+    if edit_req is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Edit request not found"
+        )
+    if edit_req.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Edit request has already been reviewed",
+        )
+
+    entity = get_edit_target_entity(db, edit_req.entity_type, edit_req.entity_id)
+    if entity is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"{edit_req.entity_type.capitalize()} not found",
+        )
+
+    applied_changes: dict[str, Any] = {}
+    if edit_req.proposed_name is not None:
+        if edit_req.entity_type == "category":
+            ensure_smart_unique_title(
+                db,
+                Category,
+                Category.name,
+                edit_req.proposed_name,
+                exclude_id=entity.id,
+            )
+            applied_changes["name"] = {
+                "old": entity.name,
+                "new": edit_req.proposed_name,
+            }
+            entity.name = edit_req.proposed_name
+        elif edit_req.entity_type == "subcategory":
+            ensure_smart_unique_title(
+                db,
+                Subcategory,
+                Subcategory.name,
+                edit_req.proposed_name,
+                filters=[Subcategory.category_id == entity.category_id],
+                exclude_id=entity.id,
+            )
+            applied_changes["name"] = {
+                "old": entity.name,
+                "new": edit_req.proposed_name,
+            }
+            entity.name = edit_req.proposed_name
+        elif edit_req.entity_type == "item":
+            ensure_smart_unique_title(
+                db,
+                Item,
+                Item.title,
+                edit_req.proposed_name,
+                filters=[Item.subcategory_id == entity.subcategory_id],
+                exclude_id=entity.id,
+            )
+            applied_changes["title"] = {
+                "old": entity.title,
+                "new": edit_req.proposed_name,
+            }
+            entity.title = edit_req.proposed_name
+
+    if edit_req.entity_type == "item" and edit_req.proposed_description is not None:
+        applied_changes["description_updated"] = True
+        entity.description = edit_req.proposed_description
+
+    old_photo_id: str | None = None
+    old_files: tuple[str | None, str | None] = (None, None)
+    if edit_req.entity_type == "item" and edit_req.proposed_photo_path:
+        if entity.photo is not None:
+            old_photo_id = entity.photo.id
+            old_files = (entity.photo.path, entity.photo.thumbnail_path)
+        new_photo = Photo(
+            path=edit_req.proposed_photo_path,
+            thumbnail_path=edit_req.proposed_thumbnail_path
+            or edit_req.proposed_photo_path,
+        )
+        db.add(new_photo)
+        db.flush()
+        entity.photo_id = new_photo.id
+        applied_changes["cover_replaced"] = True
+
+    edit_req.status = "approved"
+    edit_req.reviewer_id = moderator.id
+    edit_req.reviewed_at = datetime.now(timezone.utc)
+
+    entity_label = get_entity_label(edit_req.entity_type, entity)
+    create_notification(
+        db,
+        user_id=edit_req.requester_id,
+        kind="moderation_edit_approved",
+        title="Заявка на правку одобрена",
+        body=f"Правки для «{entity_label}» приняты модератором.",
+        link=get_entity_link(edit_req.entity_type, entity),
+    )
+    _log_audit(
+        db,
+        moderator,
+        action="edit_request:approve",
+        target_type=edit_req.entity_type,
+        target_id=edit_req.entity_id,
+        reason=edit_req.reason,
+        details={"request_id": edit_req.id, **applied_changes},
+    )
+    db.commit()
+
+    if old_photo_id is not None:
+        still_used = db.scalar(
+            select(Item.id).where(Item.photo_id == old_photo_id).limit(1)
+        )
+        if still_used is None:
+            old_photo = db.get(Photo, old_photo_id)
+            if old_photo is not None:
+                db.delete(old_photo)
+                db.commit()
+            delete_photo_files(*old_files)
+
+    _invalidate_catalog_caches()
+
+    refreshed = db.scalar(
+        select(EditRequest)
+        .where(EditRequest.id == request_id)
+        .options(joinedload(EditRequest.requester))
+    )
+    return build_edit_requests_out(db, [refreshed])[0]
+
+
+@router.post("/edit-requests/{request_id}/reject", response_model=EditRequestOut)
+def reject_edit_request(
+    request_id: str,
+    payload: EditRequestRejectRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> EditRequestOut:
+    """Reject a pending edit request with a mandatory comment and clean up draft files."""
+    edit_req = db.scalar(
+        select(EditRequest)
+        .where(EditRequest.id == request_id)
+        .options(joinedload(EditRequest.requester))
+    )
+    if edit_req is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Edit request not found"
+        )
+    if edit_req.status != "pending":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Edit request has already been reviewed",
+        )
+
+    draft_files = (edit_req.proposed_photo_path, edit_req.proposed_thumbnail_path)
+    edit_req.status = "rejected"
+    edit_req.reviewer_id = moderator.id
+    edit_req.review_comment = payload.comment
+    edit_req.reviewed_at = datetime.now(timezone.utc)
+
+    entity = get_edit_target_entity(db, edit_req.entity_type, edit_req.entity_id)
+    entity_label = get_entity_label(edit_req.entity_type, entity)
+    body_text = (
+        f"Заявка на правку «{entity_label}» отклонена. Комментарий: {payload.comment}"
+        if entity is not None
+        else f"Заявка на правку отклонена. Комментарий: {payload.comment}"
+    )
+    create_notification(
+        db,
+        user_id=edit_req.requester_id,
+        kind="moderation_edit_rejected",
+        title="Заявка на правку отклонена",
+        body=body_text,
+        link=get_entity_link(edit_req.entity_type, entity),
+    )
+    _log_audit(
+        db,
+        moderator,
+        action="edit_request:reject",
+        target_type=edit_req.entity_type,
+        target_id=edit_req.entity_id,
+        reason=payload.comment,
+        details={"request_id": edit_req.id},
+    )
+    db.commit()
+
+    delete_photo_files(*draft_files)
+
+    refreshed = db.scalar(
+        select(EditRequest)
+        .where(EditRequest.id == request_id)
+        .options(joinedload(EditRequest.requester))
+    )
+    return build_edit_requests_out(db, [refreshed])[0]
 
 
 @router.get("/registrations")

@@ -239,6 +239,15 @@
                   {{ t('rate.addToCollection') }}
                 </button>
                 <button
+                  v-if="canEditItem"
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  @click="editModalOpen = true"
+                >
+                  <Pencil class="h-3 w-3 shrink-0" />
+                  <span>{{ isDirectEdit ? t('editEntity.editBtn') : t('editEntity.requestEditBtn') }}</span>
+                </button>
+                <button
                   v-if="authStore.isAuth.value"
                   type="button"
                   class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
@@ -1495,6 +1504,16 @@
       @close="reportState.open = false"
     />
 
+    <EditEntityModal
+      v-if="item"
+      :open="editModalOpen"
+      entity-type="item"
+      :entity="item"
+      :is-direct-edit="isDirectEdit"
+      @close="editModalOpen = false"
+      @updated="onItemUpdated"
+    />
+
     <!-- Criterion Details Guide Modal -->
     <Teleport to="body">
       <Transition name="page-fade">
@@ -1641,7 +1660,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, ArrowRight, Heart, HelpCircle, Maximize2, MessageSquare, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-vue-next';
+import { ArrowLeft, ArrowRight, Heart, HelpCircle, Maximize2, MessageSquare, Pencil, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { applyTierTheme, colorStore, resetColors } from '@/store/colorStore';
@@ -1668,6 +1687,7 @@ import {
 } from '@/utils/markdown';
 import Chart from '@/components/Chart.vue';
 import AddToCollectionModal from '@/components/AddToCollectionModal.vue';
+import EditEntityModal from '@/components/EditEntityModal.vue';
 import ReportModal from '@/components/ReportModal.vue';
 import ReviewModal from '@/components/ReviewModal.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
@@ -1726,6 +1746,32 @@ const submitBtnRef = ref(null);
 const reviewTab = ref('write');
 const activeReview = ref(null);
 const collectionModalOpen = ref(false);
+const editModalOpen = ref(false);
+const isDirectEdit = computed(() => authStore.isAdminOrMod.value);
+const canEditItem = computed(
+  () =>
+    authStore.isAuthenticated.value &&
+    Boolean(item.value) &&
+    (isDirectEdit.value ||
+      (Boolean(item.value?.created_by) && item.value.created_by === authStore.user.value?.id))
+);
+function onItemUpdated(updatedItem) {
+  if (!updatedItem) return;
+  const prevPhotoId = item.value?.photo?.id || '';
+  const nextPhotoId = updatedItem?.photo?.id || '';
+  const prevUrl = item.value?.photo?.url || '';
+  const nextUrl = updatedItem?.photo?.url || '';
+  const prevThumb = item.value?.photo?.thumbnail_url || '';
+  const nextThumb = updatedItem?.photo?.thumbnail_url || '';
+  const photoChanged = prevPhotoId !== nextPhotoId || prevUrl !== nextUrl || prevThumb !== nextThumb;
+  item.value = updatedItem;
+  coverFailed.value = false;
+  coverCandidateIdx.value = 0;
+  coverRetryCount.value = 0;
+  if (photoChanged) {
+    coverLoaded.value = false;
+  }
+}
 const reportState = reactive({ open: false, targetType: 'item', targetId: '', targetLabel: '' });
 const draftSavedAt = ref(0);
 const activeCriterionIndex = ref(0);

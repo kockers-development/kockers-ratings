@@ -335,6 +335,16 @@ const EXACT_API_ERRORS_RU = {
     'Напиши хотя бы 10 символов о цели регистрации.',
   'Rejection reason must be at least 5 characters long':
     'Укажи причину отказа — минимум 5 символов.',
+  'Only the creator can request edits': 'Предлагать правки может только автор',
+  'An edit request for this entry is already pending': 'Заявка на правку для этой записи уже на проверке',
+  'No changes specified': 'Нет изменений для сохранения',
+  'Edit request not found': 'Заявка на правку не найдена',
+  'Edit request has already been reviewed': 'Эта заявка на правку уже рассмотрена',
+  'Category name must be between 2 and 120 characters': 'В названии категории от 2 до 120 символов',
+  'Subcategory name must be between 2 and 120 characters': 'В названии подкатегории от 2 до 120 символов',
+  'Name must be between 2 and 120 characters': 'В названии от 2 до 120 символов',
+  'Reason must be between 3 and 500 characters': 'Укажи причину правки — от 3 до 500 символов',
+  'Comment must be between 3 and 500 characters': 'Укажи причину отказа — от 3 до 500 символов',
 };
 
 /**

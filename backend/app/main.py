@@ -18,6 +18,7 @@ from app.routers import (
     auth_router,
     categories_router,
     collections_router,
+    edit_requests_router,
     favorites_router,
     items_router,
     metadata_router,
@@ -153,6 +154,7 @@ app.include_router(favorites_router)
 app.include_router(collections_router)
 app.include_router(notifications_router)
 app.include_router(reports_router)
+app.include_router(edit_requests_router)
 app.include_router(moderation_router)
 app.include_router(metadata_router)
 app.include_router(og_router)

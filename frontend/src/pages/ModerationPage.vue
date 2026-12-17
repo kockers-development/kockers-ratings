@@ -69,6 +69,251 @@
       </div>
     </div>
 
+    <!-- TAB 0.5: EDIT REQUESTS -->
+    <div v-if="activeTab === 'edit_requests'" class="card-poster space-y-5 rounded-[26px] p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+            {{ t('moderation.editRequests.title') }}
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-for="f in editRequestFilters"
+            :key="f.value"
+            type="button"
+            class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] px-4 py-1.5 font-mono text-xs font-bold uppercase transition-all"
+            :class="
+              editRequestFilter === f.value
+                ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+            "
+            @click="setEditRequestFilter(f.value)"
+          >
+            {{ f.label }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="loadingEditRequests" class="space-y-3">
+        <div
+          v-for="n in 3"
+          :key="n"
+          class="h-40 animate-pulse rounded-[24px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)]"
+        />
+      </div>
+
+      <p
+        v-else-if="!editRequests.length"
+        class="rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)] p-6 text-center text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]"
+      >
+        {{ emptyEditRequestsText }}
+      </p>
+
+      <div v-else class="space-y-4">
+        <article
+          v-for="req in editRequests"
+          :key="req.id"
+          class="card-poster space-y-4 rounded-[24px] bg-[var(--kr-surface-soft)] p-5"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)]">
+                  {{ entityTypeLabel(req.entity_type) }}
+                </span>
+                <span
+                  class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                  :class="approvalBadgeClass(req.status)"
+                >
+                  {{ editRequestStatusLabel(req.status) }}
+                </span>
+              </div>
+
+              <p
+                v-if="req.current_name || req.proposed_name"
+                class="font-display text-base font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ req.current_name || req.proposed_name }}
+              </p>
+
+              <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold text-[var(--tier-muted)]">
+                <router-link
+                  v-if="req.requester_username"
+                  :to="`/u/${safePathSegment(req.requester_username)}`"
+                  class="font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere] hover:underline"
+                >
+                  @{{ req.requester_username }}
+                </router-link>
+                <span v-else class="font-display text-sm font-extrabold text-[var(--tier-ink)]">
+                  {{ t('common.anonymous') }}
+                </span>
+                <span v-if="req.created_at" class="[overflow-wrap:anywhere]">
+                  · {{ t('moderation.submittedAt', { date: formatDateTime(req.created_at) }) }}
+                </span>
+              </div>
+            </div>
+
+            <div v-if="req.status === 'pending'" class="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                :disabled="processingEditRequestId === req.id"
+                class="btn-street bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                @click="approveEditRequest(req)"
+              >
+                <Check class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ processingEditRequestId === req.id ? t('moderation.approvingBtn') : t('moderation.actionApprove') }}</span>
+              </button>
+
+              <button
+                type="button"
+                :disabled="processingEditRequestId === req.id"
+                class="btn-street bg-[var(--kr-crimson)] px-4 py-2 text-xs text-white"
+                @click="openEditRejectModal(req)"
+              >
+                <X class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ t('moderation.actionReject') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Was -> Now comparison -->
+          <div class="space-y-3">
+            <div
+              v-if="isNameChanged(req)"
+              class="rounded-[20px] border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] p-4"
+            >
+              <p class="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('moderation.editRequests.nameField') }}
+              </p>
+              <div class="grid gap-3 md:grid-cols-2">
+                <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)] p-3.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                    {{ t('moderation.editRequests.beforeLabel') }}
+                  </span>
+                  <p class="mt-2 font-display text-sm font-bold text-[var(--tier-muted)] line-through decoration-2 [overflow-wrap:anywhere]">
+                    {{ req.current_name || '—' }}
+                  </p>
+                </div>
+                <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] p-3.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                    {{ t('moderation.editRequests.afterLabel') }}
+                  </span>
+                  <p class="mt-2 font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                    {{ req.proposed_name }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-else-if="!isDescChanged(req) && !isPhotoProposed(req)"
+              class="rounded-[20px] border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] p-4"
+            >
+              <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('moderation.editRequests.nameField') }}
+              </p>
+              <p class="mt-1.5 font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ req.proposed_name || req.current_name || '—' }}
+              </p>
+            </div>
+
+            <div
+              v-if="isDescChanged(req)"
+              class="rounded-[20px] border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] p-4"
+            >
+              <p class="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('moderation.editRequests.descriptionField') }}
+              </p>
+              <div class="grid gap-3 md:grid-cols-2">
+                <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)] p-3.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                    {{ t('moderation.editRequests.beforeLabel') }}
+                  </span>
+                  <p class="mt-2 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                    {{ req.current_description || '—' }}
+                  </p>
+                </div>
+                <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] p-3.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                    {{ t('moderation.editRequests.afterLabel') }}
+                  </span>
+                  <p class="mt-2 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                    {{ req.proposed_description }}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              v-if="isPhotoProposed(req)"
+              class="rounded-[20px] border-2 border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] p-4"
+            >
+              <p class="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                {{ t('moderation.editRequests.coverField') }}
+              </p>
+              <div class="flex flex-wrap items-center gap-4">
+                <div v-if="req.current_thumbnail_url" class="min-w-0 space-y-1.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface-soft)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                    {{ t('moderation.editRequests.beforeLabel') }}
+                  </span>
+                  <div class="h-32 w-24 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)]/50 bg-[var(--kr-surface-soft)]">
+                    <img
+                      :src="resolveMediaUrl(req.current_thumbnail_url)"
+                      :alt="t('moderation.editRequests.beforeLabel')"
+                      class="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+
+                <ArrowRight
+                  v-if="req.current_thumbnail_url"
+                  class="hidden h-5 w-5 shrink-0 text-[var(--tier-muted)] sm:block"
+                />
+
+                <div class="min-w-0 space-y-1.5">
+                  <span class="inline-block rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                    {{ t('moderation.editRequests.afterLabel') }}
+                  </span>
+                  <div class="h-32 w-24 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] shadow-[3px_3px_0px_var(--kr-shadow)]">
+                    <img
+                      :src="resolveMediaUrl(req.proposed_thumbnail_url || req.proposed_photo_url)"
+                      :alt="t('moderation.editRequests.afterLabel')"
+                      class="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Requester Reason -->
+          <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface)] p-4">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+              {{ t('moderation.editRequests.reasonLabel') }}
+            </p>
+            <p class="mt-1.5 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ req.reason || t('moderation.noReasonProvided') }}
+            </p>
+          </div>
+
+          <!-- Rejection Comment -->
+          <div
+            v-if="req.status === 'rejected' && req.review_comment"
+            class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-4"
+          >
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--kr-crimson-ink)]">
+              {{ t('moderation.editRequests.reviewCommentLabel') }}
+            </p>
+            <p class="mt-1.5 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ req.review_comment }}
+            </p>
+          </div>
+        </article>
+      </div>
+    </div>
+
     <!-- TAB 0: REGISTRATIONS -->
     <div v-if="activeTab === 'registrations'" class="card-poster space-y-5 rounded-[26px] p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -204,7 +449,7 @@
 
     <!-- TAB 1: INBOX -->
     <div v-if="activeTab === 'inbox'" class="space-y-6">
-      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <button
           type="button"
           class="card-poster rounded-[22px] p-4 text-left"
@@ -212,6 +457,14 @@
         >
           <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statPendingRegistrations') }}</p>
           <p class="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--kr-crimson)]">{{ inbox.counts.pending_registrations || 0 }}</p>
+        </button>
+        <button
+          type="button"
+          class="card-poster rounded-[22px] p-4 text-left"
+          @click="switchTab('edit_requests')"
+        >
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statPendingEditRequests') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--kr-crimson)]">{{ inbox.counts.pending_edit_requests || 0 }}</p>
         </button>
         <div class="card-poster rounded-[22px] p-4">
           <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statReports') }}</p>
@@ -572,13 +825,94 @@
         </div>
       </Transition>
     </Teleport>
+    <!-- Reject Edit Request Modal -->
+    <Teleport to="body">
+      <Transition name="page-fade">
+        <div
+          v-if="editRejectTarget"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('moderation.editRequests.rejectModalTitle')"
+          @click.self="closeEditRejectModal"
+        >
+          <div class="w-full max-w-md rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-6 shadow-[8px_8px_0px_var(--kr-shadow)]">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+                {{ t('moderation.editRequests.rejectModalTitle') }}
+              </h3>
+              <button
+                type="button"
+                class="btn-street h-9 w-9 shrink-0 bg-[var(--kr-surface-soft)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('common.close')"
+                @click="closeEditRejectModal"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </div>
+
+            <p class="mt-2 text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+              {{ t('moderation.editRequests.rejectModalDesc', { username: editRejectTarget.requester_username || t('common.anonymous') }) }}
+            </p>
+
+            <form class="mt-4 space-y-4" @submit.prevent="submitRejectEditRequest">
+              <div>
+                <div class="mb-1.5 flex items-baseline justify-between gap-2">
+                  <label for="edit-reject-comment-input" class="font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                    {{ t('moderation.editRequests.rejectReasonLabel') }}
+                  </label>
+                  <span class="font-mono text-[11px] font-bold text-[var(--tier-muted)]">
+                    {{ t('moderation.editRequests.rejectReasonMinHint', { count: Math.min(editRejectComment.trim().length, 3) }) }}
+                  </span>
+                </div>
+                <textarea
+                  id="edit-reject-comment-input"
+                  v-model="editRejectComment"
+                  rows="4"
+                  minlength="3"
+                  maxlength="500"
+                  required
+                  :placeholder="t('moderation.editRequests.rejectReasonPlaceholder')"
+                  class="input-street min-h-[112px] resize-y rounded-[20px] py-3"
+                />
+              </div>
+
+              <div
+                v-if="editRejectError"
+                class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3 text-xs font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ editRejectError }}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  :disabled="editRejectSubmitting"
+                  class="btn-street bg-[var(--kr-surface-soft)] px-4 py-2 text-xs text-[var(--tier-ink)]"
+                  @click="closeEditRejectModal"
+                >
+                  {{ t('common.cancel') }}
+                </button>
+                <button
+                  type="submit"
+                  :disabled="editRejectSubmitting || editRejectComment.trim().length < 3"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                >
+                  {{ editRejectSubmitting ? t('moderation.rejectingBtn') : t('moderation.editRequests.rejectConfirmBtn') }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { Check, X } from 'lucide-vue-next';
-import api, { extractApiError } from '@/api/client';
+import { ArrowRight, Check, X } from 'lucide-vue-next';
+import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { formatDate, t } from '@/i18n';
@@ -596,6 +930,7 @@ const inbox = reactive({
     pending_categories: 0,
     pending_subcategories: 0,
     pending_registrations: 0,
+    pending_edit_requests: 0,
   },
   reports: [],
   auto_flags: [],
@@ -609,10 +944,22 @@ const tabs = computed(() => [
     label: t('moderation.tabRegistrations'),
     badge: inbox.counts.pending_registrations || 0,
   },
+  {
+    id: 'edit_requests',
+    label: t('moderation.editRequests.tab'),
+    badge: inbox.counts.pending_edit_requests || 0,
+  },
   { id: 'inbox', label: t('moderation.tabInbox') },
   { id: 'items', label: t('moderation.tabItems') },
   { id: 'users', label: t('moderation.tabUsers') },
   { id: 'audit', label: t('moderation.tabAudit') },
+]);
+
+const editRequestFilters = computed(() => [
+  { value: 'pending', label: t('moderation.editRequests.filterPending') },
+  { value: 'approved', label: t('moderation.editRequests.filterApproved') },
+  { value: 'rejected', label: t('moderation.editRequests.filterRejected') },
+  { value: 'all', label: t('moderation.editRequests.filterAll') },
 ]);
 
 const registrationFilters = computed(() => [
@@ -640,6 +987,16 @@ const rejectReason = ref('');
 const rejectSubmitting = ref(false);
 const rejectError = ref('');
 
+const editRequests = ref([]);
+const editRequestFilter = ref('pending');
+const loadingEditRequests = ref(false);
+const processingEditRequestId = ref('');
+
+const editRejectTarget = ref(null);
+const editRejectComment = ref('');
+const editRejectSubmitting = ref(false);
+const editRejectError = ref('');
+
 const users = ref([]);
 const userQuery = ref('');
 const auditLogs = ref([]);
@@ -652,6 +1009,44 @@ const emptyRegistrationsText = computed(() => {
   if (registrationFilter.value === 'rejected') return t('moderation.registrationsEmptyRejected');
   return t('moderation.registrationsEmptyPending');
 });
+
+const emptyEditRequestsText = computed(() => {
+  if (editRequestFilter.value === 'approved') return t('moderation.editRequests.emptyApproved');
+  if (editRequestFilter.value === 'rejected') return t('moderation.editRequests.emptyRejected');
+  if (editRequestFilter.value === 'all') return t('moderation.editRequests.emptyAll');
+  return t('moderation.editRequests.emptyPending');
+});
+
+function entityTypeLabel(type) {
+  if (type === 'category' || type === 'subcategory' || type === 'item') {
+    return t(`moderation.editRequests.entityType.${type}`);
+  }
+  return String(type || '');
+}
+
+function editRequestStatusLabel(status) {
+  const norm = String(status || 'pending').toLowerCase();
+  if (norm === 'pending' || norm === 'approved' || norm === 'rejected') {
+    return t(`moderation.editRequests.status.${norm}`);
+  }
+  return norm;
+}
+
+function isNameChanged(req) {
+  return Boolean(req?.proposed_name && req.proposed_name !== req?.current_name);
+}
+
+function isDescChanged(req) {
+  return (
+    req?.proposed_description !== null &&
+    req?.proposed_description !== undefined &&
+    req.proposed_description !== req?.current_description
+  );
+}
+
+function isPhotoProposed(req) {
+  return Boolean(req?.proposed_thumbnail_url || req?.proposed_photo_url);
+}
 
 function getApprovalStatus(entity) {
   const status = String(entity?.approval_status || entity?.status || 'approved').toLowerCase();
@@ -709,6 +1104,7 @@ async function loadInbox() {
         pending_categories: data.counts.pending_categories || 0,
         pending_subcategories: data.counts.pending_subcategories || 0,
         pending_registrations: data.counts.pending_registrations || 0,
+        pending_edit_requests: data.counts.pending_edit_requests || 0,
       };
     }
   } catch (err) {
@@ -826,11 +1222,84 @@ async function loadAudit() {
   }
 }
 
+async function loadEditRequests() {
+  loadingEditRequests.value = true;
+  try {
+    const { data } = await api.get('/moderation/edit-requests', {
+      params: { status: editRequestFilter.value },
+    });
+    editRequests.value = Array.isArray(data) ? data : data?.edit_requests || data?.items || [];
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.editRequests.loadErr')));
+  } finally {
+    loadingEditRequests.value = false;
+  }
+}
+
+function setEditRequestFilter(status) {
+  if (editRequestFilter.value === status) return;
+  editRequestFilter.value = status;
+  loadEditRequests();
+}
+
+async function approveEditRequest(req) {
+  if (!req?.id || processingEditRequestId.value) return;
+  processingEditRequestId.value = req.id;
+  try {
+    await api.post(`/moderation/edit-requests/${safePathSegment(req.id)}/approve`);
+    toast.success(t('moderation.editRequests.approveSuccess'));
+    await Promise.all([loadInbox(), loadEditRequests()]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.editRequests.approveFailed')));
+  } finally {
+    processingEditRequestId.value = '';
+  }
+}
+
+function openEditRejectModal(req) {
+  editRejectTarget.value = req;
+  editRejectComment.value = '';
+  editRejectError.value = '';
+}
+
+function closeEditRejectModal() {
+  if (editRejectSubmitting.value) return;
+  editRejectTarget.value = null;
+  editRejectComment.value = '';
+  editRejectError.value = '';
+}
+
+async function submitRejectEditRequest() {
+  if (!editRejectTarget.value || editRejectSubmitting.value) return;
+  const trimmed = editRejectComment.value.trim();
+  if (trimmed.length < 3) return;
+
+  editRejectSubmitting.value = true;
+  editRejectError.value = '';
+  try {
+    const targetId = editRejectTarget.value.id;
+    await api.post(`/moderation/edit-requests/${safePathSegment(targetId)}/reject`, {
+      comment: trimmed,
+    });
+    toast.success(t('moderation.editRequests.rejectSuccess'));
+    editRejectTarget.value = null;
+    editRejectComment.value = '';
+    await Promise.all([loadInbox(), loadEditRequests()]);
+  } catch (err) {
+    editRejectError.value = extractApiError(err, t('moderation.editRequests.rejectFailed'));
+  } finally {
+    editRejectSubmitting.value = false;
+  }
+}
+
 function switchTab(id) {
   activeTab.value = id;
   if (id === 'registrations') {
     loadInbox();
     loadRegistrations();
+  } else if (id === 'edit_requests') {
+    loadInbox();
+    loadEditRequests();
   } else if (id === 'inbox') {
     loadInbox();
   } else if (id === 'users') {
@@ -953,8 +1422,9 @@ async function changeRole(u, role) {
 }
 
 function onRejectModalKeydown(e) {
-  if (e.key === 'Escape' && rejectTarget.value) {
-    closeRejectModal();
+  if (e.key === 'Escape') {
+    if (rejectTarget.value) closeRejectModal();
+    if (editRejectTarget.value) closeEditRejectModal();
   }
 }
 

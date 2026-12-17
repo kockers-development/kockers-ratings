@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
@@ -5,12 +7,14 @@ from sqlalchemy.orm import Session, joinedload
 from app.database import get_db
 from app.dependencies import ensure_not_frozen, get_optional_user, require_moderator
 from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.moderation import AuditLog
 from app.models.user import User
 from app.schemas.catalog import (
     CategoryBrief,
     SubcategoryCreate,
     SubcategoryDetailOut,
     SubcategoryOut,
+    SubcategoryUpdate,
 )
 from app.services.antispam import is_newcomer
 from app.services.cache import (
@@ -75,6 +79,7 @@ def list_subcategories_for_category(
             name=sub.name,
             category_id=sub.category_id,
             items_count=int(cnt or 0),
+            created_by=sub.created_by,
             created_at=sub.created_at,
         )
         for sub, cnt in rows
@@ -134,6 +139,7 @@ def get_subcategory(
         name=subcat.name,
         category_id=subcat.category_id,
         items_count=int(items_count),
+        created_by=subcat.created_by,
         created_at=subcat.created_at,
         category=CategoryBrief(id=subcat.category.id, name=subcat.category.name),
     )
@@ -188,7 +194,71 @@ def create_subcategory(
         name=subcat.name,
         category_id=subcat.category_id,
         items_count=0,
+        created_by=subcat.created_by,
         created_at=subcat.created_at,
+    )
+
+
+@router.patch("/subcategories/{subcategory_id}", response_model=SubcategoryOut)
+def update_subcategory(
+    subcategory_id: str,
+    payload: SubcategoryUpdate,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> SubcategoryOut:
+    """Rename a subcategory directly (moderator/admin only)."""
+    sub = db.get(Subcategory, subcategory_id)
+    if sub is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Subcategory not found"
+        )
+
+    clean_name = payload.name
+    ensure_smart_unique_title(
+        db,
+        Subcategory,
+        Subcategory.name,
+        clean_name,
+        filters=[Subcategory.category_id == sub.category_id],
+        exclude_id=sub.id,
+    )
+
+    old_name = sub.name
+    sub.name = clean_name
+    db.add(
+        AuditLog(
+            actor_id=moderator.id,
+            action="subcategory:edit",
+            target_type="subcategory",
+            target_id=sub.id,
+            details_json=json.dumps(
+                {"old_name": old_name, "new_name": clean_name}, ensure_ascii=False
+            ),
+        )
+    )
+    db.commit()
+    db.refresh(sub)
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
+
+    items_count = (
+        db.scalar(
+            select(func.count(Item.id)).where(
+                Item.subcategory_id == sub.id,
+                Item.is_hidden.is_(False),
+            )
+        )
+        or 0
+    )
+
+    return SubcategoryOut(
+        id=sub.id,
+        name=sub.name,
+        category_id=sub.category_id,
+        items_count=int(items_count),
+        created_by=sub.created_by,
+        created_at=sub.created_at,
     )
 
 

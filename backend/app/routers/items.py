@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import json
 from typing import Any, Literal
 
 from fastapi import (
@@ -22,6 +23,7 @@ from app.dependencies import (
     require_moderator,
 )
 from app.models.catalog import Item, Photo, Subcategory
+from app.models.moderation import AuditLog
 from app.models.rating import Rating
 from app.models.user import User
 from app.schemas.catalog import ItemOut, ItemSearchResponse
@@ -538,6 +540,128 @@ async def create_item(
         )
     )
     return build_items_out(db, [created_item], current_user)[0]
+
+
+@router.patch("/items/{item_id}", response_model=ItemOut)
+async def update_item(
+    item_id: str,
+    title: str | None = Form(default=None),
+    description: str | None = Form(default=None),
+    photo: UploadFile | None = File(default=None),
+    photo_url: str | None = Form(default=None),
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> ItemOut:
+    """Update an item's title, description, or cover image directly (moderator/admin only)."""
+    item = db.scalar(
+        select(Item)
+        .where(Item.id == item_id)
+        .options(
+            joinedload(Item.photo),
+            joinedload(Item.subcategory).joinedload(Subcategory.category),
+        )
+    )
+    if item is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Item not found"
+        )
+
+    changes: dict[str, Any] = {}
+    if title is not None:
+        clean_title = title.strip()
+        if not clean_title or len(clean_title) > 200:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Title must be between 1 and 200 characters",
+            )
+        if clean_title != item.title:
+            ensure_smart_unique_title(
+                db,
+                Item,
+                Item.title,
+                clean_title,
+                filters=[Item.subcategory_id == item.subcategory_id],
+                exclude_id=item.id,
+            )
+            changes["title"] = {"old": item.title, "new": clean_title}
+            item.title = clean_title
+
+    if description is not None:
+        clean_description = description.strip()
+        if not clean_description or len(clean_description) > 5000:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Description must be between 1 and 5000 characters",
+            )
+        if clean_description != item.description:
+            changes["description_updated"] = True
+            item.description = clean_description
+
+    old_photo_id = item.photo.id if item.photo is not None else None
+    old_files = (
+        (item.photo.path, item.photo.thumbnail_path)
+        if item.photo is not None
+        else (None, None)
+    )
+    new_photo_files: tuple[str | None, str | None] = (None, None)
+    if photo is not None:
+        new_photo_files = await save_uploaded_photo(photo)
+    elif photo_url and photo_url.strip():
+        new_photo_files = await download_remote_photo(photo_url)
+
+    try:
+        if new_photo_files[0] is not None:
+            new_photo = Photo(
+                path=new_photo_files[0],
+                thumbnail_path=new_photo_files[1] or new_photo_files[0],
+            )
+            db.add(new_photo)
+            db.flush()
+            item.photo_id = new_photo.id
+            changes["cover_replaced"] = True
+
+        db.add(
+            AuditLog(
+                actor_id=moderator.id,
+                action="item:edit",
+                target_type="item",
+                target_id=item.id,
+                details_json=json.dumps(changes, ensure_ascii=False)
+                if changes
+                else None,
+            )
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_photo_files[0] is not None:
+            delete_photo_files(*new_photo_files)
+        raise
+
+    if new_photo_files[0] is not None and old_photo_id is not None:
+        still_used = db.scalar(
+            select(Item.id).where(Item.photo_id == old_photo_id).limit(1)
+        )
+        if still_used is None:
+            old_photo = db.get(Photo, old_photo_id)
+            if old_photo is not None:
+                db.delete(old_photo)
+                db.commit()
+            delete_photo_files(*old_files)
+
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
+
+    updated_item = db.scalar(
+        select(Item)
+        .where(Item.id == item_id)
+        .options(
+            joinedload(Item.photo),
+            joinedload(Item.subcategory).joinedload(Subcategory.category),
+        )
+    )
+    return build_items_out(db, [updated_item], moderator)[0]
 
 
 @router.delete("/items/{item_id}")

@@ -1,4 +1,5 @@
 from collections import defaultdict
+import json
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import case, func, select
@@ -11,11 +12,13 @@ from app.dependencies import (
     require_moderator,
 )
 from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.moderation import AuditLog
 from app.models.user import User
 from app.schemas.catalog import (
     CategoryCreate,
     CategoryDetailOut,
     CategoryOut,
+    CategoryUpdate,
     ItemOut,
     PopularCategoryOut,
     SubcategorySummary,
@@ -76,6 +79,7 @@ def list_categories(
             name=cat.name,
             subcategories_count=int(sub_cnt or 0),
             items_count=int(item_cnt or 0),
+            created_by=cat.created_by,
             created_at=cat.created_at,
         )
         for cat, sub_cnt, item_cnt in rows
@@ -275,6 +279,7 @@ def get_category(
     return CategoryDetailOut(
         id=category.id,
         name=category.name,
+        created_by=category.created_by,
         created_at=category.created_at,
         subcategories=[
             SubcategorySummary(
@@ -282,6 +287,7 @@ def get_category(
                 name=sub.name,
                 category_id=sub.category_id,
                 items_count=int(cnt or 0),
+                created_by=sub.created_by,
                 created_at=sub.created_at,
             )
             for sub, cnt in rows
@@ -316,7 +322,80 @@ def create_category(
         name=category.name,
         subcategories_count=0,
         items_count=0,
+        created_by=category.created_by,
         created_at=category.created_at,
+    )
+
+
+@router.patch("/{category_id}", response_model=CategoryOut)
+def update_category(
+    category_id: str,
+    payload: CategoryUpdate,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> CategoryOut:
+    """Rename a category directly (moderator/admin only)."""
+    cat = db.get(Category, category_id)
+    if cat is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
+        )
+
+    clean_name = payload.name
+    ensure_smart_unique_title(
+        db, Category, Category.name, clean_name, exclude_id=cat.id
+    )
+
+    old_name = cat.name
+    cat.name = clean_name
+    db.add(
+        AuditLog(
+            actor_id=moderator.id,
+            action="category:edit",
+            target_type="category",
+            target_id=cat.id,
+            details_json=json.dumps(
+                {"old_name": old_name, "new_name": clean_name}, ensure_ascii=False
+            ),
+        )
+    )
+    db.commit()
+    db.refresh(cat)
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
+
+    subcategories_count = (
+        db.scalar(
+            select(func.count(Subcategory.id)).where(
+                Subcategory.category_id == cat.id,
+                Subcategory.status == "approved",
+                Subcategory.is_hidden.is_(False),
+            )
+        )
+        or 0
+    )
+    items_count = (
+        db.scalar(
+            select(func.count(Item.id))
+            .join(Subcategory, Item.subcategory_id == Subcategory.id)
+            .where(
+                Subcategory.category_id == cat.id,
+                Subcategory.status == "approved",
+                Subcategory.is_hidden.is_(False),
+                Item.is_hidden.is_(False),
+            )
+        )
+        or 0
+    )
+
+    return CategoryOut(
+        id=cat.id,
+        name=cat.name,
+        subcategories_count=int(subcategories_count),
+        items_count=int(items_count),
+        created_by=cat.created_by,
+        created_at=cat.created_at,
     )
 
 

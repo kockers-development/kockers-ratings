@@ -80,11 +80,24 @@ class CategoryCreate(BaseModel):
         return cleaned
 
 
+class CategoryUpdate(BaseModel):
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2 or len(cleaned) > 120:
+            raise ValueError("Category name must be between 2 and 120 characters")
+        return cleaned
+
+
 class CategoryOut(BaseModel):
     id: str
     name: str
     subcategories_count: int = 0
     items_count: int = 0
+    created_by: str | None = None
     created_at: datetime
 
 
@@ -93,12 +106,14 @@ class SubcategorySummary(BaseModel):
     name: str
     category_id: str
     items_count: int = 0
+    created_by: str | None = None
     created_at: datetime
 
 
 class CategoryDetailOut(BaseModel):
     id: str
     name: str
+    created_by: str | None = None
     created_at: datetime
     subcategories: list[SubcategorySummary]
 
@@ -132,11 +147,24 @@ class SubcategoryCreate(BaseModel):
         return cleaned
 
 
+class SubcategoryUpdate(BaseModel):
+    name: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2 or len(cleaned) > 120:
+            raise ValueError("Subcategory name must be between 2 and 120 characters")
+        return cleaned
+
+
 class SubcategoryOut(BaseModel):
     id: str
     name: str
     category_id: str
     items_count: int = 0
+    created_by: str | None = None
     created_at: datetime
 
 
@@ -145,5 +173,6 @@ class SubcategoryDetailOut(BaseModel):
     name: str
     category_id: str
     items_count: int = 0
+    created_by: str | None = None
     created_at: datetime
     category: CategoryBrief

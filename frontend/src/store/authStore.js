@@ -197,6 +197,8 @@ export const authStore = {
   user: computed(() => state.user),
   token: computed(() => state.token),
   isAuth: computed(() => Boolean(state.token)),
+  isAuthenticated: computed(() => Boolean(state.token)),
+  isAdminOrMod: computed(() => ['admin', 'moderator'].includes(String(state.user?.role || '').toLowerCase())),
   loading: computed(() => state.loading),
   init,
   login,

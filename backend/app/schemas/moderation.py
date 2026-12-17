@@ -73,3 +73,36 @@ class ReportOut(BaseModel):
     resolution_note: str | None = None
     created_at: datetime
     resolved_at: datetime | None = None
+
+
+class EditRequestRejectRequest(BaseModel):
+    comment: str
+
+    @field_validator("comment")
+    @classmethod
+    def clean_comment(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3 or len(cleaned) > 500:
+            raise ValueError("Comment must be between 3 and 500 characters")
+        return cleaned
+
+
+class EditRequestOut(BaseModel):
+    id: str
+    entity_type: str
+    entity_id: str
+    requester_id: str
+    requester_username: str | None = None
+    status: str
+    proposed_name: str | None = None
+    proposed_description: str | None = None
+    proposed_photo_url: str | None = None
+    proposed_thumbnail_url: str | None = None
+    current_name: str | None = None
+    current_description: str | None = None
+    current_thumbnail_url: str | None = None
+    reason: str
+    reviewer_id: str | None = None
+    review_comment: str | None = None
+    created_at: datetime
+    reviewed_at: datetime | None = None

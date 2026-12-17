@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 import re
 from difflib import SequenceMatcher
 from typing import Any
@@ -108,7 +109,8 @@ def ensure_smart_unique_title(
     column: Any,
     candidate_title: str,
     *,
-    filters: dict[str, Any] | None = None,
+    filters: dict[str, Any] | Sequence[Any] | None = None,
+    exclude_id: str | None = None,
 ) -> None:
     """Raise HTTP 409 if a semantically similar title already exists."""
     norm_new, _ = normalize_and_tokenize(candidate_title)
@@ -119,8 +121,14 @@ def ensure_smart_unique_title(
 
     stmt = select(column)
     if filters:
-        for attr_name, attr_val in filters.items():
-            stmt = stmt.where(getattr(model, attr_name) == attr_val)
+        if isinstance(filters, dict):
+            for attr_name, attr_val in filters.items():
+                stmt = stmt.where(getattr(model, attr_name) == attr_val)
+        else:
+            for condition in filters:
+                stmt = stmt.where(condition)
+    if exclude_id:
+        stmt = stmt.where(model.id != exclude_id)
 
     existing_titles = db.scalars(stmt).all()
     for existing_name in existing_titles:

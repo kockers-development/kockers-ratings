@@ -132,3 +132,46 @@ class RatingHistory(Base):
     edited_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+
+
+class EditRequest(Base):
+    __tablename__ = "edit_requests"
+
+    id: Mapped[str] = mapped_column(
+        String(36), primary_key=True, default=lambda: str(uuid.uuid4())
+    )
+    entity_type: Mapped[str] = mapped_column(String(20), index=True, nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
+    requester_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", index=True, nullable=False
+    )
+    proposed_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    proposed_description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    proposed_photo_path: Mapped[str | None] = mapped_column(
+        String(500), nullable=True
+    )
+    proposed_thumbnail_path: Mapped[str | None] = mapped_column(
+        String(500), nullable=True
+    )
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    reviewer_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    review_comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    requester = relationship("User", foreign_keys=[requester_id])
+    reviewer = relationship("User", foreign_keys=[reviewer_id])

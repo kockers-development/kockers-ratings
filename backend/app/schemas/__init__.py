@@ -15,6 +15,7 @@ from app.schemas.catalog import (
     CategoryCreate,
     CategoryDetailOut,
     CategoryOut,
+    CategoryUpdate,
     ItemBrief,
     ItemOut,
     ItemSearchResponse,
@@ -26,8 +27,10 @@ from app.schemas.catalog import (
     SubcategoryDetailOut,
     SubcategoryOut,
     SubcategorySummary,
+    SubcategoryUpdate,
     SubcategoryWithItemsOut,
 )
+from app.schemas.moderation import EditRequestOut, EditRequestRejectRequest
 from app.schemas.profile import ProfileOut, ProfileStats
 from app.schemas.rating import (
     AlreadyRatedOut,
@@ -57,13 +60,17 @@ __all__ = [
     "ItemSearchResponse",
     "CategoryCreate",
     "CategoryOut",
+    "CategoryUpdate",
     "SubcategorySummary",
     "CategoryDetailOut",
     "SubcategoryWithItemsOut",
     "PopularCategoryOut",
     "SubcategoryCreate",
     "SubcategoryOut",
+    "SubcategoryUpdate",
     "SubcategoryDetailOut",
+    "EditRequestOut",
+    "EditRequestRejectRequest",
     "RatingCreate",
     "RatingOut",
     "ProfileRatingOut",
