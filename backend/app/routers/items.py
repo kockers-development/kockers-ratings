@@ -12,7 +12,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import func, or_, select
+from sqlalchemy import Numeric, cast, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -287,7 +287,7 @@ def search_items(
         .subquery()
     )
 
-    rounded_avg = func.round(func.coalesce(stats_subq.c.avg_res, 0.0), 2)
+    rounded_avg = func.round(cast(func.coalesce(stats_subq.c.avg_res, 0.0), Numeric(10, 4)), 2)
     ratings_cnt = func.coalesce(stats_subq.c.cnt, 0)
 
     is_mod = current_user is not None and current_user.role in ("admin", "moderator")

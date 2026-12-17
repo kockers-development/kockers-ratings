@@ -322,8 +322,10 @@ def test_mailer_transports_and_html_escaping(monkeypatch: pytest.MonkeyPatch):
     assert "<script>" not in html_out
     assert "<img src=x" not in html_out
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_out
-    assert "#F6F2E9" in html_out
-    assert "#D92D20" in html_out
+    assert "#F3F6FF" in html_out
+    assert "#1646CE" in html_out
+    assert "#FF4D8D" in html_out
+    assert "logo-email.png" in html_out
     assert "KOCKERS RATINGS" in html_out
 
     # SMTP SSL transport
