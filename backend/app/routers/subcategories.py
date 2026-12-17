@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -13,6 +13,12 @@ from app.schemas.catalog import (
     SubcategoryOut,
 )
 from app.services.antispam import is_newcomer
+from app.services.cache import (
+    cache_get_json,
+    cache_invalidate_prefix,
+    cache_set_json,
+    set_public_cache_headers,
+)
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
 from app.services.smart_unique import ensure_smart_unique_title
@@ -25,11 +31,19 @@ router = APIRouter(prefix="/api/v1", tags=["Subcategories"])
 )
 def list_subcategories_for_category(
     category_id: str,
+    response: Response,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[SubcategoryOut]:
     """List subcategories belonging to a given category."""
     is_mod = current_user is not None and current_user.role in ("admin", "moderator")
+    set_public_cache_headers(response, is_authenticated=current_user is not None)
+    cache_key = f"subcategories:cat:{category_id}:public"
+    if not is_mod:
+        cached = cache_get_json(cache_key)
+        if cached is not None:
+            return cached
+
     category = db.get(Category, category_id)
     if category is None or (
         not is_mod and (category.status != "approved" or category.is_hidden)
@@ -55,7 +69,7 @@ def list_subcategories_for_category(
         )
     rows = db.execute(stmt).all()
 
-    return [
+    result = [
         SubcategoryOut(
             id=sub.id,
             name=sub.name,
@@ -65,21 +79,32 @@ def list_subcategories_for_category(
         )
         for sub, cnt in rows
     ]
+    if not is_mod:
+        cache_set_json(cache_key, result)
+    return result
 
 
 @router.get("/subcategories/{subcategory_id}", response_model=SubcategoryDetailOut)
 def get_subcategory(
     subcategory_id: str,
+    response: Response,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> SubcategoryDetailOut:
     """Fetch a single subcategory along with its parent category."""
+    is_mod = current_user is not None and current_user.role in ("admin", "moderator")
+    set_public_cache_headers(response, is_authenticated=current_user is not None)
+    cache_key = f"subcategories:detail:{subcategory_id}:public"
+    if not is_mod:
+        cached = cache_get_json(cache_key)
+        if cached is not None:
+            return cached
+
     subcat = db.scalar(
         select(Subcategory)
         .where(Subcategory.id == subcategory_id)
         .options(joinedload(Subcategory.category))
     )
-    is_mod = current_user is not None and current_user.role in ("admin", "moderator")
     if subcat is None or (
         not is_mod
         and (
@@ -104,7 +129,7 @@ def get_subcategory(
         or 0
     )
 
-    return SubcategoryDetailOut(
+    result = SubcategoryDetailOut(
         id=subcat.id,
         name=subcat.name,
         category_id=subcat.category_id,
@@ -112,6 +137,9 @@ def get_subcategory(
         created_at=subcat.created_at,
         category=CategoryBrief(id=subcat.category.id, name=subcat.category.name),
     )
+    if not is_mod:
+        cache_set_json(cache_key, result)
+    return result
 
 
 @router.post(
@@ -152,6 +180,8 @@ def create_subcategory(
     db.add(subcat)
     db.commit()
     db.refresh(subcat)
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
 
     return SubcategoryOut(
         id=subcat.id,
@@ -191,6 +221,9 @@ def delete_subcategory(
             db.delete(orphan)
 
     db.commit()
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
 
     for path, thumb_path in photo_files:
         delete_photo_files(path, thumb_path)

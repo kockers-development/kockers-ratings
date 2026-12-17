@@ -581,6 +581,28 @@
                     <span>{{ savingPassword ? t('profile.updatingPassword') : t('profile.updatePassword') }}</span>
                   </button>
                 </div>
+
+                <div class="border-t-2 border-dashed border-[var(--kr-outline)]/25 pt-4 space-y-3">
+                  <p class="text-xs font-medium text-[var(--tier-muted)]">
+                    {{ t('profile.resetLinkHint') }}
+                  </p>
+                  <button
+                    type="button"
+                    :disabled="requestingReset"
+                    class="btn-street bg-[var(--kr-surface)] px-4 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                    @click="requestPasswordResetEmail"
+                  >
+                    <Loader2 v-if="requestingReset" class="h-3.5 w-3.5 animate-spin" />
+                    <Mail v-else class="h-3.5 w-3.5 shrink-0" />
+                    <span>{{ requestingReset ? t('profile.sendingResetLink') : t('profile.sendResetLinkBtn') }}</span>
+                  </button>
+                  <div
+                    v-if="resetLinkSentMsg"
+                    class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] px-4 py-2.5 text-xs font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
+                  >
+                    {{ resetLinkSentMsg }}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -629,6 +651,7 @@ import {
   LayoutGrid,
   Loader2,
   Lock,
+  Mail,
   Palette,
   Settings2,
   Trash2,
@@ -682,8 +705,10 @@ const isDraggingAvatar = ref(false);
 const avatarBusy = ref(false);
 const savingProfile = ref(false);
 const savingPassword = ref(false);
+const requestingReset = ref(false);
 const profileError = ref('');
 const securityError = ref('');
+const resetLinkSentMsg = ref('');
 const backdropPressed = ref(false);
 
 const form = reactive({
@@ -869,6 +894,7 @@ function syncFromUser() {
 
   profileError.value = '';
   securityError.value = '';
+  resetLinkSentMsg.value = '';
   securityForm.currentPassword = '';
   securityForm.newPassword = '';
   securityForm.confirmPassword = '';
@@ -1040,6 +1066,26 @@ async function submitPassword() {
     securityError.value = extractApiError(err, t('errors.changePassword'));
   } finally {
     savingPassword.value = false;
+  }
+}
+
+async function requestPasswordResetEmail() {
+  if (requestingReset.value) return;
+  requestingReset.value = true;
+  securityError.value = '';
+  resetLinkSentMsg.value = '';
+  try {
+    await api.post('/auth/request-password-reset');
+    const targetEmail = props.user?.email || authStore.user.value?.email || '';
+    const msg = targetEmail
+      ? t('profile.resetLinkSent', { email: targetEmail })
+      : t('profile.resetLinkSentFallback');
+    resetLinkSentMsg.value = msg;
+    toast.success(msg);
+  } catch (err) {
+    securityError.value = extractApiError(err, t('errors.requestPasswordReset'));
+  } finally {
+    requestingReset.value = false;
   }
 }
 

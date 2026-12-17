@@ -10,6 +10,7 @@ from app.models.rating import Favorite
 from app.models.user import User
 from app.schemas.catalog import ItemOut
 from app.schemas.rating import FavoriteToggleOut
+from app.services.cache import cache_invalidate_prefix
 from app.services.catalog_presenter import build_items_out
 
 router = APIRouter(prefix="/api/v1", tags=["Favorites"])
@@ -64,6 +65,8 @@ def toggle_favorite(
         db.delete(existing)
         try:
             db.commit()
+            cache_invalidate_prefix(f"categories:popular:user:{current_user.id}")
+            cache_invalidate_prefix(f"items:popular:user:{current_user.id}")
             return FavoriteToggleOut(item_id=item_id, is_favorite=False)
         except IntegrityError:
             db.rollback()
@@ -71,6 +74,8 @@ def toggle_favorite(
         db.add(Favorite(user_id=current_user.id, item_id=item_id))
         try:
             db.commit()
+            cache_invalidate_prefix(f"categories:popular:user:{current_user.id}")
+            cache_invalidate_prefix(f"items:popular:user:{current_user.id}")
             return FavoriteToggleOut(item_id=item_id, is_favorite=True)
         except IntegrityError:
             db.rollback()

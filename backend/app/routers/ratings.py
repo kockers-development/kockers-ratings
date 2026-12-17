@@ -27,6 +27,7 @@ from app.schemas.rating import (
     RatingUpdate,
 )
 from app.services.antispam import check_rating_antispam
+from app.services.cache import cache_invalidate_prefix
 from app.services.catalog_presenter import (
     build_profile_rating_out,
     build_rating_out,
@@ -259,6 +260,9 @@ def create_rating(
             detail="You have already rated this item",
         ) from exc
 
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("items:popular:")
+
     loaded = db.scalar(
         select(Rating)
         .where(Rating.id == rating.id)
@@ -348,6 +352,8 @@ def update_rating(
         handle_rating_updated(db, current_user, rating.item, rating)
         db.commit()
         db.refresh(rating)
+        cache_invalidate_prefix("categories:")
+        cache_invalidate_prefix("items:popular:")
 
     return build_ratings_out_bulk(db, [rating], current_user)[0]
 
@@ -701,4 +707,6 @@ def delete_rating(
 
     db.delete(rating)
     db.commit()
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("items:popular:")
     return {"deleted": True}

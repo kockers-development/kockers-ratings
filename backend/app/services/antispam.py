@@ -44,6 +44,8 @@ def is_newcomer(db: Session, user: User) -> bool:
     min_ratings = settings.TRUST_MIN_RATINGS
     if hours <= 0 and min_ratings <= 0:
         return False
+    if hours <= 0 and getattr(user, "approval_status", "approved") == "approved":
+        return False
 
     now = datetime.now(timezone.utc)
     created = user.created_at

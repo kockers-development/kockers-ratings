@@ -133,6 +133,26 @@ def ensure_schema_upgrades(target_engine: Engine) -> None:
                 "profile_layout_json",
                 "ALTER TABLE users ADD COLUMN profile_layout_json TEXT NOT NULL DEFAULT '{}'",
             ),
+            (
+                "approval_status",
+                "ALTER TABLE users ADD COLUMN approval_status VARCHAR(20) NOT NULL DEFAULT 'approved'",
+            ),
+            (
+                "registration_reason",
+                "ALTER TABLE users ADD COLUMN registration_reason TEXT",
+            ),
+            (
+                "rejection_reason",
+                "ALTER TABLE users ADD COLUMN rejection_reason TEXT",
+            ),
+            (
+                "approved_at",
+                f"ALTER TABLE users ADD COLUMN approved_at {dt_type}",
+            ),
+            (
+                "approved_by_id",
+                "ALTER TABLE users ADD COLUMN approved_by_id VARCHAR(36)",
+            ),
         ),
         "categories": (
             (

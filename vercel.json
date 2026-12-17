@@ -16,6 +16,17 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "backend" } },
     { "source": "/up", "destination": { "service": "backend" } },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(TelegramBot|Discordbot|WhatsApp|vkShare|Twitterbot|facebookexternalhit|Slackbot|LinkedInBot|Viber|SkypeUriPreview|Embedly|Applebot).*"
+        }
+      ],
+      "destination": { "service": "backend" }
+    },
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ]
 }

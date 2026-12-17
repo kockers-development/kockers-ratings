@@ -14,6 +14,7 @@ from app.main import app as fastapi_app
 import app.models  # noqa: F401
 from app.models.catalog import Category, Subcategory
 from app.models.user import User
+from app.services.cache import clear_cache
 from app.services.rate_limit import clear_memory_locks
 from app.services.security import create_access_token, hash_password
 
@@ -40,6 +41,7 @@ def configure_test_security_settings(monkeypatch: pytest.MonkeyPatch) -> None:
         "SECRET_KEY",
         "test-suite-strong-secret-key-at-least-32-bytes-long-0123456789",
     )
+    monkeypatch.setattr(settings, "REQUIRE_REGISTRATION_APPROVAL", False)
 
 
 @pytest.fixture()
@@ -105,6 +107,7 @@ def client(
     monkeypatch.setattr(settings, "TRUST_NEW_ACCOUNT_HOURS", 0)
     monkeypatch.setattr(settings, "TRUST_MIN_RATINGS", 0)
     clear_memory_locks()
+    clear_cache()
 
     def _override_get_db() -> Generator[Session, None, None]:
         session = db_session_factory()
@@ -121,6 +124,7 @@ def client(
         test_client.close()
         fastapi_app.dependency_overrides.clear()
         clear_memory_locks()
+        clear_cache()
 
 
 @pytest.fixture()

@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -22,6 +22,12 @@ from app.schemas.catalog import (
     SubcategoryWithItemsOut,
 )
 from app.services.antispam import is_newcomer
+from app.services.cache import (
+    cache_get_json,
+    cache_invalidate_prefix,
+    cache_set_json,
+    set_public_cache_headers,
+)
 from app.services.catalog_presenter import build_items_out
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
@@ -31,8 +37,18 @@ router = APIRouter(prefix="/api/v1/categories", tags=["Categories"])
 
 
 @router.get("", response_model=list[CategoryOut])
-def list_categories(db: Session = Depends(get_db)) -> list[CategoryOut]:
+def list_categories(
+    response: Response,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> list[CategoryOut]:
     """List all categories with their subcategory and item counts."""
+    set_public_cache_headers(response, is_authenticated=current_user is not None)
+    cache_key = "categories:list"
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        return cached
+
     rows = db.execute(
         select(
             Category,
@@ -54,7 +70,7 @@ def list_categories(db: Session = Depends(get_db)) -> list[CategoryOut]:
         .order_by(Category.created_at.asc(), Category.name.asc())
     ).all()
 
-    return [
+    result = [
         CategoryOut(
             id=cat.id,
             name=cat.name,
@@ -64,14 +80,27 @@ def list_categories(db: Session = Depends(get_db)) -> list[CategoryOut]:
         )
         for cat, sub_cnt, item_cnt in rows
     ]
+    cache_set_json(cache_key, result)
+    return result
 
 
 @router.get("/popular", response_model=list[PopularCategoryOut])
 def list_popular_categories(
+    response: Response,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[PopularCategoryOut]:
     """Return up to 4 popular categories with nested subcategories and up to 8 latest items."""
+    set_public_cache_headers(response, is_authenticated=current_user is not None)
+    cache_key = (
+        f"categories:popular:user:{current_user.id}"
+        if current_user is not None
+        else "categories:popular:anon"
+    )
+    cached = cache_get_json(cache_key)
+    if cached is not None:
+        return cached
+
     item_count_expr = func.count(func.distinct(Item.id))
     has_items_expr = case((item_count_expr > 0, 1), else_=0)
 
@@ -98,6 +127,7 @@ def list_popular_categories(
     ).all()
 
     if not categories:
+        cache_set_json(cache_key, [])
         return []
 
     cat_ids = [cat.id for cat in categories]
@@ -200,6 +230,7 @@ def list_popular_categories(
             )
         )
 
+    cache_set_json(cache_key, result)
     return result
 
 
@@ -277,6 +308,8 @@ def create_category(
     db.add(category)
     db.commit()
     db.refresh(category)
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
 
     return CategoryOut(
         id=category.id,
@@ -317,6 +350,9 @@ def delete_category(
             db.delete(orphan)
 
     db.commit()
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
 
     for path, thumb_path in photo_files:
         delete_photo_files(path, thumb_path)

@@ -76,8 +76,19 @@ class Settings(BaseSettings):
     ADMIN_PASSWORD: str | None = None
     ADMIN_USERNAME: str = "admin"
     TMDB_API_KEY: str | None = None
-    TRUST_NEW_ACCOUNT_HOURS: int = 24
-    TRUST_MIN_RATINGS: int = 3
+    TRUST_NEW_ACCOUNT_HOURS: int = 0
+    TRUST_MIN_RATINGS: int = 0
+    REQUIRE_REGISTRATION_APPROVAL: bool = True
+    RUN_SCHEMA_SYNC_ON_START: bool = True
+    CACHE_TTL_SECONDS: int = 60
+    RESEND_API_KEY: str = ""
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 465
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_USE_SSL: bool = True
+    SMTP_USE_TLS: bool = False
+    MAIL_FROM: str = "Kockers Ratings <noreply@kockers.app>"
     PUBLIC_BASE_URL: str = ""
     DISABLE_DOCS: bool | None = None
 

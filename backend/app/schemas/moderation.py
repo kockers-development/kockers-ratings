@@ -49,6 +49,18 @@ class ChangeRoleRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=500)
 
 
+class RejectRegistrationRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def clean_reason(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 5:
+            raise ValueError("Укажите причину отказа (минимум 5 символов)")
+        return cleaned
+
+
 class ReportOut(BaseModel):
     id: str
     reporter_username: str | None = None

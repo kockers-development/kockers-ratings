@@ -1,8 +1,11 @@
 from collections import Counter
 import csv
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
 from io import StringIO
 import json
+import os
+import secrets
 from typing import Any
 
 from fastapi import (
@@ -16,9 +19,10 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import jwt
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -33,13 +37,15 @@ from app.dependencies import (
 from app.models.catalog import Item, Subcategory
 from app.models.rating import Favorite, Rating
 from app.models.social import Follow
-from app.models.user import User
+from app.models.user import PasswordResetToken, User
 from app.schemas.auth import (
     AuthPayload,
+    ForgotPasswordRequest,
     LoginRequest,
     PasswordChangeRequest,
     ProfileUpdateRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     UserOut,
 )
 from app.schemas.profile import ProfileOut, ProfileStats
@@ -49,6 +55,7 @@ from app.services.achievements import (
 )
 from app.services.analytics import compute_user_recap
 from app.services.catalog_presenter import build_items_out, build_profile_rating_out
+from app.services.mailer import send_password_reset
 from app.services.media import delete_avatar_file, save_avatar_image
 from app.services.progression import (
     get_user_rank_info,
@@ -105,6 +112,16 @@ def _sanitize_csv_cell(value: Any) -> Any:
     return value
 
 
+def _resolve_public_base_url(request: Request) -> str:
+    if settings.PUBLIC_BASE_URL and settings.PUBLIC_BASE_URL.strip():
+        return settings.PUBLIC_BASE_URL.strip().rstrip("/")
+    for env_key in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"):
+        raw = os.environ.get(env_key, "").strip()
+        if raw:
+            return raw.rstrip("/") if "://" in raw else f"https://{raw.rstrip('/')}"
+    return str(request.base_url).rstrip("/")
+
+
 def _issue_session_tokens(response: Response, user: User) -> AuthPayload:
     access_token, _, _ = create_access_token(user)
     refresh_token, _, _ = create_refresh_token(user)
@@ -112,17 +129,25 @@ def _issue_session_tokens(response: Response, user: User) -> AuthPayload:
     return AuthPayload(user=UserOut.model_validate(user), token=access_token)
 
 
-@router.post("/register", response_model=AuthPayload, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=None, status_code=status.HTTP_201_CREATED)
 def register(
     payload: RegisterRequest,
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
-) -> AuthPayload:
-    """Register a new user account, issue an access JWT, and set refresh cookie."""
+) -> AuthPayload | JSONResponse:
+    """Register a new user account, requiring moderator approval when configured."""
     check_rate_limit_window(
         f"auth:register:ip:{get_client_ip(request)}", limit=5, window_seconds=300
     )
+
+    cleaned_reason = (payload.registration_reason or "").strip()
+    if settings.REQUIRE_REGISTRATION_APPROVAL and len(cleaned_reason) < 10:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Укажите причину регистрации (минимум 10 символов).",
+        )
+
     existing_user = db.scalar(
         select(User).where(
             (func.lower(User.email) == payload.email.lower())
@@ -135,11 +160,14 @@ def register(
             detail="An account with this email or username already exists.",
         )
 
+    approval_status = "pending" if settings.REQUIRE_REGISTRATION_APPROVAL else "approved"
     user = User(
         username=payload.username,
         email=payload.email,
         password_hash=hash_password(payload.password),
         role="user",
+        approval_status=approval_status,
+        registration_reason=cleaned_reason or None,
     )
     db.add(user)
     try:
@@ -152,6 +180,16 @@ def register(
         ) from exc
     db.refresh(user)
 
+    if settings.REQUIRE_REGISTRATION_APPROVAL:
+        return JSONResponse(
+            status_code=status.HTTP_202_ACCEPTED,
+            content={
+                "status": "pending_approval",
+                "message": "Заявка отправлена на проверку администратору. Решение придёт на указанную почту.",
+                "email": user.email,
+            },
+        )
+
     return _issue_session_tokens(response, user)
 
 
@@ -162,7 +200,7 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthPayload:
-    """Authenticate an existing user by email and password."""
+    """Authenticate an existing approved user by email and password."""
     client_ip = get_client_ip(request)
     check_rate_limit_window(f"auth:login:ip:{client_ip}", limit=10, window_seconds=60)
     check_rate_limit_window(
@@ -176,6 +214,29 @@ def login(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
+        )
+
+    approval_status = getattr(user, "approval_status", "approved")
+    if approval_status == "pending":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Аккаунт находится на проверке у администратора. После одобрения мы пришлём письмо на почту.",
+        )
+    if approval_status == "rejected":
+        reason = (getattr(user, "rejection_reason", None) or "").strip()
+        detail = (
+            f"Заявка на регистрацию отклонена. Причина: {reason}"
+            if reason
+            else "Заявка на регистрацию отклонена администратором."
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail,
+        )
+    if approval_status != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Аккаунт не подтверждён администратором.",
         )
 
     return _issue_session_tokens(response, user)
@@ -300,6 +361,11 @@ def refresh_token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Refresh token has been revoked or user not found",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+    if getattr(user, "approval_status", "approved") != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Аккаунт не подтверждён администратором",
         )
 
     expires_at = datetime.fromtimestamp(float(exp), tz=timezone.utc)
@@ -735,6 +801,11 @@ def change_password(
     db: Session = Depends(get_db),
 ) -> AuthPayload:
     """Change the authenticated user's password and issue fresh access + refresh tokens."""
+    if getattr(auth.user, "approval_status", "approved") != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Аккаунт не подтверждён администратором",
+        )
     check_rate_limit_window(
         f"auth:change_password:user:{auth.user.id}", limit=5, window_seconds=300
     )
@@ -757,3 +828,111 @@ def change_password(
     db.refresh(auth.user)
 
     return _issue_session_tokens(response, auth.user)
+
+
+def _create_password_reset_token(db: Session, user: User) -> str:
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
+    db.add(
+        PasswordResetToken(
+            user_id=user.id,
+            token_hash=token_hash,
+            expires_at=expires_at,
+        )
+    )
+    db.commit()
+    return raw_token
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Request a password reset email (always returns generic 200 without leaking account existence)."""
+    client_ip = get_client_ip(request)
+    check_rate_limit_window(f"auth:forgot:ip:{client_ip}", limit=5, window_seconds=300)
+    check_rate_limit_window(
+        f"auth:forgot:email:{payload.email.lower()}", limit=3, window_seconds=300
+    )
+
+    user = db.scalar(
+        select(User).where(func.lower(User.email) == payload.email.lower())
+    )
+    if user is not None and getattr(user, "approval_status", "approved") != "rejected":
+        raw_token = _create_password_reset_token(db, user)
+        reset_url = f"{_resolve_public_base_url(request)}/reset-password?token={raw_token}"
+        send_password_reset(user.email, user.username, reset_url)
+
+    return {
+        "message": "Если аккаунт с такой почтой существует, мы отправили письмо со ссылкой для смены пароля."
+    }
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Validate one-time password reset token and update password."""
+    check_rate_limit_window(
+        f"auth:reset:ip:{get_client_ip(request)}", limit=10, window_seconds=300
+    )
+    token_hash = hashlib.sha256(payload.token.encode("utf-8")).hexdigest()
+    now = datetime.now(timezone.utc)
+
+    reset_token = db.scalar(
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .options(joinedload(PasswordResetToken.user))
+    )
+    if (
+        reset_token is None
+        or reset_token.used_at is not None
+        or ensure_utc(reset_token.expires_at) <= now
+        or reset_token.user is None
+        or getattr(reset_token.user, "approval_status", "approved") == "rejected"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Ссылка для сброса пароля недействительна или устарела.",
+        )
+
+    user = reset_token.user
+    user.password_hash = hash_password(payload.new_password)
+    user.token_valid_after = now
+    reset_token.used_at = now
+    db.execute(
+        update(PasswordResetToken)
+        .where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.used_at.is_(None),
+            PasswordResetToken.id != reset_token.id,
+        )
+        .values(used_at=now)
+    )
+    db.commit()
+
+    return {"message": "Пароль обновлён. Теперь можно войти с новым паролем."}
+
+
+@router.post("/request-password-reset")
+def request_password_reset_authenticated(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Send a password reset link to the authenticated user's own email."""
+    check_rate_limit_window(
+        f"auth:request_reset:user:{current_user.id}", limit=3, window_seconds=300
+    )
+    raw_token = _create_password_reset_token(db, current_user)
+    reset_url = f"{_resolve_public_base_url(request)}/reset-password?token={raw_token}"
+    sent = send_password_reset(current_user.email, current_user.username, reset_url)
+    return {
+        "message": "Письмо со ссылкой для смены пароля отправлено на вашу почту.",
+        "email_sent": sent,
+    }

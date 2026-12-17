@@ -38,6 +38,7 @@ class RegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=64)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    registration_reason: str | None = Field(default=None, max_length=1000)
 
     @field_validator("username")
     @classmethod
@@ -56,6 +57,14 @@ class RegisterRequest(BaseModel):
     @classmethod
     def validate_password_bytes(cls, value: str) -> str:
         return _check_password_bytes(value)
+
+    @field_validator("registration_reason")
+    @classmethod
+    def clean_registration_reason(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
 
 class LoginRequest(BaseModel):
@@ -106,6 +115,7 @@ class UserOut(BaseModel):
     frozen_until: datetime | None = None
     freeze_reason: str | None = None
     warnings_count: int = 0
+    approval_status: str = "approved"
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -243,6 +253,33 @@ class PasswordChangeRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
     @field_validator("current_password", "new_password")
+    @classmethod
+    def validate_password_bytes(cls, value: str) -> str:
+        return _check_password_bytes(value)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("token")
+    @classmethod
+    def strip_token(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 16:
+            raise ValueError("Invalid reset token")
+        return cleaned
+
+    @field_validator("new_password")
     @classmethod
     def validate_password_bytes(cls, value: str) -> str:
         return _check_password_bytes(value)

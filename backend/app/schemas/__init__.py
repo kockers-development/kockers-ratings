@@ -1,10 +1,12 @@
 from app.schemas.auth import (
     ALLOWED_CARD_THEMES,
     AuthPayload,
+    ForgotPasswordRequest,
     LoginRequest,
     PasswordChangeRequest,
     ProfileUpdateRequest,
     RegisterRequest,
+    ResetPasswordRequest,
     UserBrief,
     UserOut,
 )
@@ -39,6 +41,8 @@ __all__ = [
     "ALLOWED_CARD_THEMES",
     "RegisterRequest",
     "LoginRequest",
+    "ForgotPasswordRequest",
+    "ResetPasswordRequest",
     "ProfileUpdateRequest",
     "PasswordChangeRequest",
     "UserBrief",

@@ -8,6 +8,7 @@ from fastapi import (
     Form,
     HTTPException,
     Query,
+    Response,
     UploadFile,
     status,
 )
@@ -24,6 +25,12 @@ from app.models.catalog import Item, Photo, Subcategory
 from app.models.rating import Rating
 from app.models.user import User
 from app.schemas.catalog import ItemOut, ItemSearchResponse
+from app.services.cache import (
+    cache_get_json,
+    cache_invalidate_prefix,
+    cache_set_json,
+    set_public_cache_headers,
+)
 from app.services.catalog_presenter import build_items_out
 from app.services.media import delete_photo_files, save_uploaded_photo
 from app.services.metadata_lookup import download_remote_photo
@@ -98,10 +105,21 @@ def list_items_in_subcategory(
 
 @router.get("/items/popular", response_model=ItemOut | None)
 def get_popular_item(
+    response: Response,
     current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> ItemOut | None:
     """Return the featured item balancing high average score and vote count, falling back to latest."""
+    set_public_cache_headers(response, is_authenticated=current_user is not None)
+    cache_key = (
+        f"items:popular:user:{current_user.id}"
+        if current_user is not None
+        else "items:popular:anon"
+    )
+    cached = cache_get_json(cache_key)
+    if isinstance(cached, dict) and "item" in cached:
+        return cached["item"]
+
     global_avg = db.scalar(
         select(func.avg(Rating.result))
         .join(User, Rating.user_id == User.id)
@@ -143,6 +161,7 @@ def get_popular_item(
         )
 
     if item_id is None:
+        cache_set_json(cache_key, {"item": None})
         return None
 
     item = db.scalar(
@@ -154,8 +173,11 @@ def get_popular_item(
         )
     )
     if item is None:
+        cache_set_json(cache_key, {"item": None})
         return None
-    return build_items_out(db, [item], current_user)[0]
+    out = build_items_out(db, [item], current_user)[0]
+    cache_set_json(cache_key, {"item": out})
+    return out
 
 
 @router.get("/items/compare")
@@ -503,6 +525,10 @@ async def create_item(
         delete_photo_files(rel_path, rel_thumb)
         raise
 
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
+
     created_item = db.scalar(
         select(Item)
         .where(Item.id == item.id)
@@ -541,6 +567,10 @@ def delete_item(
     if photo_record is not None:
         db.delete(photo_record)
     db.commit()
+
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
 
     delete_photo_files(*photo_files)
     return {"deleted": True}

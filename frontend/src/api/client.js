@@ -20,6 +20,8 @@ const REFRESH_EXCLUDED_PATHS = [
   '/auth/register',
   '/auth/refresh',
   '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
 ];
 
 export function getAccessToken() {

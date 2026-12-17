@@ -16,7 +16,7 @@ from app.models.social import (
     RatingComment,
     RatingReaction,
 )
-from app.models.user import RevokedToken, User
+from app.models.user import PasswordResetToken, RevokedToken, User
 
 __all__ = [
     "AuditLog",
@@ -29,6 +29,7 @@ __all__ = [
     "Item",
     "KxpLedger",
     "Notification",
+    "PasswordResetToken",
     "Photo",
     "Rating",
     "RatingComment",

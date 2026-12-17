@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import (
     APIRouter,
@@ -28,10 +28,13 @@ from app.schemas.moderation import (
     FreezeUserRequest,
     MergeItemsRequest,
     ModerationActionRequest,
+    RejectRegistrationRequest,
     ShadowbanRequest,
     WarnUserRequest,
 )
+from app.services.cache import cache_invalidate_prefix
 from app.services.catalog_presenter import build_items_out
+from app.services.mailer import send_registration_approved, send_registration_rejected
 from app.services.media import delete_photo_files, save_uploaded_photo
 from app.services.metadata_lookup import download_remote_photo
 from app.services.notifications import create_notification
@@ -136,12 +139,20 @@ def get_moderation_inbox(
         .order_by(Subcategory.created_at.desc())
     ).unique().all()
 
+    pending_registrations = db.scalars(
+        select(User)
+        .where(User.approval_status == "pending")
+        .order_by(User.created_at.asc())
+        .limit(100)
+    ).all()
+
     return {
         "counts": {
             "reports": len(reports),
             "auto_flags": len(flags),
             "pending_categories": len(pending_categories),
             "pending_subcategories": len(pending_subcategories),
+            "pending_registrations": len(pending_registrations),
         },
         "reports": [
             {
@@ -192,6 +203,140 @@ def get_moderation_inbox(
             }
             for s in pending_subcategories
         ],
+        "pending_registrations": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "registration_reason": u.registration_reason,
+                "created_at": u.created_at,
+            }
+            for u in pending_registrations
+        ],
+    }
+
+
+def _invalidate_catalog_caches() -> None:
+    cache_invalidate_prefix("categories:")
+    cache_invalidate_prefix("subcategories:")
+    cache_invalidate_prefix("items:popular:")
+
+
+@router.get("/registrations")
+def list_registrations(
+    approval_status: Literal["pending", "approved", "rejected"] = Query(
+        default="pending", alias="status"
+    ),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    _mod: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """List user registrations filtered by approval status."""
+    order_col = (
+        User.created_at.asc()
+        if approval_status == "pending"
+        else User.created_at.desc()
+    )
+    stmt = (
+        select(User)
+        .where(User.approval_status == approval_status)
+        .order_by(order_col)
+    )
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    users = db.scalars(stmt.offset(offset).limit(limit)).all()
+    return {
+        "total": int(total),
+        "status": approval_status,
+        "registrations": [
+            {
+                "id": u.id,
+                "username": u.username,
+                "email": u.email,
+                "role": u.role,
+                "approval_status": u.approval_status,
+                "registration_reason": u.registration_reason,
+                "rejection_reason": u.rejection_reason,
+                "approved_at": u.approved_at,
+                "approved_by_id": u.approved_by_id,
+                "created_at": u.created_at,
+            }
+            for u in users
+        ],
+    }
+
+
+@router.post("/users/{user_id}/approve")
+def approve_user_registration(
+    user_id: str,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Approve a pending user registration and notify the user by email."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+
+    target.approval_status = "approved"
+    target.rejection_reason = None
+    target.approved_at = datetime.now(timezone.utc)
+    target.approved_by_id = moderator.id
+    _log_audit(
+        db,
+        moderator,
+        action="approve_user",
+        target_type="user",
+        target_id=target.id,
+        reason=None,
+        details={"username": target.username, "email": target.email},
+    )
+    db.commit()
+
+    email_sent = send_registration_approved(target.email, target.username)
+    return {
+        "status": "ok",
+        "approval_status": "approved",
+        "email_sent": email_sent,
+    }
+
+
+@router.post("/users/{user_id}/reject")
+def reject_user_registration(
+    user_id: str,
+    payload: RejectRegistrationRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Reject a user registration with a mandatory reason and email notification."""
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    _assert_can_moderate_user(moderator, target)
+
+    now = datetime.now(timezone.utc)
+    target.approval_status = "rejected"
+    target.rejection_reason = payload.reason
+    target.token_valid_after = now
+    _log_audit(
+        db,
+        moderator,
+        action="reject_user",
+        target_type="user",
+        target_id=target.id,
+        reason=payload.reason,
+        details={"username": target.username, "email": target.email},
+    )
+    db.commit()
+
+    email_sent = send_registration_rejected(target.email, target.username, payload.reason)
+    return {
+        "status": "ok",
+        "approval_status": "rejected",
+        "email_sent": email_sent,
     }
 
 
@@ -339,6 +484,7 @@ def handle_report_action(
         )
 
     db.commit()
+    _invalidate_catalog_caches()
     return {"id": report.id, "status": report.status, "action": payload.action}
 
 
@@ -380,6 +526,7 @@ def handle_flag_action(
         details={"flag_id": flag.id, "flag_type": flag.flag_type},
     )
     db.commit()
+    _invalidate_catalog_caches()
     return {"id": flag.id, "status": flag.status, "action": payload.action}
 
 
@@ -407,6 +554,7 @@ def moderate_category(
         reason=payload.note,
     )
     db.commit()
+    _invalidate_catalog_caches()
     return {"id": category_id, "action": payload.action}
 
 
@@ -434,6 +582,7 @@ def moderate_subcategory(
         reason=payload.note,
     )
     db.commit()
+    _invalidate_catalog_caches()
     return {"id": subcategory_id, "action": payload.action}
 
 
@@ -516,6 +665,7 @@ async def moderate_edit_item(
         db.commit()
         delete_photo_files(*old_files)
 
+    _invalidate_catalog_caches()
     updated = db.scalar(
         select(Item)
         .where(Item.id == item_id)
@@ -642,6 +792,7 @@ def merge_duplicate_items(
         },
     )
     db.commit()
+    _invalidate_catalog_caches()
     delete_photo_files(*photo_files)
 
     return {
@@ -687,6 +838,9 @@ def list_users_for_moderation(
                 "frozen_until": u.frozen_until,
                 "freeze_reason": u.freeze_reason,
                 "warnings_count": u.warnings_count,
+                "approval_status": u.approval_status,
+                "registration_reason": u.registration_reason,
+                "rejection_reason": u.rejection_reason,
                 "created_at": u.created_at,
             }
             for u in users
@@ -718,6 +872,7 @@ def set_user_shadowban(
         details={"username": target.username},
     )
     db.commit()
+    _invalidate_catalog_caches()
     return {"user_id": target.id, "is_shadowbanned": target.is_shadowbanned}
 
 

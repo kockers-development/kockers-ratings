@@ -78,7 +78,12 @@ def get_auth_context(
 def get_current_user(
     auth: AuthContext = Depends(get_auth_context),
 ) -> User:
-    """Return the authenticated User or raise HTTP 401."""
+    """Return the authenticated approved User or raise HTTP 401/403."""
+    if getattr(auth.user, "approval_status", "approved") != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Аккаунт не подтверждён администратором",
+        )
     return auth.user
 
 
@@ -86,11 +91,14 @@ def get_optional_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User | None:
-    """Return the authenticated User if a valid Bearer token is provided, else None."""
+    """Return the authenticated approved User if a valid Bearer token is provided, else None."""
     if credentials is None or not credentials.credentials:
         return None
     try:
-        return _resolve_auth_context(credentials.credentials, db).user
+        user = _resolve_auth_context(credentials.credentials, db).user
+        if getattr(user, "approval_status", "approved") != "approved":
+            return None
+        return user
     except HTTPException:
         return None
 

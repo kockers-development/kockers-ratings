@@ -129,10 +129,23 @@ async function login(email, password) {
   }
 }
 
-async function register(username, email, password) {
+async function register(username, email, password, registrationReason) {
   state.loading = true;
   try {
-    const { data } = await api.post('/auth/register', { username, email, password });
+    const response = await api.post('/auth/register', {
+      username,
+      email,
+      password,
+      registration_reason: registrationReason,
+    });
+    const data = response?.data || {};
+    if (data?.status === 'pending_approval' || (response?.status === 202 && !data?.token) || !data?.token) {
+      return {
+        pendingApproval: true,
+        message: data?.message || '',
+        email: data?.email || email,
+      };
+    }
     setSession(data.user, data.token);
     state.initialized = true;
     broadcastAuthSync('login');

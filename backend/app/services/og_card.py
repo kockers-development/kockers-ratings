@@ -1185,3 +1185,313 @@ def render_user_og(
     buf = BytesIO()
     canvas.convert("RGB").save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
+
+def render_site_og(
+    title: str | None = None,
+    subtitle: str | None = None,
+    badge_text: str | None = None,
+) -> bytes:
+    """Render a 1200x630 branded OG card PNG for the main site or category/subcategory pages."""
+    _, palette = _get_palette("default")
+    canvas = _create_paper_canvas()
+    _draw_zine_deck(canvas, palette, "RATE EVERYTHING // KOCKERS")
+
+    _paste_sticker_poster(
+        canvas,
+        None,
+        box=(78, 83, 388, 533),
+        radius=22,
+        fallback_title="1—25",
+        fallback_sub="6 RANKS // 7 CRITERIA",
+    )
+
+    draw = ImageDraw.Draw(canvas)
+    col_x = 426
+    col_right = 1054
+    col_w = col_right - col_x
+
+    # 1. Top die-cut badge
+    f_badge = _load_font(17, "mono")
+    resolved_badge = strip_markdown(badge_text) or (
+        "KOCKERS // CATALOG" if title else "KOCKERS RATINGS // 25.00 SCALE"
+    )
+    badge_box = _draw_diecut_pill(draw, col_x, 76, resolved_badge, f_badge, fill=LIME_COLOR)
+
+    # 2. Title + signature dual underline
+    resolved_title = strip_markdown(title) or "KOCKERS RATINGS"
+    title_y = badge_box[3] + 22
+    title_lines, f_title = _fit_title_lines(draw, resolved_title, col_w)
+    last_line_w = 220
+    cur_y = title_y
+    line_gap = 8
+    for ln in title_lines:
+        lw, lh, lox, loy = _text_size(draw, ln, f_title)
+        draw.text((col_x - lox, cur_y - loy), ln, fill=INK_COLOR, font=f_title)
+        last_line_w = lw
+        cur_y += lh + line_gap
+
+    underline_bottom = _draw_graffiti_underline(
+        canvas,
+        col_x,
+        cur_y - line_gap + 8,
+        width=last_line_w,
+        primary_color=LIME_COLOR,
+        secondary_color=COBALT_COLOR,
+    )
+    draw = ImageDraw.Draw(canvas)
+
+    # 3. Scale pill + optional subtitle or rank strip
+    cursor_y = underline_bottom + 20
+    f_scale = _load_font(38, "display")
+    f_unit = _load_font(20, "mono")
+    scale_str = "1.00 — 25.00"
+    unit_str = "SCALE"
+    sb = draw.textbbox((0, 0), scale_str, font=f_scale, anchor="ls")
+    ub = draw.textbbox((0, 0), unit_str, font=f_unit, anchor="ls")
+    scale_w = sb[2] - sb[0]
+    unit_w = ub[2] - ub[0]
+    pad_x = 24
+    pill_h = 64
+    scale_pill_w = pad_x * 2 + scale_w + 12 + unit_w
+    _draw_street_pill(
+        draw,
+        (col_x, cursor_y, col_x + scale_pill_w, cursor_y + pill_h),
+        fill=LIME_COLOR,
+        outline=INK_COLOR,
+        border_width=3,
+        shadow_offset=(5, 5),
+    )
+    ascent = max(-sb[1], -ub[1])
+    descent = max(sb[3], ub[3], 0)
+    baseline_y = cursor_y + (pill_h + ascent - descent) // 2
+    draw.text(
+        (col_x + pad_x - sb[0], baseline_y),
+        scale_str,
+        fill=INK_COLOR,
+        font=f_scale,
+        anchor="ls",
+    )
+    draw.text(
+        (col_x + pad_x + scale_w + 12 - ub[0], baseline_y),
+        unit_str,
+        fill=INK_COLOR,
+        font=f_unit,
+        anchor="ls",
+    )
+
+    cursor_y += pill_h + 18
+
+    # 4. Subtitle quote card OR 6-rank badge row
+    footer_y = 496
+    clean_sub = strip_markdown(subtitle)
+    if clean_sub:
+        avail_h = footer_y - cursor_y - 14
+        if avail_h >= 54:
+            max_lines = 2 if avail_h >= 96 else 1
+            _draw_quote_card(
+                draw,
+                col_x,
+                cursor_y,
+                col_w,
+                clean_sub,
+                _load_font(21, "body"),
+                max_lines=max_lines,
+            )
+    else:
+        f_rank = _load_font(14, "mono")
+        ranks = ("DIRT", "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND")
+        rx = col_x
+        ry = cursor_y + 4
+        r_pad_x = 13
+        r_h = 34
+        r_gap = 8
+        for rk in ranks:
+            r_pal = TIER_PALETTES[rk.lower()]
+            rw, rh, rox, roy = _text_size(draw, rk, f_rank)
+            pw = rw + r_pad_x * 2
+            if rx + pw > col_right and rx > col_x:
+                rx = col_x
+                ry += r_h + 10
+            if ry + r_h <= footer_y - 12:
+                _draw_street_pill(
+                    draw,
+                    (rx, ry, rx + pw, ry + r_h),
+                    fill=r_pal.accent,
+                    outline=INK_COLOR,
+                    border_width=2,
+                    shadow_offset=(3, 3),
+                )
+                draw.text(
+                    (rx + r_pad_x - rox, ry + (r_h - rh) // 2 - roy),
+                    rk,
+                    fill=r_pal.badge_ink,
+                    font=f_rank,
+                )
+                rx += pw + r_gap
+
+    # 5. Footer row
+    _draw_footer(
+        draw,
+        col_x,
+        col_right,
+        footer_y,
+        "RATE EVERYTHING // 7 CRITERIA",
+        accent=LIME_COLOR,
+    )
+
+    buf = BytesIO()
+    canvas.convert("RGB").save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def render_collection_og(
+    title: str,
+    username: str,
+    items_count: int,
+    kind: str = "list",
+    description: str | None = None,
+    cover_rel_path: str | None = None,
+) -> bytes:
+    """Render a 1200x630 OG card PNG for a public collection or tierlist."""
+    is_tierlist = (kind or "").strip().lower() == "tierlist"
+    kind_label = "TIERLIST" if is_tierlist else "COLLECTION"
+    _, palette = _get_palette("gold" if is_tierlist else "diamond")
+    canvas = _create_paper_canvas()
+    _draw_zine_deck(canvas, palette, f"{kind_label} // KOCKERS")
+
+    _paste_sticker_poster(
+        canvas,
+        cover_rel_path,
+        box=(78, 83, 388, 533),
+        radius=22,
+        fallback_title="LIST",
+        fallback_sub=f"{kind_label} // ZINE",
+    )
+
+    draw = ImageDraw.Draw(canvas)
+    col_x = 426
+    col_right = 1054
+    col_w = col_right - col_x
+
+    # 1. Top die-cut badge
+    f_badge = _load_font(17, "mono")
+    badge_box = _draw_diecut_pill(
+        draw, col_x, 76, f"KOCKERS // {kind_label}", f_badge, fill=LIME_COLOR
+    )
+
+    # 2. Collection title + dual graffiti underline
+    title_y = badge_box[3] + 22
+    title_lines, f_title = _fit_title_lines(draw, title, col_w)
+    last_line_w = 180
+    cur_y = title_y
+    line_gap = 8
+    for ln in title_lines:
+        lw, lh, lox, loy = _text_size(draw, ln, f_title)
+        draw.text((col_x - lox, cur_y - loy), ln, fill=INK_COLOR, font=f_title)
+        last_line_w = lw
+        cur_y += lh + line_gap
+
+    underline_bottom = _draw_graffiti_underline(
+        canvas,
+        col_x,
+        cur_y - line_gap + 8,
+        width=last_line_w,
+        primary_color=LIME_COLOR,
+        secondary_color=palette.accent,
+    )
+    draw = ImageDraw.Draw(canvas)
+
+    # 3. Items count pill + kind pill
+    pill_y = underline_bottom + 20
+    f_count = _load_font(42, "display")
+    f_lbl = _load_font(20, "mono")
+    cnt_str = str(items_count)
+    lbl_str = "ITEMS"
+    cb = draw.textbbox((0, 0), cnt_str, font=f_count, anchor="ls")
+    lb = draw.textbbox((0, 0), lbl_str, font=f_lbl, anchor="ls")
+    cnt_w = cb[2] - cb[0]
+    lbl_w = lb[2] - lb[0]
+    pad_x = 24
+    pill_h = 68
+    cnt_pill_w = pad_x * 2 + cnt_w + 10 + lbl_w
+    _draw_street_pill(
+        draw,
+        (col_x, pill_y, col_x + cnt_pill_w, pill_y + pill_h),
+        fill=palette.accent,
+        outline=INK_COLOR,
+        border_width=3,
+        shadow_offset=(5, 5),
+    )
+    ascent = max(-cb[1], -lb[1])
+    descent = max(cb[3], lb[3], 0)
+    baseline_y = pill_y + (pill_h + ascent - descent) // 2
+    draw.text(
+        (col_x + pad_x - cb[0], baseline_y),
+        cnt_str,
+        fill=palette.badge_ink,
+        font=f_count,
+        anchor="ls",
+    )
+    draw.text(
+        (col_x + pad_x + cnt_w + 10 - lb[0], baseline_y),
+        lbl_str,
+        fill=palette.badge_ink,
+        font=f_lbl,
+        anchor="ls",
+    )
+
+    kind_x = col_x + cnt_pill_w + 16
+    f_kind = _load_font(20, "mono")
+    kw, kh, kox, koy = _text_size(draw, kind_label, f_kind)
+    kind_w = kw + 40
+    kind_h = 54
+    kind_y = pill_y + (pill_h - kind_h) // 2
+    if kind_x + kind_w <= col_right:
+        _draw_street_pill(
+            draw,
+            (kind_x, kind_y, kind_x + kind_w, kind_y + kind_h),
+            fill=palette.soft,
+            outline=INK_COLOR,
+            border_width=3,
+            shadow_offset=(4, 4),
+        )
+        draw.text(
+            (kind_x + 20 - kox, kind_y + (kind_h - kh) // 2 - koy),
+            kind_label,
+            fill=INK_COLOR,
+            font=f_kind,
+        )
+
+    # 4. Optional description quote box
+    footer_y = 496
+    clean_desc = strip_markdown(description)
+    if clean_desc:
+        quote_y = pill_y + pill_h + 22
+        avail_h = footer_y - quote_y - 16
+        if avail_h >= 54:
+            max_lines = 3 if avail_h >= 136 else (2 if avail_h >= 88 else 1)
+            _draw_quote_card(
+                draw,
+                col_x,
+                quote_y,
+                col_w,
+                clean_desc,
+                _load_font(21, "body"),
+                max_lines=max_lines,
+            )
+
+    # 5. Footer row
+    clean_user = strip_markdown(username) or "critic"
+    _draw_footer(
+        draw,
+        col_x,
+        col_right,
+        footer_y,
+        f"BY @{clean_user}",
+        accent=LIME_COLOR,
+    )
+
+    buf = BytesIO()
+    canvas.convert("RGB").save(buf, format="PNG", optimize=True)
+    return buf.getvalue()

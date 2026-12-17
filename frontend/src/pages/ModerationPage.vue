@@ -50,15 +50,169 @@
             "
             @click="switchTab(tab.id)"
           >
-            {{ tab.label }}
+            <span>{{ tab.label }}</span>
+            <span
+              v-if="tab.badge !== undefined"
+              class="rounded-full border border-[var(--kr-outline)] px-2 py-0.5 font-mono text-[10px] font-extrabold tabular-nums"
+              :class="
+                tab.badge > 0
+                  ? 'bg-[var(--kr-crimson)] text-white'
+                  : activeTab === tab.id
+                    ? 'bg-black/15 text-current'
+                    : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)]'
+              "
+            >
+              {{ tab.badge }}
+            </span>
           </button>
         </div>
       </div>
     </div>
 
+    <!-- TAB 0: REGISTRATIONS -->
+    <div v-if="activeTab === 'registrations'" class="card-poster space-y-5 rounded-[26px] p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+            {{ t('moderation.registrationsTitle') }}
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-for="f in registrationFilters"
+            :key="f.value"
+            type="button"
+            class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] px-4 py-1.5 font-mono text-xs font-bold uppercase transition-all"
+            :class="
+              registrationFilter === f.value
+                ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                : 'bg-[var(--kr-surface-soft)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+            "
+            @click="setRegistrationFilter(f.value)"
+          >
+            {{ f.label }}
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="registrationStatusMsg"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] px-4 py-3 text-xs font-bold text-[var(--tier-ink)]"
+      >
+        <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ registrationStatusMsg }}</span>
+        <button
+          type="button"
+          class="btn-street h-7 w-7 shrink-0 bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)]"
+          :aria-label="t('common.close')"
+          @click="registrationStatusMsg = ''"
+        >
+          <X class="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <div v-if="loadingRegistrations" class="space-y-3">
+        <div
+          v-for="n in 3"
+          :key="n"
+          class="h-32 animate-pulse rounded-[22px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)]"
+        />
+      </div>
+
+      <p
+        v-else-if="!registrations.length"
+        class="rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)] p-6 text-center text-sm font-medium text-[var(--tier-muted)]"
+      >
+        {{ emptyRegistrationsText }}
+      </p>
+
+      <div v-else class="space-y-4">
+        <article
+          v-for="reg in registrations"
+          :key="reg.id"
+          class="space-y-3.5 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-display text-lg font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                  @{{ reg.username }}
+                </span>
+                <span
+                  class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                  :class="approvalBadgeClass(getApprovalStatus(reg))"
+                >
+                  {{ t(`moderation.approvalStatus.${getApprovalStatus(reg)}`) }}
+                </span>
+              </div>
+              <p class="font-mono text-xs font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ reg.email }}
+                <span v-if="reg.created_at || reg.requested_at">
+                  · {{ t('moderation.submittedAt', { date: formatDateTime(reg.created_at || reg.requested_at) }) }}
+                </span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-if="getApprovalStatus(reg) === 'pending' || getApprovalStatus(reg) === 'rejected'"
+                type="button"
+                :disabled="processingRegistrationId === reg.id"
+                class="btn-street bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                @click="approveUserAccount(reg)"
+              >
+                <Check class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ processingRegistrationId === reg.id ? t('moderation.approvingBtn') : t('moderation.actionApprove') }}</span>
+              </button>
+
+              <button
+                v-if="getApprovalStatus(reg) === 'pending'"
+                type="button"
+                :disabled="processingRegistrationId === reg.id"
+                class="btn-street bg-[var(--kr-crimson)] px-4 py-2 text-xs text-white"
+                @click="openRejectModal(reg)"
+              >
+                <X class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ t('moderation.actionReject') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)]/25 bg-[var(--kr-surface)] p-4">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+              {{ t('moderation.registrationReasonLabel') }}
+            </p>
+            <p class="mt-1.5 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ reg.registration_reason || t('moderation.noReasonProvided') }}
+            </p>
+          </div>
+
+          <div
+            v-if="reg.rejection_reason"
+            class="min-w-0 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-4"
+          >
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--kr-crimson-ink)]">
+              {{ t('moderation.rejectionReasonLabel') }}
+            </p>
+            <p class="mt-1.5 whitespace-pre-wrap text-sm font-medium leading-relaxed text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ reg.rejection_reason }}
+            </p>
+          </div>
+        </article>
+      </div>
+    </div>
+
     <!-- TAB 1: INBOX -->
     <div v-if="activeTab === 'inbox'" class="space-y-6">
-      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        <button
+          type="button"
+          class="card-poster rounded-[22px] p-4 text-left"
+          @click="switchTab('registrations')"
+        >
+          <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statPendingRegistrations') }}</p>
+          <p class="mt-1 font-display text-2xl font-extrabold tabular-nums text-[var(--kr-crimson)]">{{ inbox.counts.pending_registrations || 0 }}</p>
+        </button>
         <div class="card-poster rounded-[22px] p-4">
           <p class="font-mono text-xs font-bold uppercase text-[var(--tier-muted)]">{{ t('moderation.statReports') }}</p>
           <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">{{ inbox.counts.reports }}</p>
@@ -249,6 +403,12 @@
               <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
                 {{ u.role }}
               </span>
+              <span
+                class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                :class="approvalBadgeClass(getApprovalStatus(u))"
+              >
+                {{ t(`moderation.approvalStatus.${getApprovalStatus(u)}`) }}
+              </span>
               <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
                 {{ t('moderation.shadowbanBadge') }}
               </span>
@@ -262,6 +422,16 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-if="getApprovalStatus(u) === 'pending' || getApprovalStatus(u) === 'rejected'"
+              type="button"
+              :disabled="processingRegistrationId === u.id"
+              class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              @click="approveUserAccount(u)"
+            >
+              <Check class="h-3.5 w-3.5 shrink-0" />
+              <span>{{ processingRegistrationId === u.id ? t('moderation.approvingBtn') : t('moderation.approveAccountBtn') }}</span>
+            </button>
             <button
               type="button"
               class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]"
@@ -315,11 +485,99 @@
         </div>
       </div>
     </div>
+
+    <!-- Reject Registration Modal -->
+    <Teleport to="body">
+      <Transition name="page-fade">
+        <div
+          v-if="rejectTarget"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="t('moderation.rejectModalTitle')"
+          @click.self="closeRejectModal"
+        >
+          <div class="w-full max-w-md rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-6 shadow-[8px_8px_0px_var(--kr-shadow)]">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+                {{ t('moderation.rejectModalTitle') }}
+              </h3>
+              <button
+                type="button"
+                class="btn-street h-9 w-9 shrink-0 bg-[var(--kr-surface-soft)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('common.close')"
+                @click="closeRejectModal"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </div>
+
+            <div class="mt-2 min-w-0 space-y-0.5">
+              <p class="text-sm font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ t('moderation.rejectModalDesc', { username: rejectTarget.username }) }}
+              </p>
+              <p class="font-mono text-xs font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ rejectTarget.email }}
+              </p>
+            </div>
+
+            <form class="mt-4 space-y-4" @submit.prevent="submitRejectRegistration">
+              <div>
+                <div class="mb-1.5 flex items-baseline justify-between gap-2">
+                  <label for="reject-reason-input" class="font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                    {{ t('moderation.rejectReasonLabel') }}
+                  </label>
+                  <span class="font-mono text-[11px] font-bold text-[var(--tier-muted)]">
+                    {{ t('moderation.rejectReasonMinHint', { count: Math.min(rejectReason.trim().length, 5) }) }}
+                  </span>
+                </div>
+                <textarea
+                  id="reject-reason-input"
+                  v-model="rejectReason"
+                  rows="4"
+                  minlength="5"
+                  maxlength="1000"
+                  required
+                  :placeholder="t('moderation.rejectReasonPlaceholder')"
+                  class="input-street min-h-[112px] resize-y rounded-[20px] py-3"
+                />
+              </div>
+
+              <div
+                v-if="rejectError"
+                class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3 text-xs font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ rejectError }}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  :disabled="rejectSubmitting"
+                  class="btn-street bg-[var(--kr-surface-soft)] px-4 py-2 text-xs text-[var(--tier-ink)]"
+                  @click="closeRejectModal"
+                >
+                  {{ t('common.cancel') }}
+                </button>
+                <button
+                  type="submit"
+                  :disabled="rejectSubmitting || rejectReason.trim().length < 5"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                >
+                  {{ rejectSubmitting ? t('moderation.rejectingBtn') : t('moderation.rejectConfirmBtn') }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { Check, X } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -329,13 +587,38 @@ import StreetSelect from '@/components/StreetSelect.vue';
 import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
 
-const activeTab = ref('inbox');
+const activeTab = ref('registrations');
+
+const inbox = reactive({
+  counts: {
+    reports: 0,
+    auto_flags: 0,
+    pending_categories: 0,
+    pending_subcategories: 0,
+    pending_registrations: 0,
+  },
+  reports: [],
+  auto_flags: [],
+  pending_categories: [],
+  pending_subcategories: [],
+});
 
 const tabs = computed(() => [
+  {
+    id: 'registrations',
+    label: t('moderation.tabRegistrations'),
+    badge: inbox.counts.pending_registrations || 0,
+  },
   { id: 'inbox', label: t('moderation.tabInbox') },
   { id: 'items', label: t('moderation.tabItems') },
   { id: 'users', label: t('moderation.tabUsers') },
   { id: 'audit', label: t('moderation.tabAudit') },
+]);
+
+const registrationFilters = computed(() => [
+  { value: 'pending', label: t('moderation.registrationsFilterPending') },
+  { value: 'approved', label: t('moderation.registrationsFilterApproved') },
+  { value: 'rejected', label: t('moderation.registrationsFilterRejected') },
 ]);
 
 const roleOptions = computed(() => [
@@ -346,13 +629,16 @@ const roleOptions = computed(() => [
 
 const isAdmin = computed(() => authStore.user.value?.role === 'admin');
 
-const inbox = reactive({
-  counts: { reports: 0, auto_flags: 0, pending_categories: 0, pending_subcategories: 0 },
-  reports: [],
-  auto_flags: [],
-  pending_categories: [],
-  pending_subcategories: [],
-});
+const registrations = ref([]);
+const registrationFilter = ref('pending');
+const loadingRegistrations = ref(false);
+const processingRegistrationId = ref('');
+const registrationStatusMsg = ref('');
+
+const rejectTarget = ref(null);
+const rejectReason = ref('');
+const rejectSubmitting = ref(false);
+const rejectError = ref('');
 
 const users = ref([]);
 const userQuery = ref('');
@@ -361,12 +647,162 @@ const auditLogs = ref([]);
 const mergeForm = reactive({ source_item_id: '', target_item_id: '', reason: '' });
 const editForm = reactive({ item_id: '', title: '', subcategory_id: '', reason: '' });
 
+const emptyRegistrationsText = computed(() => {
+  if (registrationFilter.value === 'approved') return t('moderation.registrationsEmptyApproved');
+  if (registrationFilter.value === 'rejected') return t('moderation.registrationsEmptyRejected');
+  return t('moderation.registrationsEmptyPending');
+});
+
+function getApprovalStatus(entity) {
+  const status = String(entity?.approval_status || entity?.status || 'approved').toLowerCase();
+  if (status === 'pending' || status === 'approved' || status === 'rejected') {
+    return status;
+  }
+  return 'approved';
+}
+
+function approvalBadgeClass(status) {
+  if (status === 'pending') {
+    return 'bg-[var(--tier-accent-soft)] text-[var(--tier-ink)]';
+  }
+  if (status === 'rejected') {
+    return 'bg-[var(--kr-danger-bg)] text-[var(--kr-crimson-ink)]';
+  }
+  return 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]';
+}
+
+function formatDateTime(iso) {
+  return formatDate(iso, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function resolveEmailNotificationMsg(data, actionType) {
+  const emailFlag = data?.email_sent ?? data?.mail_sent ?? data?.notification_sent;
+  if (emailFlag === true) {
+    return actionType === 'approve'
+      ? t('moderation.approveSuccessEmailSent')
+      : t('moderation.rejectSuccessEmailSent');
+  }
+  if (emailFlag === false) {
+    return actionType === 'approve'
+      ? t('moderation.approveSuccessNoEmail')
+      : t('moderation.rejectSuccessNoEmail');
+  }
+  return actionType === 'approve'
+    ? t('moderation.approveSuccess')
+    : t('moderation.rejectSuccess');
+}
+
 async function loadInbox() {
   try {
     const { data } = await api.get('/moderation/inbox');
     Object.assign(inbox, data);
+    if (data?.counts) {
+      inbox.counts = {
+        reports: data.counts.reports || 0,
+        auto_flags: data.counts.auto_flags || 0,
+        pending_categories: data.counts.pending_categories || 0,
+        pending_subcategories: data.counts.pending_subcategories || 0,
+        pending_registrations: data.counts.pending_registrations || 0,
+      };
+    }
   } catch (err) {
     toast.error(extractApiError(err, t('moderation.loadInboxErr')));
+  }
+}
+
+async function loadRegistrations() {
+  loadingRegistrations.value = true;
+  try {
+    const { data } = await api.get('/moderation/registrations', {
+      params: { status: registrationFilter.value },
+    });
+    registrations.value = data?.registrations || data?.users || data?.items || [];
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.loadRegistrationsErr')));
+  } finally {
+    loadingRegistrations.value = false;
+  }
+}
+
+function setRegistrationFilter(status) {
+  if (registrationFilter.value === status) return;
+  registrationFilter.value = status;
+  registrationStatusMsg.value = '';
+  loadRegistrations();
+}
+
+async function approveUserAccount(user) {
+  if (!user?.id || processingRegistrationId.value) return;
+  processingRegistrationId.value = user.id;
+  try {
+    const { data } = await api.post(`/moderation/users/${safePathSegment(user.id)}/approve`);
+    const msg = resolveEmailNotificationMsg(data, 'approve');
+    if ((data?.email_sent ?? data?.mail_sent ?? data?.notification_sent) === false) {
+      toast.info(msg);
+    } else {
+      toast.success(msg);
+    }
+    registrationStatusMsg.value = msg;
+    if ('approval_status' in user) {
+      user.approval_status = data?.approval_status || 'approved';
+    }
+    await Promise.all([
+      loadInbox(),
+      activeTab.value === 'registrations' ? loadRegistrations() : Promise.resolve(),
+      activeTab.value === 'users' ? loadUsers() : Promise.resolve(),
+    ]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.approveFailed')));
+  } finally {
+    processingRegistrationId.value = '';
+  }
+}
+
+function openRejectModal(reg) {
+  rejectTarget.value = reg;
+  rejectReason.value = '';
+  rejectError.value = '';
+}
+
+function closeRejectModal() {
+  if (rejectSubmitting.value) return;
+  rejectTarget.value = null;
+  rejectReason.value = '';
+  rejectError.value = '';
+}
+
+async function submitRejectRegistration() {
+  if (!rejectTarget.value || rejectSubmitting.value) return;
+  const trimmed = rejectReason.value.trim();
+  if (trimmed.length < 5) return;
+
+  rejectSubmitting.value = true;
+  rejectError.value = '';
+  try {
+    const targetId = rejectTarget.value.id;
+    const { data } = await api.post(`/moderation/users/${safePathSegment(targetId)}/reject`, {
+      reason: trimmed,
+    });
+    const msg = resolveEmailNotificationMsg(data, 'reject');
+    if ((data?.email_sent ?? data?.mail_sent ?? data?.notification_sent) === false) {
+      toast.info(msg);
+    } else {
+      toast.success(msg);
+    }
+    registrationStatusMsg.value = msg;
+    rejectTarget.value = null;
+    rejectReason.value = '';
+    await Promise.all([loadInbox(), loadRegistrations()]);
+  } catch (err) {
+    rejectError.value = extractApiError(err, t('moderation.rejectFailed'));
+  } finally {
+    rejectSubmitting.value = false;
   }
 }
 
@@ -392,9 +828,16 @@ async function loadAudit() {
 
 function switchTab(id) {
   activeTab.value = id;
-  if (id === 'inbox') loadInbox();
-  else if (id === 'users') loadUsers();
-  else if (id === 'audit') loadAudit();
+  if (id === 'registrations') {
+    loadInbox();
+    loadRegistrations();
+  } else if (id === 'inbox') {
+    loadInbox();
+  } else if (id === 'users') {
+    loadUsers();
+  } else if (id === 'audit') {
+    loadAudit();
+  }
 }
 
 async function reportAction(id, action) {
@@ -509,5 +952,19 @@ async function changeRole(u, role) {
   }
 }
 
-onMounted(loadInbox);
+function onRejectModalKeydown(e) {
+  if (e.key === 'Escape' && rejectTarget.value) {
+    closeRejectModal();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onRejectModalKeydown);
+  loadInbox();
+  loadRegistrations();
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onRejectModalKeydown);
+});
 </script>

@@ -8,6 +8,7 @@ import SearchPage from '@/pages/SearchPage.vue';
 import FavoritesPage from '@/pages/FavoritesPage.vue';
 import LoginPage from '@/pages/LoginPage.vue';
 import RegisterPage from '@/pages/RegisterPage.vue';
+import ResetPasswordPage from '@/pages/ResetPasswordPage.vue';
 import ProfilePage from '@/pages/ProfilePage.vue';
 import CategoriesPage from '@/pages/CategoriesPage.vue';
 import SubcategoriesPage from '@/pages/SubcategoriesPage.vue';
@@ -59,6 +60,11 @@ const routes = [
     name: 'login',
     component: LoginPage,
     meta: { guestOnly: true },
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: ResetPasswordPage,
   },
   {
     path: '/profile',

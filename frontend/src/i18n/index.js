@@ -313,6 +313,28 @@ const EXACT_API_ERRORS_RU = {
     'Нельзя снять права у последнего администратора.',
   'Too many requests. Please try again later.':
     'Слишком много запросов. Попробуйте чуть позже.',
+  'Account is pending administrator approval':
+    'Заявка на регистрацию ещё проверяется администратором.',
+  'Your account is pending administrator approval':
+    'Заявка на регистрацию ещё проверяется администратором.',
+  'Account is pending approval':
+    'Заявка на регистрацию ещё проверяется администратором.',
+  'Account registration was rejected':
+    'Заявка на регистрацию отклонена.',
+  'Your registration request was rejected':
+    'Заявка на регистрацию отклонена.',
+  'Invalid or expired password reset token':
+    'Ссылка для смены пароля недействительна или устарела.',
+  'Invalid or expired reset token':
+    'Ссылка для смены пароля недействительна или устарела.',
+  'Password reset token has expired':
+    'Срок действия ссылки для смены пароля истёк.',
+  'Password reset token has already been used':
+    'Эта ссылка для смены пароля уже использована.',
+  'Registration reason must be at least 10 characters long':
+    'Напиши хотя бы 10 символов о цели регистрации.',
+  'Rejection reason must be at least 5 characters long':
+    'Укажи причину отказа — минимум 5 символов.',
 };
 
 /**
