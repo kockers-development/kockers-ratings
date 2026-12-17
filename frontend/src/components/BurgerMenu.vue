@@ -3,17 +3,17 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex flex-col border-4 border-[var(--kr-outline)] p-6 lg:hidden"
+        class="fixed inset-0 z-50 box-border flex w-full max-w-full flex-col overflow-x-hidden border-4 border-[var(--kr-outline)] p-4 sm:p-6 lg:hidden"
         :style="{ backgroundColor: drawerBg }"
       >
-        <div class="flex items-center justify-between border-b-2 border-[var(--kr-outline)] pb-4">
-          <div class="flex items-center gap-2.5">
+        <div class="flex items-center justify-between gap-2 border-b-2 border-[var(--kr-outline)] pb-4">
+          <div class="flex min-w-0 items-center gap-2.5">
             <BrandLogo class="h-8 w-8 shrink-0" />
-            <span class="font-display text-xl font-extrabold text-[var(--tier-ink)]">RATINGS</span>
+            <span class="truncate font-display text-xl font-extrabold text-[var(--tier-ink)]">RATINGS</span>
           </div>
           <button
             type="button"
-            class="btn-street bg-[var(--kr-surface)] p-2 text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+            class="btn-street shrink-0 bg-[var(--kr-surface)] p-2 text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
             :aria-label="t('nav.closeMenu')"
             @click="emit('close')"
           >
@@ -21,12 +21,12 @@
           </button>
         </div>
 
-        <nav class="mt-6 flex flex-1 flex-col gap-3 overflow-y-auto" :aria-label="t('nav.mobileNav')">
+        <nav class="-mx-1.5 mt-6 flex flex-1 flex-col gap-3 overflow-y-auto px-1.5 pb-2" :aria-label="t('nav.mobileNav')">
           <router-link
             v-for="item in links"
             :key="item.to"
             :to="item.to"
-            class="card-poster flex items-center justify-between px-5 py-4 text-lg font-bold"
+            class="card-poster flex items-center justify-start gap-3 px-5 py-4 text-lg font-bold"
             :class="
               route.path === item.to || (item.to !== '/' && route.path.startsWith(item.to))
                 ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
@@ -34,11 +34,8 @@
             "
             @click="emit('close')"
           >
-            <span class="flex min-w-0 items-center gap-3">
-              <component :is="item.icon" class="h-5 w-5 shrink-0" />
-              <span class="truncate">{{ item.label }}</span>
-            </span>
-            <ArrowUpRight class="h-4 w-4 shrink-0" />
+            <component :is="item.icon" class="h-5 w-5 shrink-0" />
+            <span class="min-w-0 truncate">{{ item.label }}</span>
           </router-link>
         </nav>
 
@@ -110,7 +107,6 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
-  ArrowUpRight,
   Flame,
   FolderKanban,
   GitCompareArrows,

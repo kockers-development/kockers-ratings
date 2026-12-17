@@ -645,7 +645,19 @@ def update_profile(
         current_user.username = payload.username
 
     if "bio" in fields_set:
-        current_user.bio = payload.bio
+        if current_user.bio_locked:
+            if (payload.bio or None) != (current_user.bio or None):
+                detail = (
+                    f"Profile bio editing is locked: {current_user.bio_lock_reason}"
+                    if current_user.bio_lock_reason
+                    else "Profile bio editing is locked"
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=detail,
+                )
+        else:
+            current_user.bio = payload.bio
 
     if "card_theme" in fields_set and payload.card_theme is not None:
         current_user.card_theme = payload.card_theme
@@ -753,6 +765,19 @@ def update_profile(
     return UserOut.model_validate(current_user)
 
 
+def _assert_avatar_not_locked(user: User) -> None:
+    if user.avatar_locked:
+        detail = (
+            f"Avatar editing is locked: {user.avatar_lock_reason}"
+            if user.avatar_lock_reason
+            else "Avatar editing is locked"
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail,
+        )
+
+
 @router.post("/profile/avatar", response_model=UserOut)
 async def upload_avatar(
     file: UploadFile = File(...),
@@ -760,6 +785,7 @@ async def upload_avatar(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """Upload and process a square 320x320 avatar image for the authenticated user."""
+    _assert_avatar_not_locked(current_user)
     check_rate_limit_window(
         f"auth:avatar:user:{current_user.id}", limit=10, window_seconds=300
     )
@@ -785,6 +811,7 @@ def delete_avatar(
     db: Session = Depends(get_db),
 ) -> UserOut:
     """Remove the authenticated user's custom avatar."""
+    _assert_avatar_not_locked(current_user)
     old_avatar_url = current_user.avatar_url
     current_user.avatar_url = None
     db.commit()

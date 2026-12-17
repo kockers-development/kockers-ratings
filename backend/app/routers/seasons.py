@@ -5,9 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import get_optional_user, require_admin
 from app.models.progression import SeasonPick, SeasonTrophy
 from app.models.user import User
+from app.services.progression import get_user_season_stats_summary
 from app.services.seasons import (
     finalize_season,
     get_current_season_info,
@@ -33,10 +34,18 @@ def _is_season_finalized(db: Session, season_code: str) -> bool:
 
 
 @router.get("/current")
-def get_current_season(db: Session = Depends(get_db)) -> dict[str, Any]:
+def get_current_season(
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
     """Return metadata for the currently active season."""
     info = get_current_season_info()
     info["is_finalized"] = _is_season_finalized(db, info["season_code"])
+    info["user_progress"] = (
+        get_user_season_stats_summary(db, current_user.id, info["season_code"])
+        if current_user is not None
+        else None
+    )
     return info
 
 

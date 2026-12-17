@@ -408,6 +408,22 @@ def handle_rating_reaction(
             sync_user_achievements(db, author)
 
 
+def _resolve_season_tier(
+    rank_position: int | None, season_kxp: int
+) -> str | None:
+    if rank_position == 1:
+        return "SEASON_CHAMPION"
+    if rank_position == 2:
+        return "TOP_2"
+    if rank_position == 3:
+        return "TOP_3"
+    if rank_position is not None and 4 <= rank_position <= 20:
+        return "TOP_20_STICKER"
+    if season_kxp > 0:
+        return "FINISHER"
+    return None
+
+
 def get_user_season_stats_summary(
     db: Session, user_id: str, season_code: str | None = None
 ) -> dict[str, Any]:
@@ -431,6 +447,7 @@ def get_user_season_stats_summary(
             "ratings_count": 0,
             "quality_reviews_count": 0,
             "rank_position": None,
+            "tier": None,
         }
 
     higher_count = (
@@ -450,16 +467,18 @@ def get_user_season_stats_summary(
         if (stats.season_kxp > 0 or stats.ratings_count > 0)
         else None
     )
+    season_kxp = int(stats.season_kxp or 0)
 
     return {
         "season_code": canonical,
         "label": meta["label"],
         "year": stats.year,
         "season_name": stats.season_name,
-        "season_kxp": int(stats.season_kxp or 0),
+        "season_kxp": season_kxp,
         "ratings_count": int(stats.ratings_count or 0),
         "quality_reviews_count": int(stats.quality_reviews_count or 0),
         "rank_position": rank_pos,
+        "tier": _resolve_season_tier(rank_pos, season_kxp),
     }
 
 

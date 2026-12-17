@@ -3,6 +3,7 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import case, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -34,9 +35,22 @@ from app.services.cache import (
 from app.services.catalog_presenter import build_items_out
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
-from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1/categories", tags=["Categories"])
+
+
+def _ensure_category_name_available(
+    db: Session, name: str, *, exclude_id: str | None = None
+) -> None:
+    """Reject exact duplicate category names with HTTP 409."""
+    stmt = select(Category.id).where(Category.name == name)
+    if exclude_id is not None:
+        stmt = stmt.where(Category.id != exclude_id)
+    if db.scalar(stmt) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Category with this name already exists",
+        )
 
 
 @router.get("", response_model=list[CategoryOut])
@@ -301,18 +315,25 @@ def create_category(
     current_user: User = Depends(ensure_not_frozen),
     db: Session = Depends(get_db),
 ) -> CategoryOut:
-    """Create a new top-level category with Trust Level, semantic uniqueness and rate-limiting."""
+    """Create a new top-level category with Trust Level, exact name uniqueness, and rate-limiting."""
     if is_newcomer(db, current_user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="New accounts must wait 24 hours and post at least 3 ratings before creating categories",
         )
-    ensure_smart_unique_title(db, Category, Category.name, payload.name)
+    _ensure_category_name_available(db, payload.name)
     check_rate_limit(f"category:create:{current_user.id}")
 
     category = Category(name=payload.name, created_by=current_user.id, status="approved")
     db.add(category)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Category with this name already exists",
+        ) from exc
     db.refresh(category)
     cache_invalidate_prefix("categories:")
     cache_invalidate_prefix("subcategories:")
@@ -342,9 +363,7 @@ def update_category(
         )
 
     clean_name = payload.name
-    ensure_smart_unique_title(
-        db, Category, Category.name, clean_name, exclude_id=cat.id
-    )
+    _ensure_category_name_available(db, clean_name, exclude_id=cat.id)
 
     old_name = cat.name
     cat.name = clean_name
@@ -359,7 +378,14 @@ def update_category(
             ),
         )
     )
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Category with this name already exists",
+        ) from exc
     db.refresh(cat)
     cache_invalidate_prefix("categories:")
     cache_invalidate_prefix("subcategories:")

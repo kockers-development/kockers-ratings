@@ -1,9 +1,11 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from io import BytesIO
 import logging
 from pathlib import Path
 import re
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -65,7 +67,18 @@ TIER_PALETTES: dict[str, TierPalette] = {
     "silver": TierPalette("#94A3B8", "#F1F5F9", INK_COLOR),
     "bronze": TierPalette("#FB923C", "#FFEDD5", INK_COLOR),
     "dirt": TierPalette("#D97706", "#FEF3C7", INK_COLOR),
+    "unrated": TierPalette("#E2E8F0", "#F8FAFC", INK_COLOR),
     "default": TierPalette(LIME_COLOR, "#DCFCE7", INK_COLOR),
+}
+
+_BUNDLED_FONTS_DIR = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+
+_BUNDLED_FONT_FILES: dict[str, str] = {
+    "display": "Unbounded-Bold.ttf",
+    "bold": "Manrope-Bold.ttf",
+    "regular": "Manrope-Medium.ttf",
+    "body": "Manrope-Medium.ttf",
+    "mono": "JetBrainsMono-Bold.ttf",
 }
 
 _FONT_CANDIDATES: dict[str, list[tuple[str, str | None]]] = {
@@ -76,6 +89,22 @@ _FONT_CANDIDATES: dict[str, list[tuple[str, str | None]]] = {
         ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", None),
         ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", None),
         ("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", None),
+    ],
+    "bold": [
+        ("C:/Windows/Fonts/segoeuib.ttf", None),
+        ("C:/Windows/Fonts/arialbd.ttf", None),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", None),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", None),
+        ("/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf", None),
+    ],
+    "regular": [
+        ("C:/Windows/Fonts/seguisb.ttf", None),
+        ("C:/Windows/Fonts/segoeui.ttf", None),
+        ("C:/Windows/Fonts/bahnschrift.ttf", "SemiBold"),
+        ("C:/Windows/Fonts/arial.ttf", None),
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", None),
+        ("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", None),
+        ("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf", None),
     ],
     "body": [
         ("C:/Windows/Fonts/seguisb.ttf", None),
@@ -91,6 +120,7 @@ _FONT_CANDIDATES: dict[str, list[tuple[str, str | None]]] = {
         ("C:/Windows/Fonts/bahnschrift.ttf", "SemiBold Condensed"),
         ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf", None),
         ("/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf", None),
+        ("/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf", None),
         ("C:/Windows/Fonts/arialbd.ttf", None),
     ],
 }
@@ -138,7 +168,9 @@ def strip_markdown(text: str | None) -> str:
 
 def _get_palette(rank_or_theme: str | None) -> tuple[str, TierPalette]:
     key = (rank_or_theme or "").strip().lower()
-    if key in ("", "lime", "unrated", "default"):
+    if key == "unrated":
+        return ("Без оценок".upper(), TIER_PALETTES["unrated"])
+    if key in ("", "lime", "default"):
         return ("KOCKERS", TIER_PALETTES["default"])
     palette = TIER_PALETTES.get(key)
     if palette is None:
@@ -170,6 +202,14 @@ def _blend_rgb(c1: str, c2: str, t: float) -> tuple[int, int, int]:
 def _load_font(
     size: int, kind: str = "display"
 ) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    bundled_name = _BUNDLED_FONT_FILES.get(kind, _BUNDLED_FONT_FILES["display"])
+    bundled_path = _BUNDLED_FONTS_DIR / bundled_name
+    if bundled_path.is_file():
+        try:
+            return ImageFont.truetype(str(bundled_path), size=size)
+        except OSError:
+            pass
+
     candidates = _FONT_CANDIDATES.get(kind, _FONT_CANDIDATES["display"])
     for path, variation in candidates:
         if Path(path).is_file():
@@ -183,7 +223,10 @@ def _load_font(
                 return font
             except OSError:
                 continue
-    return ImageFont.load_default()
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
 
 
 def _text_size(
@@ -507,6 +550,28 @@ def _draw_missing_poster(
     canvas.paste(poster, (x1, y1), mask)
 
 
+_DEFAULT_VERCEL_BLOB_BASE = "https://mwsmkvi2ckom8vlo.public.blob.vercel-storage.com"
+
+
+def _resolve_media_reference(ref: str | None) -> str | None:
+    if not ref:
+        return None
+    clean = ref.strip()
+    if not clean:
+        return None
+    if clean.startswith("/storage/"):
+        rel = clean[len("/storage/") :].lstrip("/\\")
+        return rel or None
+    if clean.startswith("/media/"):
+        rel = clean[len("/media/") :].lstrip("/\\")
+        if not rel:
+            return None
+        if _resolve_storage_file(rel) is not None:
+            return rel
+        return f"{_DEFAULT_VERCEL_BLOB_BASE}/{rel.replace('\\', '/')}"
+    return clean
+
+
 def _resolve_storage_file(rel_path: str | None) -> Path | None:
     if not rel_path:
         return None
@@ -581,7 +646,7 @@ def _paste_sticker_poster(
     )
 
     loaded = False
-    clean_ref = (rel_path or "").strip()
+    clean_ref = _resolve_media_reference(rel_path) or ""
     if clean_ref.startswith(("https://", "http://")):
         remote_img = _load_remote_blob_image(clean_ref)
         if remote_img is not None:
@@ -744,18 +809,19 @@ def _draw_quote_card(
     text: str,
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     max_lines: int = 2,
+    pad_x: int = 20,
+    pad_y: int = 12,
+    line_gap: int = 5,
+    min_line_h: int = 24,
 ) -> int:
     """Render a rounded quote card in `#E6EEFF` with `#0B1536` outline and return bottom Y."""
-    pad_x = 22
-    pad_y = 15
     lines, _ = _wrap_text(draw, text, font, max_width - pad_x * 2, max_lines=max_lines)
     if not lines:
         return y
 
     line_metrics = [_text_size(draw, ln, font) for ln in lines]
-    line_h = max(28, max(m[1] for m in line_metrics) + 4)
-    gap = 6
-    box_h = pad_y * 2 + len(lines) * line_h + max(0, len(lines) - 1) * gap
+    line_h = max(min_line_h, max(m[1] for m in line_metrics) + 4)
+    box_h = pad_y * 2 + len(lines) * line_h + max(0, len(lines) - 1) * line_gap
     box = (x, y, x + max_width, y + box_h)
 
     _draw_street_pill(
@@ -765,13 +831,13 @@ def _draw_quote_card(
         outline=INK_COLOR,
         border_width=2,
         shadow_offset=(4, 4),
-        radius=20,
+        radius=22,
     )
 
     cur_y = y + pad_y
     for line, (_, lh, ox, oy) in zip(lines, line_metrics):
         draw.text((x + pad_x - ox, cur_y + (line_h - lh) // 2 - oy), line, fill=INK_COLOR, font=font)
-        cur_y += line_h + gap
+        cur_y += line_h + line_gap
 
     return y + box_h
 
@@ -784,9 +850,9 @@ def _draw_footer(
     left_text: str,
     accent: str,
 ) -> None:
-    """Draw footer author/count tag on the left and KOCKERS.RATINGS badge on the right."""
-    f_brand = _load_font(16, "mono")
-    brand_txt = "KOCKERS.RATINGS"
+    """Draw footer author/count tag on the left and kockers-ratings badge on the right."""
+    f_brand = _load_font(15, "mono")
+    brand_txt = "kockers-ratings"
     bw, bh, box_ox, box_oy = _text_size(draw, brand_txt, f_brand)
     pill_w = bw + 28
     pill_h = 34
@@ -817,9 +883,9 @@ def _draw_footer(
         outline=INK_COLOR,
         width=2,
     )
-    f_left = _load_font(21, "mono")
-    text_x = left_x + dot_d + 12
-    max_left_w = max(80, pill_x - text_x - 18)
+    f_left = _load_font(18, "bold")
+    text_x = left_x + dot_d + 11
+    max_left_w = max(80, pill_x - text_x - 16)
     safe_left = _truncate_to_width(draw, left_text, f_left, max_left_w)
     _, lh, lox, loy = _text_size(draw, safe_left, f_left)
     draw.text(
@@ -834,7 +900,7 @@ def _fit_title_lines(
     draw: ImageDraw.ImageDraw,
     title: str,
     max_width: int,
-    sizes: tuple[int, ...] = (52, 48, 44, 42, 38),
+    sizes: tuple[int, ...] = (38, 32, 26),
 ) -> tuple[list[str], ImageFont.FreeTypeFont | ImageFont.ImageFont]:
     clean_title = strip_markdown(title) or "Kockers Rating"
     for size in sizes:
@@ -847,21 +913,277 @@ def _fit_title_lines(
     return (lines, fallback_font)
 
 
+_CRITERIA_OG_SPEC: tuple[tuple[str, str, int], ...] = (
+    ("idea", "Идея", 5),
+    ("quality", "Качество", 5),
+    ("emotion", "Эмоции", 5),
+    ("structure", "Структура", 5),
+    ("meaning", "Смысл", 5),
+    ("re_experience", "Повтор", 5),
+    ("impression", "Впечатление", 10),
+)
+
+
+def _draw_rank_icon(
+    canvas: Image.Image,
+    x: int,
+    y: int,
+    size: int,
+    rank_key: str,
+    palette: TierPalette,
+) -> None:
+    """Draw a crisp 3x-supersampled geometric tier icon using Pillow primitives."""
+    scale = 3
+    s = size * scale
+    hi = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(hi)
+    sw = max(2, round(1.8 * scale))
+
+    def sc(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        return [(px * s / 20.0, py * s / 20.0) for px, py in pts]
+
+    key = (rank_key or "").strip().lower()
+    if key == "diamond":
+        d.polygon(
+            sc([(5.0, 3.0), (15.0, 3.0), (18.5, 8.2), (10.0, 17.8), (1.5, 8.2)]),
+            fill=palette.accent,
+            outline=INK_COLOR,
+            width=sw,
+        )
+        d.line(sc([(1.8, 8.2), (18.2, 8.2)]), fill=INK_COLOR, width=max(2, sw - 1))
+        d.line(sc([(6.5, 8.2), (10.0, 17.5)]), fill=INK_COLOR, width=max(2, sw - 1))
+        d.line(sc([(13.5, 8.2), (10.0, 17.5)]), fill=INK_COLOR, width=max(2, sw - 1))
+    elif key == "platinum":
+        d.polygon(
+            sc([
+                (10.0, 1.8),
+                (12.6, 7.4),
+                (18.2, 10.0),
+                (12.6, 12.6),
+                (10.0, 18.2),
+                (7.4, 12.6),
+                (1.8, 10.0),
+                (7.4, 7.4),
+            ]),
+            fill=palette.accent,
+            outline=INK_COLOR,
+            width=sw,
+        )
+    elif key == "gold":
+        d.polygon(
+            sc([
+                (2.2, 15.8),
+                (2.2, 6.2),
+                (6.8, 10.2),
+                (10.0, 3.2),
+                (13.2, 10.2),
+                (17.8, 6.2),
+                (17.8, 15.8),
+            ]),
+            fill=palette.accent,
+            outline=INK_COLOR,
+            width=sw,
+        )
+    elif key == "silver":
+        d.polygon(
+            sc([(3.0, 2.8), (17.0, 2.8), (17.0, 10.2), (10.0, 17.6), (3.0, 10.2)]),
+            fill=palette.accent,
+            outline=INK_COLOR,
+            width=sw,
+        )
+        d.line(sc([(10.0, 3.2), (10.0, 17.0)]), fill=INK_COLOR, width=max(2, sw - 1))
+    elif key == "bronze":
+        pad = 2.5 * s / 20.0
+        d.ellipse((pad, pad, s - pad, s - pad), fill=palette.accent, outline=INK_COLOR, width=sw)
+        in_pad = 6.5 * s / 20.0
+        d.ellipse((in_pad, in_pad, s - in_pad, s - in_pad), fill=WHITE_COLOR, outline=INK_COLOR, width=max(2, sw - 1))
+    elif key == "dirt":
+        d.polygon(
+            sc([(2.5, 15.8), (2.2, 10.5), (6.0, 5.2), (12.2, 4.0), (17.2, 8.2), (17.8, 15.8)]),
+            fill=palette.accent,
+            outline=INK_COLOR,
+            width=sw,
+        )
+    else:
+        pad = 3.0 * s / 20.0
+        d.ellipse((pad, pad, s - pad, s - pad), fill=WHITE_COLOR, outline=INK_COLOR, width=sw)
+        d.line(sc([(6.0, 10.0), (14.0, 10.0)]), fill=INK_COLOR, width=sw)
+
+    smooth = hi.resize((size, size), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(smooth, (x, y))
+
+
+def _extract_criteria_values(
+    criteria: Mapping[str, Any] | Any | None,
+) -> list[tuple[str, float, int]]:
+    if criteria is None:
+        return []
+    rows: list[tuple[str, float, int]] = []
+    for key, label, max_val in _CRITERIA_OG_SPEC:
+        raw = criteria.get(key) if isinstance(criteria, Mapping) else getattr(criteria, key, None)
+        if raw is None:
+            continue
+        try:
+            num = float(raw)
+        except (TypeError, ValueError):
+            continue
+        rows.append((label, max(0.0, min(float(max_val), num)), max_val))
+    return rows
+
+
+def _format_criterion_num(val: float) -> str:
+    rounded = round(val, 1)
+    if abs(rounded - round(rounded)) < 1e-6:
+        return str(int(round(rounded)))
+    return f"{rounded:.1f}"
+
+
+def _draw_criteria_grid(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    max_width: int,
+    avail_h: int,
+    criteria_rows: list[tuple[str, float, int]],
+    palette: TierPalette,
+    *,
+    framed: bool,
+    spacious: bool = False,
+) -> int:
+    """Render a 2-column mini-scale grid for the 7 criteria and return bottom Y."""
+    if not criteria_rows or avail_h < 76:
+        return y
+
+    row_count = (len(criteria_rows) + 1) // 2
+    pad_x = 18 if framed else 4
+    pad_y = 16 if (framed and spacious and avail_h >= 160) else (12 if (framed and avail_h >= 130) else (8 if framed else 2))
+    row_gap = 12 if (spacious and avail_h >= 160) else (8 if avail_h >= 138 else (5 if avail_h >= 112 else 3))
+    usable_h = avail_h - pad_y * 2 - row_gap * (row_count - 1)
+    max_row_h = 32 if spacious else 25
+    row_h = max(17, min(max_row_h, usable_h // row_count))
+    box_h = pad_y * 2 + row_count * row_h + row_gap * (row_count - 1)
+
+    if framed:
+        _draw_street_pill(
+            draw,
+            (x, y, x + max_width, y + box_h),
+            fill=PAPER_SOFT_COLOR,
+            outline=INK_COLOR,
+            border_width=2,
+            shadow_offset=(4, 4),
+            radius=22,
+        )
+
+    inner_x = x + pad_x
+    inner_w = max_width - pad_x * 2
+    col_gap = 22
+    cell_w = (inner_w - col_gap) // 2
+
+    label_size = 14 if row_h >= 25 else (13 if row_h >= 21 else 12)
+    val_size = 14 if row_h >= 25 else (13 if row_h >= 21 else 12)
+    f_lbl = _load_font(label_size, "bold")
+    f_val = _load_font(val_size, "mono")
+
+    label_w = 114
+    val_w = 34
+    bar_gap = 8
+    bar_h = 12 if row_h >= 25 else (10 if row_h >= 21 else 9)
+    bar_fill = palette.accent if palette.accent != TIER_PALETTES["unrated"].accent else LIME_COLOR
+
+    is_odd_last = len(criteria_rows) % 2 == 1
+    for idx, (label, val, max_val) in enumerate(criteria_rows):
+        is_spanning_last = is_odd_last and idx == len(criteria_rows) - 1
+        col_idx = 0 if is_spanning_last else idx % 2
+        row_idx = idx // 2
+        cx = inner_x + col_idx * (cell_w + col_gap)
+        cur_w = inner_w if is_spanning_last else cell_w
+        cy = y + pad_y + row_idx * (row_h + row_gap)
+
+        # Label
+        safe_lbl = _truncate_to_width(draw, label, f_lbl, label_w - 4)
+        _, lh, lox, loy = _text_size(draw, safe_lbl, f_lbl)
+        draw.text(
+            (cx - lox, cy + (row_h - lh) // 2 - loy),
+            safe_lbl,
+            fill=INK_COLOR,
+            font=f_lbl,
+        )
+
+        # Capsule bar
+        bx1 = cx + label_w
+        bx2 = cx + cur_w - val_w - bar_gap
+        by1 = cy + (row_h - bar_h) // 2
+        by2 = by1 + bar_h
+        br = bar_h // 2
+        draw.rounded_rectangle(
+            (bx1, by1, bx2, by2),
+            radius=br,
+            fill=WHITE_COLOR if framed else PAPER_SOFT_COLOR,
+            outline=INK_COLOR,
+            width=2,
+        )
+        ratio = max(0.0, min(1.0, val / float(max_val))) if max_val > 0 else 0.0
+        fill_span = int(round((bx2 - bx1 - 4) * ratio))
+        if fill_span >= 4:
+            fx2 = min(bx2 - 2, bx1 + 2 + fill_span)
+            draw.rounded_rectangle(
+                (bx1 + 2, by1 + 2, fx2, by2 - 2),
+                radius=max(1, (bar_h - 4) // 2),
+                fill=bar_fill,
+            )
+
+        # Numeric value right-aligned
+        val_txt = _format_criterion_num(val)
+        vw, vh, vox, voy = _text_size(draw, val_txt, f_val)
+        draw.text(
+            (cx + cur_w - vw - vox, cy + (row_h - vh) // 2 - voy),
+            val_txt,
+            fill=INK_COLOR,
+            font=f_val,
+        )
+
+    return y + box_h
+
+
+def _format_ratings_count_ru(count: int) -> str:
+    if count <= 0:
+        return "Нет оценок"
+    n = abs(count) % 100
+    n1 = n % 10
+    if 11 <= n <= 19:
+        word = "оценок"
+    elif n1 == 1:
+        word = "оценка"
+    elif 2 <= n1 <= 4:
+        word = "оценки"
+    else:
+        word = "оценок"
+    return f"{count} {word}"
+
+
 def render_rating_og(
     title: str,
-    score: float,
+    score: float | None,
     rank: str,
     username: str,
     excerpt: str | None = None,
     cover_rel_path: str | None = None,
     *,
-    badge_text: str = "KOCKERS RATINGS // VERDICT",
+    badge_text: str = "KOCKERS // Оценка",
     footer_label: str | None = None,
+    category_name: str | None = None,
+    subcategory_name: str | None = None,
+    criteria: Mapping[str, Any] | Any | None = None,
+    ratings_count: int | None = None,
 ) -> bytes:
     """Render a 1200x630 OG card PNG for a specific rating or item."""
-    rank_label, palette = _get_palette(rank)
+    is_unrated = score is None or (rank or "").strip().lower() == "unrated"
+    resolved_rank = "unrated" if is_unrated else rank
+    rank_label, palette = _get_palette(resolved_rank)
+    spine_rank = "UNRATED" if is_unrated else rank_label
+
     canvas = _create_paper_canvas()
-    _draw_zine_deck(canvas, palette, f"{rank_label} // KOCKERS")
+    _draw_zine_deck(canvas, palette, f"{spine_rank} // KOCKERS")
 
     # Left sticker poster
     _paste_sticker_poster(
@@ -878,49 +1200,85 @@ def render_rating_og(
     col_right = 1054
     col_w = col_right - col_x
 
-    # 1. Top die-cut lime badge
-    f_badge = _load_font(17, "mono")
-    badge_box = _draw_diecut_pill(draw, col_x, 76, badge_text, f_badge, fill=LIME_COLOR)
+    # 1. Top die-cut accent badge + optional category/subcategory pill
+    f_badge = _load_font(15, "mono")
+    badge_box = _draw_diecut_pill(
+        draw, col_x, 76, badge_text.upper(), f_badge, fill=LIME_COLOR, pad_x=16, pad_y=7
+    )
+
+    cat_parts = [
+        strip_markdown(part).upper()
+        for part in (category_name, subcategory_name)
+        if part and strip_markdown(part)
+    ]
+    if len(cat_parts) == 2 and cat_parts[0] == cat_parts[1]:
+        cat_parts = [cat_parts[0]]
+    cat_text = " · ".join(cat_parts)
+    if cat_text:
+        cat_x = badge_box[2] + 14
+        max_cat_w = col_right - cat_x
+        if max_cat_w >= 96:
+            f_cat = _load_font(13, "mono")
+            cat_pad_x = 14
+            safe_cat = _truncate_to_width(draw, cat_text, f_cat, max_cat_w - cat_pad_x * 2)
+            cw, ch, cox, coy = _text_size(draw, safe_cat, f_cat)
+            cat_h = 32
+            cat_w = cw + cat_pad_x * 2
+            cat_y = badge_box[1] + ((badge_box[3] - badge_box[1]) - cat_h) // 2
+            _draw_street_pill(
+                draw,
+                (cat_x, cat_y, cat_x + cat_w, cat_y + cat_h),
+                fill=PAPER_SOFT_COLOR,
+                outline=INK_COLOR,
+                border_width=2,
+                shadow_offset=(3, 3),
+            )
+            draw.text(
+                (cat_x + cat_pad_x - cox, cat_y + (cat_h - ch) // 2 - coy),
+                safe_cat,
+                fill=INK_COLOR,
+                font=f_cat,
+            )
 
     # 2. Title + signature double underline
-    title_y = badge_box[3] + 22
-    title_lines, f_title = _fit_title_lines(draw, title, col_w)
+    title_y = badge_box[3] + 16
+    title_lines, f_title = _fit_title_lines(draw, title, col_w, sizes=(38, 32, 26))
     last_line_w = 180
     cur_y = title_y
-    line_gap = 8
+    line_gap = 6
     for ln in title_lines:
         lw, lh, lox, loy = _text_size(draw, ln, f_title)
         draw.text((col_x - lox, cur_y - loy), ln, fill=INK_COLOR, font=f_title)
         last_line_w = lw
         cur_y += lh + line_gap
 
-    underline_y = cur_y - line_gap + 8
+    underline_y = cur_y - line_gap + 7
     underline_bottom = _draw_graffiti_underline(
         canvas,
         col_x,
         underline_y,
         width=last_line_w,
-        primary_color=LIME_COLOR,
-        secondary_color=palette.accent if rank_label not in ("PLATINUM", "SILVER") else INK_COLOR,
+        primary_color=LIME_COLOR if is_unrated else palette.accent,
+        secondary_color=INK_COLOR,
     )
     draw = ImageDraw.Draw(canvas)
 
-    # 3. Dynamic Score Pill + Rank Pill (baseline-aligned via textbbox, zero overlaps)
-    score_y = underline_bottom + 20
-    score_str = f"{score:.2f}"
+    # 3. Hero Score Pill + Rank Pill
+    score_y = underline_bottom + 14
+    score_str = "—" if is_unrated else f"{float(score):.2f}"
     slash_str = "/ 25"
-    f_score = _load_font(60, "display")
-    f_slash = _load_font(26, "mono")
+    f_score = _load_font(44, "display")
+    f_slash = _load_font(20, "mono")
 
     sb = draw.textbbox((0, 0), score_str, font=f_score, anchor="ls")
     slb = draw.textbbox((0, 0), slash_str, font=f_slash, anchor="ls")
     score_w = sb[2] - sb[0]
     slash_w = slb[2] - slb[0]
-    inner_gap = 10
-    score_pad_x = 26
+    inner_gap = 8
+    score_pad_x = 22
     ascent = max(-sb[1], -slb[1])
     descent = max(sb[3], slb[3], 0)
-    score_pill_h = max(78, ascent + descent + 30)
+    score_pill_h = max(62, ascent + descent + 24)
     score_pill_w = score_pad_x * 2 + score_w + inner_gap + slash_w
 
     _draw_street_pill(
@@ -929,7 +1287,7 @@ def render_rating_og(
         fill=palette.accent,
         outline=INK_COLOR,
         border_width=3,
-        shadow_offset=(5, 5),
+        shadow_offset=(4, 4),
     )
 
     baseline_y = score_y + (score_pill_h + ascent - descent) // 2
@@ -948,15 +1306,26 @@ def render_rating_og(
         anchor="ls",
     )
 
-    # Rank pill to the right of score pill
-    rank_x = col_x + score_pill_w + 18
-    f_rank = _load_font(24, "mono")
-    rw, rh, rox, roy = _text_size(draw, rank_label, f_rank)
-    dot_size = 14
-    dot_gap = 10
-    rank_pad_x = 22
-    rank_pill_w = rank_pad_x * 2 + dot_size + dot_gap + rw
-    rank_pill_h = 56
+    # Rank pill with geometric icon
+    rank_x = col_x + score_pill_w + 16
+    avail_rank_w = col_right - rank_x
+    icon_size = 20
+    icon_gap = 9
+    rank_pad_x = 18
+    f_rank = _load_font(20, "mono")
+    for r_sz in (20, 17, 15):
+        cand_font = _load_font(r_sz, "mono")
+        rw_cand, _, _, _ = _text_size(draw, rank_label, cand_font)
+        if rank_pad_x * 2 + icon_size + icon_gap + rw_cand <= avail_rank_w:
+            f_rank = cand_font
+            break
+
+    safe_rank_text = _truncate_to_width(
+        draw, rank_label, f_rank, max(40, avail_rank_w - rank_pad_x * 2 - icon_size - icon_gap)
+    )
+    rw, rh, rox, roy = _text_size(draw, safe_rank_text, f_rank)
+    rank_pill_w = rank_pad_x * 2 + icon_size + icon_gap + rw
+    rank_pill_h = 50
     rank_y = score_y + (score_pill_h - rank_pill_h) // 2
 
     if rank_x + rank_pill_w <= col_right:
@@ -968,44 +1337,94 @@ def render_rating_og(
             border_width=3,
             shadow_offset=(4, 4),
         )
-        # Small diamond accent badge inside rank pill
-        dcx = rank_x + rank_pad_x + dot_size // 2
-        dcy = rank_y + rank_pill_h // 2
-        dr = dot_size // 2
-        draw.polygon(
-            [(dcx, dcy - dr), (dcx + dr, dcy), (dcx, dcy + dr), (dcx - dr, dcy)],
-            fill=palette.accent,
-            outline=INK_COLOR,
-            width=2,
+        _draw_rank_icon(
+            canvas,
+            rank_x + rank_pad_x,
+            rank_y + (rank_pill_h - icon_size) // 2,
+            icon_size,
+            resolved_rank,
+            palette,
         )
+        draw = ImageDraw.Draw(canvas)
         draw.text(
-            (rank_x + rank_pad_x + dot_size + dot_gap - rox, rank_y + (rank_pill_h - rh) // 2 - roy),
-            rank_label,
+            (rank_x + rank_pad_x + icon_size + icon_gap - rox, rank_y + (rank_pill_h - rh) // 2 - roy),
+            safe_rank_text,
             fill=palette.badge_ink,
             font=f_rank,
         )
 
-    # 4. Excerpt / quote box (markdown-stripped)
-    footer_y = 496
+    # 4. Middle zone: Quote card and/or 7-criteria mini-scale grid
+    footer_y = 506
+    mid_top = score_y + score_pill_h + 14
+    avail_h = footer_y - mid_top - 10
+
     clean_excerpt = strip_markdown(excerpt)
-    if clean_excerpt:
-        quote_y = score_y + score_pill_h + 22
-        avail_h = footer_y - quote_y - 16
-        if avail_h >= 54:
-            max_lines = 3 if avail_h >= 136 else (2 if avail_h >= 88 else 1)
-            _draw_quote_card(
-                draw,
-                col_x,
-                quote_y,
-                col_w,
-                clean_excerpt,
-                _load_font(22, "body"),
-                max_lines=max_lines,
-            )
+    criteria_rows = _extract_criteria_values(criteria)
+
+    if clean_excerpt and criteria_rows and avail_h >= 150:
+        quote_pad_y = 10 if avail_h < 200 else 12
+        quote_gap = 10 if avail_h < 200 else 12
+        quote_bottom = _draw_quote_card(
+            draw,
+            col_x,
+            mid_top,
+            col_w,
+            clean_excerpt,
+            _load_font(19, "body"),
+            max_lines=2,
+            pad_x=18,
+            pad_y=quote_pad_y,
+            line_gap=4,
+            min_line_h=22,
+        )
+        crit_y = quote_bottom + quote_gap
+        crit_avail_h = footer_y - crit_y - 10
+        _draw_criteria_grid(
+            draw,
+            col_x,
+            crit_y,
+            col_w,
+            crit_avail_h,
+            criteria_rows,
+            palette,
+            framed=crit_avail_h >= 106,
+        )
+    elif criteria_rows and avail_h >= 84:
+        _draw_criteria_grid(
+            draw,
+            col_x,
+            mid_top,
+            col_w,
+            avail_h,
+            criteria_rows,
+            palette,
+            framed=True,
+            spacious=True,
+        )
+    elif clean_excerpt and avail_h >= 48:
+        max_lines = 3 if avail_h >= 124 else (2 if avail_h >= 78 else 1)
+        _draw_quote_card(
+            draw,
+            col_x,
+            mid_top,
+            col_w,
+            clean_excerpt,
+            _load_font(19, "body"),
+            max_lines=max_lines,
+            pad_x=20,
+            pad_y=13,
+            line_gap=5,
+            min_line_h=24,
+        )
 
     # 5. Footer row
     clean_user = strip_markdown(username) or "critic"
-    resolved_footer = footer_label or f"BY @{clean_user}"
+    if footer_label:
+        resolved_footer = footer_label
+    elif ratings_count is not None:
+        resolved_footer = _format_ratings_count_ru(ratings_count)
+    else:
+        resolved_footer = f"@{clean_user}"
     _draw_footer(draw, col_x, col_right, footer_y, resolved_footer, accent=LIME_COLOR)
 
     buf = BytesIO()
@@ -1026,12 +1445,7 @@ def render_user_og(
     canvas = _create_paper_canvas()
     _draw_zine_deck(canvas, palette, f"{theme_label} // PASS")
 
-    avatar_ref = None
-    if avatar_url:
-        if avatar_url.startswith("/storage/"):
-            avatar_ref = avatar_url[len("/storage/") :]
-        elif avatar_url.startswith(("https://", "http://")):
-            avatar_ref = avatar_url
+    avatar_ref = _resolve_media_reference(avatar_url)
 
     clean_user = strip_markdown(username) or "critic"
     initial = clean_user[:1].upper() or "K"
@@ -1050,22 +1464,22 @@ def render_user_og(
     col_w = col_right - col_x
 
     # 1. Top die-cut badge
-    f_badge = _load_font(17, "mono")
+    f_badge = _load_font(15, "mono")
     badge_box = _draw_diecut_pill(
-        draw, col_x, 76, "KOCKERS // PROFILE", f_badge, fill=LIME_COLOR
+        draw, col_x, 76, "KOCKERS // Профиль".upper(), f_badge, fill=LIME_COLOR, pad_x=16, pad_y=7
     )
 
     # 2. Username on 1 crisp line with auto-shrinking font
     handle = f"@{clean_user}"
-    f_name = _load_font(52, "display")
-    for sz in (52, 46, 40, 34):
+    f_name = _load_font(42, "display")
+    for sz in (42, 36, 30, 26):
         cand_font = _load_font(sz, "display")
         if draw.textbbox((0, 0), handle, font=cand_font)[2] <= col_w:
             f_name = cand_font
             break
     handle = _truncate_to_width(draw, handle, f_name, col_w)
     hw, hh, hox, hoy = _text_size(draw, handle, f_name)
-    name_y = badge_box[3] + 22
+    name_y = badge_box[3] + 20
     draw.text((col_x - hox, name_y - hoy), handle, fill=INK_COLOR, font=f_name)
 
     underline_bottom = _draw_graffiti_underline(
@@ -1073,13 +1487,13 @@ def render_user_og(
         col_x,
         name_y + hh + 8,
         width=hw,
-        primary_color=LIME_COLOR,
-        secondary_color=palette.accent if theme_label not in ("PLATINUM", "SILVER") else INK_COLOR,
+        primary_color=palette.accent,
+        secondary_color=INK_COLOR,
     )
     draw = ImageDraw.Draw(canvas)
 
     # 3. Optional Bio card
-    cursor_y = underline_bottom + 18
+    cursor_y = underline_bottom + 16
     clean_bio = strip_markdown(bio)
     if clean_bio:
         bio_bottom = _draw_quote_card(
@@ -1088,25 +1502,25 @@ def render_user_og(
             cursor_y,
             col_w,
             clean_bio,
-            _load_font(21, "body"),
+            _load_font(19, "regular"),
             max_lines=2,
         )
-        cursor_y = bio_bottom + 20
+        cursor_y = bio_bottom + 18
     else:
         cursor_y += 14
 
     # 4. Two side-by-side stat pills
-    footer_y = 496
+    footer_y = 506
     stat_gap = 20
     stat_w = (col_w - stat_gap) // 2
-    stat_h = min(116, max(94, footer_y - cursor_y - 22))
+    stat_h = min(116, max(94, footer_y - cursor_y - 20))
     stat_y = cursor_y
 
-    f_stat = _load_font(46, "display")
-    f_slash = _load_font(22, "mono")
-    f_lbl = _load_font(17, "mono")
+    f_stat = _load_font(40, "display")
+    f_slash = _load_font(20, "mono")
+    f_lbl = _load_font(15, "mono")
 
-    baseline_y = stat_y + 58
+    baseline_y = stat_y + 54
 
     # Left stat pill: Ratings count
     _draw_street_pill(
@@ -1115,7 +1529,7 @@ def render_user_og(
         fill=palette.soft,
         outline=INK_COLOR,
         border_width=3,
-        shadow_offset=(5, 5),
+        shadow_offset=(4, 4),
         radius=24,
     )
     cnt_str = str(ratings_count)
@@ -1127,10 +1541,10 @@ def render_user_og(
         font=f_stat,
         anchor="ls",
     )
-    _, _, lox, loy = _text_size(draw, "RATINGS", f_lbl)
+    _, _, lox, loy = _text_size(draw, "Оценок".upper(), f_lbl)
     draw.text(
         (col_x + 26 - lox, stat_y + stat_h - 32 - loy),
-        "RATINGS",
+        "Оценок".upper(),
         fill=MUTED_COLOR,
         font=f_lbl,
     )
@@ -1143,7 +1557,7 @@ def render_user_og(
         fill=palette.accent,
         outline=INK_COLOR,
         border_width=3,
-        shadow_offset=(5, 5),
+        shadow_offset=(4, 4),
         radius=24,
     )
     avg_str = f"{avg_score:.2f}"
@@ -1164,10 +1578,10 @@ def render_user_og(
         font=f_slash,
         anchor="ls",
     )
-    _, _, alox, aloy = _text_size(draw, "AVG SCORE", f_lbl)
+    _, _, alox, aloy = _text_size(draw, "Средний балл".upper(), f_lbl)
     draw.text(
         (rx1 + 26 - alox, stat_y + stat_h - 32 - aloy),
-        "AVG SCORE",
+        "Средний балл".upper(),
         fill=palette.badge_ink,
         font=f_lbl,
     )
@@ -1178,7 +1592,7 @@ def render_user_og(
         col_x,
         col_right,
         footer_y,
-        f"CRITIC PASS // {theme_label}",
+        f"Паспорт критика // {theme_label}",
         accent=LIME_COLOR,
     )
 
@@ -1217,19 +1631,21 @@ def render_site_og(
     col_w = col_right - col_x
 
     # 1. Top die-cut badge
-    f_badge = _load_font(17, "mono")
+    f_badge = _load_font(15, "mono")
     resolved_badge = strip_markdown(badge_text) or (
-        "KOCKERS // CATALOG" if title else "KOCKERS RATINGS // 25.00 SCALE"
+        "KOCKERS // Каталог" if title else "KOCKERS // Шкала 25.00"
     )
-    badge_box = _draw_diecut_pill(draw, col_x, 76, resolved_badge, f_badge, fill=LIME_COLOR)
+    badge_box = _draw_diecut_pill(
+        draw, col_x, 76, resolved_badge.upper(), f_badge, fill=LIME_COLOR, pad_x=16, pad_y=7
+    )
 
     # 2. Title + signature dual underline
     resolved_title = strip_markdown(title) or "KOCKERS RATINGS"
-    title_y = badge_box[3] + 22
+    title_y = badge_box[3] + 18
     title_lines, f_title = _fit_title_lines(draw, resolved_title, col_w)
     last_line_w = 220
     cur_y = title_y
-    line_gap = 8
+    line_gap = 6
     for ln in title_lines:
         lw, lh, lox, loy = _text_size(draw, ln, f_title)
         draw.text((col_x - lox, cur_y - loy), ln, fill=INK_COLOR, font=f_title)
@@ -1247,17 +1663,17 @@ def render_site_og(
     draw = ImageDraw.Draw(canvas)
 
     # 3. Scale pill + optional subtitle or rank strip
-    cursor_y = underline_bottom + 20
-    f_scale = _load_font(38, "display")
-    f_unit = _load_font(20, "mono")
+    cursor_y = underline_bottom + 18
+    f_scale = _load_font(34, "display")
+    f_unit = _load_font(18, "mono")
     scale_str = "1.00 — 25.00"
-    unit_str = "SCALE"
+    unit_str = "Шкала".upper()
     sb = draw.textbbox((0, 0), scale_str, font=f_scale, anchor="ls")
     ub = draw.textbbox((0, 0), unit_str, font=f_unit, anchor="ls")
     scale_w = sb[2] - sb[0]
     unit_w = ub[2] - ub[0]
     pad_x = 24
-    pill_h = 64
+    pill_h = 62
     scale_pill_w = pad_x * 2 + scale_w + 12 + unit_w
     _draw_street_pill(
         draw,
@@ -1265,7 +1681,7 @@ def render_site_og(
         fill=LIME_COLOR,
         outline=INK_COLOR,
         border_width=3,
-        shadow_offset=(5, 5),
+        shadow_offset=(4, 4),
     )
     ascent = max(-sb[1], -ub[1])
     descent = max(sb[3], ub[3], 0)
@@ -1288,7 +1704,7 @@ def render_site_og(
     cursor_y += pill_h + 18
 
     # 4. Subtitle quote card OR 6-rank badge row
-    footer_y = 496
+    footer_y = 506
     clean_sub = strip_markdown(subtitle)
     if clean_sub:
         avail_h = footer_y - cursor_y - 14
@@ -1300,7 +1716,7 @@ def render_site_og(
                 cursor_y,
                 col_w,
                 clean_sub,
-                _load_font(21, "body"),
+                _load_font(19, "regular"),
                 max_lines=max_lines,
             )
     else:
@@ -1380,17 +1796,18 @@ def render_collection_og(
     col_w = col_right - col_x
 
     # 1. Top die-cut badge
-    f_badge = _load_font(17, "mono")
+    f_badge = _load_font(15, "mono")
+    kind_ru = ("Тир-лист" if is_tierlist else "Подборка").upper()
     badge_box = _draw_diecut_pill(
-        draw, col_x, 76, f"KOCKERS // {kind_label}", f_badge, fill=LIME_COLOR
+        draw, col_x, 76, f"KOCKERS // {kind_ru}", f_badge, fill=LIME_COLOR, pad_x=16, pad_y=7
     )
 
     # 2. Collection title + dual graffiti underline
-    title_y = badge_box[3] + 22
+    title_y = badge_box[3] + 18
     title_lines, f_title = _fit_title_lines(draw, title, col_w)
     last_line_w = 180
     cur_y = title_y
-    line_gap = 8
+    line_gap = 6
     for ln in title_lines:
         lw, lh, lox, loy = _text_size(draw, ln, f_title)
         draw.text((col_x - lox, cur_y - loy), ln, fill=INK_COLOR, font=f_title)
@@ -1402,23 +1819,23 @@ def render_collection_og(
         col_x,
         cur_y - line_gap + 8,
         width=last_line_w,
-        primary_color=LIME_COLOR,
-        secondary_color=palette.accent,
+        primary_color=palette.accent,
+        secondary_color=INK_COLOR,
     )
     draw = ImageDraw.Draw(canvas)
 
     # 3. Items count pill + kind pill
-    pill_y = underline_bottom + 20
-    f_count = _load_font(42, "display")
-    f_lbl = _load_font(20, "mono")
+    pill_y = underline_bottom + 18
+    f_count = _load_font(38, "display")
+    f_lbl = _load_font(18, "mono")
     cnt_str = str(items_count)
-    lbl_str = "ITEMS"
+    lbl_str = "Объектов".upper()
     cb = draw.textbbox((0, 0), cnt_str, font=f_count, anchor="ls")
     lb = draw.textbbox((0, 0), lbl_str, font=f_lbl, anchor="ls")
     cnt_w = cb[2] - cb[0]
     lbl_w = lb[2] - lb[0]
-    pad_x = 24
-    pill_h = 68
+    pad_x = 22
+    pill_h = 62
     cnt_pill_w = pad_x * 2 + cnt_w + 10 + lbl_w
     _draw_street_pill(
         draw,
@@ -1426,7 +1843,7 @@ def render_collection_og(
         fill=palette.accent,
         outline=INK_COLOR,
         border_width=3,
-        shadow_offset=(5, 5),
+        shadow_offset=(4, 4),
     )
     ascent = max(-cb[1], -lb[1])
     descent = max(cb[3], lb[3], 0)
@@ -1447,10 +1864,10 @@ def render_collection_og(
     )
 
     kind_x = col_x + cnt_pill_w + 16
-    f_kind = _load_font(20, "mono")
-    kw, kh, kox, koy = _text_size(draw, kind_label, f_kind)
-    kind_w = kw + 40
-    kind_h = 54
+    f_kind = _load_font(18, "mono")
+    kw, kh, kox, koy = _text_size(draw, kind_ru, f_kind)
+    kind_w = kw + 36
+    kind_h = 50
     kind_y = pill_y + (pill_h - kind_h) // 2
     if kind_x + kind_w <= col_right:
         _draw_street_pill(
@@ -1462,27 +1879,27 @@ def render_collection_og(
             shadow_offset=(4, 4),
         )
         draw.text(
-            (kind_x + 20 - kox, kind_y + (kind_h - kh) // 2 - koy),
-            kind_label,
+            (kind_x + 18 - kox, kind_y + (kind_h - kh) // 2 - koy),
+            kind_ru,
             fill=INK_COLOR,
             font=f_kind,
         )
 
     # 4. Optional description quote box
-    footer_y = 496
+    footer_y = 506
     clean_desc = strip_markdown(description)
     if clean_desc:
-        quote_y = pill_y + pill_h + 22
-        avail_h = footer_y - quote_y - 16
+        quote_y = pill_y + pill_h + 18
+        avail_h = footer_y - quote_y - 14
         if avail_h >= 54:
-            max_lines = 3 if avail_h >= 136 else (2 if avail_h >= 88 else 1)
+            max_lines = 3 if avail_h >= 130 else (2 if avail_h >= 84 else 1)
             _draw_quote_card(
                 draw,
                 col_x,
                 quote_y,
                 col_w,
                 clean_desc,
-                _load_font(21, "body"),
+                _load_font(19, "regular"),
                 max_lines=max_lines,
             )
 
@@ -1493,7 +1910,7 @@ def render_collection_og(
         col_x,
         col_right,
         footer_y,
-        f"BY @{clean_user}",
+        f"@{clean_user}",
         accent=LIME_COLOR,
     )
 

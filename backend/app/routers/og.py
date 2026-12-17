@@ -78,6 +78,9 @@ def og_rating_card(
         .options(
             joinedload(Rating.user),
             joinedload(Rating.item).joinedload(Item.photo),
+            joinedload(Rating.item)
+            .joinedload(Item.subcategory)
+            .joinedload(Subcategory.category),
         )
     )
     if (
@@ -92,18 +95,35 @@ def og_rating_card(
 
     cover = rating.item.photo.thumbnail_path if rating.item and rating.item.photo else None
     title = rating.item.title if rating.item else "Kockers Rating"
+    subcat = rating.item.subcategory if rating.item else None
+    cat = subcat.category if subcat else None
+    category_name = cat.name if cat else None
+    subcategory_name = subcat.name if subcat else None
+    criteria = {
+        "idea": rating.idea,
+        "quality": rating.quality,
+        "emotion": rating.emotion,
+        "structure": rating.structure,
+        "meaning": rating.meaning,
+        "re_experience": rating.re_experience,
+        "impression": rating.impression,
+    }
     score = float(rating.result)
     rank = get_rank_icon(score)
     username = rating.user.username if rating.user else "critic"
     version = _version_digest(
+        "v2",
         rating.updated_at or rating.created_at,
         round(score, 2),
         rating.description or "",
         title,
         cover or "",
         username,
+        category_name or "",
+        subcategory_name or "",
+        *criteria.values(),
     )
-    cache_key = ("rating", rating.id, version)
+    cache_key = ("v2:rating", rating.id, version)
     png = _get_cached_og(cache_key)
     if png is None:
         png = render_rating_og(
@@ -113,6 +133,9 @@ def og_rating_card(
             username=username,
             excerpt=rating.description,
             cover_rel_path=cover,
+            category_name=category_name,
+            subcategory_name=subcategory_name,
+            criteria=criteria,
         )
         _set_cached_og(cache_key, png)
 
@@ -135,7 +158,10 @@ def og_item_card(
     item = db.scalar(
         select(Item)
         .where(Item.id == item_id, Item.is_hidden.is_(False))
-        .options(joinedload(Item.photo))
+        .options(
+            joinedload(Item.photo),
+            joinedload(Item.subcategory).joinedload(Subcategory.category),
+        )
     )
     if item is None:
         raise HTTPException(
@@ -143,26 +169,43 @@ def og_item_card(
         )
     stats = get_items_rating_stats(db, [item.id])[item.id]
     cover = item.photo.thumbnail_path if item.photo else None
+    subcat = item.subcategory
+    cat = subcat.category if subcat else None
+    category_name = cat.name if cat else None
+    subcategory_name = subcat.name if subcat else None
+
+    has_ratings = stats.ratings_count > 0
+    item_score = stats.avg_result if has_ratings else None
+    item_rank = stats.icon if has_ratings else "unrated"
+    item_criteria = stats.avg_attributes if has_ratings else None
+
     version = _version_digest(
+        "v2",
         item.title,
         item.description,
         cover or "",
-        stats.avg_result,
+        category_name or "",
+        subcategory_name or "",
+        item_score if item_score is not None else "unrated",
         stats.ratings_count,
-        stats.icon,
+        item_rank,
+        stats.avg_attributes.model_dump() if has_ratings else "",
     )
-    cache_key = ("item", item.id, version)
+    cache_key = ("v2:item", item.id, version)
     png = _get_cached_og(cache_key)
     if png is None:
         png = render_rating_og(
             title=item.title,
-            score=stats.avg_result,
-            rank=stats.icon,
-            username=f"{stats.ratings_count} ratings",
+            score=item_score,
+            rank=item_rank,
+            username=f"{stats.ratings_count}",
             excerpt=item.description,
             cover_rel_path=cover,
-            badge_text="KOCKERS // ITEM",
-            footer_label=f"{stats.ratings_count} RATINGS",
+            badge_text="KOCKERS // Объект",
+            category_name=category_name,
+            subcategory_name=subcategory_name,
+            criteria=item_criteria,
+            ratings_count=stats.ratings_count,
         )
         _set_cached_og(cache_key, png)
 
@@ -197,6 +240,7 @@ def og_user_card(
     ratings_count = int(row[0] or 0)
     avg_score = round(float(row[1] or 0.0), 2)
     version = _version_digest(
+        "v2",
         user.username,
         user.card_theme,
         ratings_count,
@@ -204,7 +248,7 @@ def og_user_card(
         user.bio or "",
         user.avatar_url or "",
     )
-    cache_key = ("user", user.id, version)
+    cache_key = ("v2:user", user.id, version)
     png = _get_cached_og(cache_key)
     if png is None:
         png = render_user_og(
@@ -236,8 +280,8 @@ def og_site_card(
     )
     clean_title = title.strip() if title and title.strip() else None
     clean_sub = subtitle.strip() if subtitle and subtitle.strip() else None
-    version = _version_digest(clean_title or "", clean_sub or "")
-    cache_key = ("site", version, "")
+    version = _version_digest("v2", clean_title or "", clean_sub or "")
+    cache_key = ("v2:site", version, "")
     png = _get_cached_og(cache_key)
     if png is None:
         png = render_site_og(title=clean_title, subtitle=clean_sub)
@@ -292,6 +336,7 @@ def og_collection_card(
 
     username = col.user.username if col.user else "critic"
     version = _version_digest(
+        "v2",
         col.updated_at or col.created_at,
         col.title,
         col.description or "",
@@ -300,7 +345,7 @@ def og_collection_card(
         cover or "",
         username,
     )
-    cache_key = ("collection", col.id, version)
+    cache_key = ("v2:collection", col.id, version)
     png = _get_cached_og(cache_key)
     if png is None:
         png = render_collection_og(

@@ -172,9 +172,9 @@
             <div class="flex min-w-0 flex-1 items-center gap-3">
               <span
                 class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] font-mono text-xs font-extrabold"
-                :style="idx < 3 ? tierStyleForRank(idx + 1) : { backgroundColor: 'var(--kr-surface)', color: 'var(--tier-ink)' }"
+                :style="(entry.rank_position ?? entry.rank ?? idx + 1) <= 3 ? tierStyleForRank(entry.rank_position ?? entry.rank ?? idx + 1) : { backgroundColor: 'var(--kr-surface)', color: 'var(--tier-ink)' }"
               >
-                #{{ entry.rank || idx + 1 }}
+                #{{ entry.rank_position ?? entry.rank ?? idx + 1 }}
               </span>
 
               <div
@@ -261,7 +261,7 @@
               <img
                 v-if="pickCover(pick)"
                 :src="pickCover(pick)"
-                :alt="pick.title"
+                :alt="pick.item_title || pick.title || ''"
                 loading="lazy"
                 class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
@@ -274,7 +274,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <SeasonSticker
                   :season-code="selectedBoardSeason"
-                  :rank="pick.rank || idx + 1"
+                  :rank="idx + 1"
                   size="xs"
                 />
                 <span
@@ -286,11 +286,11 @@
               </div>
 
               <p class="mt-1.5 line-clamp-2 font-display text-sm font-extrabold leading-snug text-[var(--tier-ink)] [overflow-wrap:anywhere]">
-                {{ pick.title }}
+                {{ pick.item_title || pick.title }}
               </p>
 
               <p class="mt-1 font-mono text-xs font-bold tabular-nums text-[var(--tier-ink)]">
-                {{ formatScore(pick.bayesian_score ?? pick.avg_result) }} / 25
+                {{ formatScore(pick.season_score ?? pick.avg_score ?? pick.bayesian_score ?? pick.avg_result) }} / 25
               </p>
             </div>
           </router-link>
@@ -535,9 +535,10 @@ const inspector = reactive({
 const nowTick = ref(Date.now());
 let countdownTimer = null;
 
-const currentAsset = computed(() =>
-  getSeasonAsset(currentSeasonData.value?.code || fallbackSeason.code)
+const currentSeasonCode = computed(
+  () => currentSeasonData.value?.season_code || currentSeasonData.value?.code || fallbackSeason.code
 );
+const currentAsset = computed(() => getSeasonAsset(currentSeasonCode.value));
 
 const userSeasonKxp = computed(() =>
   Number(currentSeasonData.value?.user_progress?.season_kxp ?? currentSeasonData.value?.my_kxp ?? 0)
@@ -552,7 +553,8 @@ const userSeasonTierKey = computed(() => {
   if (rankPos === 1) return 'SEASON_CHAMPION';
   if (rankPos === 2) return 'TOP_2';
   if (rankPos === 3) return 'TOP_3';
-  return 'TOP_20_STICKER';
+  if (rankPos >= 4 && rankPos <= 20) return 'TOP_20_STICKER';
+  return 'FINISHER';
 });
 const userTierMeta = computed(() => getTrophyTierMeta(userSeasonTierKey.value));
 const seasonProgressPercent = computed(() => {
@@ -578,7 +580,7 @@ const pastSeasonAssets = computed(() => {
     const pastCodes = new Set(
       catalogSeasons.value
         .filter((s) => Boolean(s?.is_past))
-        .map((s) => String(s.code || '').toUpperCase())
+        .map((s) => String(s.season_code || s.code || '').toUpperCase())
     );
     return SEASON_ASSETS.filter((a) => pastCodes.has(a.code)).reverse();
   }
@@ -669,12 +671,13 @@ async function fetchCurrentSeason() {
     catalogSeasons.value = Array.isArray(raw) ? raw : (raw?.seasons || raw?.items || []);
   }
 
-  if (currentRes.status === 'fulfilled' && currentRes.value.data?.code) {
-    const data = currentRes.value.data;
-    currentSeasonData.value = data;
-    selectedBoardSeason.value = data.code;
-    if (Array.isArray(data.picks)) {
-      seasonPicks.value = data.picks;
+  const currentPayload = currentRes.status === 'fulfilled' ? currentRes.value.data : null;
+  const resolvedCode = currentPayload?.season_code || currentPayload?.code;
+  if (resolvedCode) {
+    currentSeasonData.value = currentPayload;
+    selectedBoardSeason.value = resolvedCode;
+    if (Array.isArray(currentPayload.picks)) {
+      seasonPicks.value = currentPayload.picks;
     }
   } else {
     // Graceful fallback to deterministic current season metadata
@@ -702,7 +705,7 @@ async function fetchBoardAndPicks(code) {
     if (picksRes.status === 'fulfilled') {
       const payload = picksRes.value.data;
       seasonPicks.value = Array.isArray(payload) ? payload : (payload?.picks || payload?.items || []);
-    } else if (code !== currentSeasonData.value?.code) {
+    } else if (code !== currentSeasonCode.value) {
       seasonPicks.value = [];
     }
   } finally {

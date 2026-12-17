@@ -79,22 +79,35 @@
                 >
                   <button
                     type="button"
-                    :disabled="uploadingAvatar"
-                    class="group/avatar relative block h-24 w-24 cursor-pointer overflow-hidden rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tier-accent)]"
-                    :aria-label="user?.avatar_url ? t('profile.changeAvatar') : t('profile.uploadAvatar')"
+                    :disabled="uploadingAvatar || isAvatarLocked"
+                    class="group/avatar relative block h-24 w-24 overflow-hidden rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tier-accent)]"
+                    :class="isAvatarLocked ? 'cursor-not-allowed' : 'cursor-pointer'"
+                    :aria-label="
+                      isAvatarLocked
+                        ? t('profile.avatarLockedTitle')
+                        : user?.avatar_url
+                          ? t('profile.changeAvatar')
+                          : t('profile.uploadAvatar')
+                    "
                     @click="triggerAvatarPicker"
                   >
                     <img
                       :src="avatarSrc"
                       :alt="user?.username || t('nav.profile')"
-                      class="h-full w-full object-cover transition-transform duration-300 group-hover/avatar:scale-105"
+                      class="h-full w-full object-cover transition-transform duration-300"
+                      :class="isAvatarLocked ? '' : 'group-hover/avatar:scale-105'"
                       @error="avatarFailed = true"
                     />
                     <span
                       class="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-[#0A1330]/65 text-[#FFFFFF] transition-opacity duration-200"
-                      :class="uploadingAvatar ? 'opacity-100' : 'opacity-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100'"
+                      :class="
+                        uploadingAvatar || isAvatarLocked
+                          ? 'opacity-100'
+                          : 'opacity-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100'
+                      "
                     >
                       <Loader2 v-if="uploadingAvatar" class="h-6 w-6 animate-spin" />
+                      <Lock v-else-if="isAvatarLocked" class="h-6 w-6" />
                       <Camera v-else class="h-6 w-6" />
                     </span>
                   </button>
@@ -476,6 +489,7 @@ import {
   Heart,
   Layers,
   Loader2,
+  Lock,
   LogOut,
   Mail,
   Palette,
@@ -630,8 +644,10 @@ const topCategoryLabel = computed(() => {
   return raw ? translateSeededName(raw) : '';
 });
 
+const isAvatarLocked = computed(() => Boolean(props.user?.avatar_locked));
+
 function triggerAvatarPicker() {
-  if (props.uploadingAvatar) return;
+  if (props.uploadingAvatar || isAvatarLocked.value) return;
   avatarInputRef.value?.click();
 }
 
@@ -639,7 +655,7 @@ function onAvatarFileChange(event) {
   const input = event.target;
   const file = input?.files?.[0];
   if (input) input.value = '';
-  if (!file) return;
+  if (!file || isAvatarLocked.value) return;
 
   const extAllowed = /\.(jpe?g|png|webp)$/i.test(file.name || '');
   if (!ALLOWED_MIME_TYPES.has(file.type) || !extAllowed) {

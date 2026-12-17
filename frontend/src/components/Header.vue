@@ -1,6 +1,6 @@
 <template>
   <header
-    class="sticky top-0 z-40 h-[88px]"
+    class="sticky top-0 z-40 h-[76px] sm:h-[88px]"
     :class="overPosterHero ? 'header-on-poster' : ''"
     :style="{ '--blur-p': blurP, '--poster-p': posterP }"
   >
@@ -18,16 +18,16 @@
     <div class="header-solid" aria-hidden="true" />
     <div class="header-top-line" aria-hidden="true" />
 
-    <div class="relative z-10 mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-5 sm:gap-4 sm:px-8 lg:px-10">
+    <div class="relative z-10 mx-auto flex h-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3.5 sm:gap-4 sm:px-8 lg:px-10">
       <!-- Premium Street Masthead Lockup -->
-      <MagneticWrap :strength="0.18" :max-offset="4">
+      <MagneticWrap :strength="0.18" :max-offset="4" class="shrink-0">
         <router-link
           to="/"
-          class="group flex shrink-0 items-center gap-2.5 focus:outline-none"
+          class="group flex shrink-0 items-center gap-2 focus:outline-none sm:gap-2.5"
         >
-          <BrandLogo class="h-9 w-9 shrink-0 transition-transform duration-200 group-hover:-rotate-3 sm:h-10 sm:w-10" />
+          <BrandLogo class="h-8 w-8 shrink-0 transition-transform duration-200 group-hover:-rotate-3 sm:h-9 sm:w-9" />
           <span
-            class="font-display text-lg font-extrabold tracking-tight transition-[color,filter] duration-400 ease-out sm:text-xl"
+            class="font-display text-base font-extrabold tracking-tight transition-[color,filter] duration-400 ease-out sm:text-lg"
             :class="overPosterHero ? 'text-white drop-shadow-[2px_2px_0px_#08112B]' : 'text-[var(--tier-ink)] drop-shadow-none'"
           >
             Ratings
@@ -131,7 +131,7 @@
       </nav>
 
       <!-- Desktop Controls + Auth Actions + Mobile Burger -->
-      <div class="flex shrink-0 items-center gap-2.5 sm:gap-3">
+      <div class="flex min-w-0 items-center gap-1.5 sm:gap-3">
         <!-- Language Toggle Pill -->
         <button
           type="button"
@@ -155,7 +155,7 @@
         </button>
 
         <template v-if="authStore.isAuth.value">
-          <NotificationBell />
+          <NotificationBell class="shrink-0" />
           <router-link
             v-if="isModerator"
             to="/moderation"
@@ -166,7 +166,7 @@
           </router-link>
           <router-link
             to="/profile"
-            class="btn-street h-9 bg-[var(--kr-surface)] px-3 py-1 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+            class="btn-street h-9 min-w-0 bg-[var(--kr-surface)] px-2 py-1 text-sm text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)] sm:px-3"
           >
             <img
               :src="avatarSrc"
@@ -174,7 +174,7 @@
               class="h-6 w-6 shrink-0 rounded-full border border-[var(--kr-outline)] object-cover"
               @error="avatarFailed = true"
             />
-            <span class="max-w-[115px] truncate font-mono text-xs font-bold uppercase">
+            <span class="max-w-[72px] truncate font-mono text-xs font-bold uppercase min-[390px]:max-w-[96px] sm:max-w-[115px]">
               {{ authStore.user.value?.username || t('nav.profile') }}
             </span>
           </router-link>
@@ -202,7 +202,7 @@
 
         <button
           type="button"
-          class="btn-street h-9 w-9 bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)] lg:hidden"
+          class="btn-street h-9 w-9 shrink-0 bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)] lg:hidden"
           :aria-label="t('nav.openMenu')"
           @click="menuOpen = true"
         >

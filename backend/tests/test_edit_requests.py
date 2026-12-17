@@ -173,7 +173,7 @@ def test_direct_edit_typo_fix_and_duplicate_conflict(
     cat1 = _create_category(client, admin_user["headers"], "Cyberpunk")
     _create_category(client, admin_user["headers"], "Board Games")
 
-    # Typo fix on self does NOT trigger false 409 (exclude_id works)
+    # Typo fix on self succeeds
     r_cat_fix = client.patch(
         f"/api/v1/categories/{cat1['id']}",
         json={"name": "Cyberpunk 2077"},
@@ -182,13 +182,23 @@ def test_direct_edit_typo_fix_and_duplicate_conflict(
     assert r_cat_fix.status_code == 200
     assert r_cat_fix.json()["name"] == "Cyberpunk 2077"
 
-    # Renaming into another existing category triggers 409
-    r_cat_dup = client.patch(
+    # Renaming into a similar (non-exact) category name is allowed
+    r_cat_similar = client.patch(
         f"/api/v1/categories/{cat1['id']}",
         json={"name": "Board Game"},
         headers=admin_user["headers"],
     )
-    assert r_cat_dup.status_code == 409
+    assert r_cat_similar.status_code == 200
+    assert r_cat_similar.json()["name"] == "Board Game"
+
+    # Renaming into an EXACT existing category name triggers 409
+    r_cat_exact_dup = client.patch(
+        f"/api/v1/categories/{cat1['id']}",
+        json={"name": "Board Games"},
+        headers=admin_user["headers"],
+    )
+    assert r_cat_exact_dup.status_code == 409
+    assert r_cat_exact_dup.json()["detail"] == "Category with this name already exists"
 
     sub1 = _create_subcategory(client, admin_user["headers"], cat1["id"], "Sci-Fi")
     _create_subcategory(client, admin_user["headers"], cat1["id"], "Detective")
@@ -201,12 +211,14 @@ def test_direct_edit_typo_fix_and_duplicate_conflict(
     assert r_sub_fix.status_code == 200
     assert r_sub_fix.json()["name"] == "Sci-Fi Noir"
 
-    r_sub_dup = client.patch(
+    # Renaming subcategory to a similar or even identical name is allowed
+    r_sub_similar = client.patch(
         f"/api/v1/subcategories/{sub1['id']}",
         json={"name": "Detectives"},
         headers=admin_user["headers"],
     )
-    assert r_sub_dup.status_code == 409
+    assert r_sub_similar.status_code == 200
+    assert r_sub_similar.json()["name"] == "Detectives"
 
     item1 = _create_item(client, admin_user["headers"], sub1["id"], title="Cyberpunk")
     _create_item(client, admin_user["headers"], sub1["id"], title="Witcher 3")
@@ -220,13 +232,76 @@ def test_direct_edit_typo_fix_and_duplicate_conflict(
     assert r_item_fix.status_code == 200
     assert r_item_fix.json()["title"] == "Cyberpunk 2077"
 
-    # Colliding with another item in the same subcategory triggers 409
-    r_item_dup = client.patch(
+    # Renaming item to a similar title in the same subcategory is allowed
+    r_item_similar = client.patch(
         f"/api/v1/items/{item1['id']}",
         data={"title": "Witcher three"},
         headers=admin_user["headers"],
     )
-    assert r_item_dup.status_code == 409
+    assert r_item_similar.status_code == 200
+    assert r_item_similar.json()["title"] == "Witcher three"
+
+
+def test_edit_request_and_moderation_approve_category_exact_duplicate_conflict(
+    client: TestClient,
+    regular_user: dict[str, Any],
+    moderator_user: dict[str, Any],
+) -> None:
+    cat1 = _create_category(client, regular_user["headers"], "Cinema")
+    _create_category(client, regular_user["headers"], "Theater")
+    cat3 = _create_category(client, regular_user["headers"], "Radio")
+
+    # Submitting an edit request with a similar (non-exact) category name succeeds
+    r_similar = client.post(
+        "/api/v1/edit-requests",
+        data={
+            "entity_type": "category",
+            "entity_id": cat1["id"],
+            "proposed_name": "Theaters",
+            "reason": "Plural form",
+        },
+        headers=regular_user["headers"],
+    )
+    assert r_similar.status_code == 201, r_similar.text
+
+    # Submitting an edit request with an EXACT duplicate category name returns 409
+    r_exact = client.post(
+        "/api/v1/edit-requests",
+        data={
+            "entity_type": "category",
+            "entity_id": cat3["id"],
+            "proposed_name": "Theater",
+            "reason": "Exact duplicate test",
+        },
+        headers=regular_user["headers"],
+    )
+    assert r_exact.status_code == 409
+    assert r_exact.json()["detail"] == "Category with this name already exists"
+
+    # Deferred conflict: category created while edit request is pending -> approve returns 409
+    r_pending = client.post(
+        "/api/v1/edit-requests",
+        data={
+            "entity_type": "category",
+            "entity_id": cat3["id"],
+            "proposed_name": "Podcasts",
+            "reason": "Rename Radio to Podcasts",
+        },
+        headers=regular_user["headers"],
+    )
+    assert r_pending.status_code == 201, r_pending.text
+    pending_id = r_pending.json()["id"]
+
+    # Another category takes the exact name "Podcasts" before moderation approves
+    _create_category(client, moderator_user["headers"], "Podcasts")
+
+    r_approve_conflict = client.post(
+        f"/api/v1/moderation/edit-requests/{pending_id}/approve",
+        headers=moderator_user["headers"],
+    )
+    assert r_approve_conflict.status_code == 409
+    assert r_approve_conflict.json()["detail"] == "Category with this name already exists"
+    assert client.get(f"/api/v1/categories/{cat3['id']}").json()["name"] == "Radio"
 
 
 def test_direct_item_photo_replacement_creates_webp_and_deletes_old_files(

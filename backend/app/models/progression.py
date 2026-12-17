@@ -47,7 +47,7 @@ class KxpLedger(Base):
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     multiplier: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     ref_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
-    ref_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ref_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

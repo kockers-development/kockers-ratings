@@ -1,6 +1,7 @@
 export const SEASON_TROPHY_TIERS = [
   {
     key: 'SEASON_CHAMPION',
+    rewardKind: 'trophy',
     shortLabel: '#1',
     labelRu: 'Чемпион сезона',
     labelEn: 'Season Champion',
@@ -12,6 +13,7 @@ export const SEASON_TROPHY_TIERS = [
   },
   {
     key: 'TOP_2',
+    rewardKind: 'trophy',
     shortLabel: '#2',
     labelRu: 'Топ-2 сезона',
     labelEn: 'Top 2',
@@ -23,6 +25,7 @@ export const SEASON_TROPHY_TIERS = [
   },
   {
     key: 'TOP_3',
+    rewardKind: 'trophy',
     shortLabel: '#3',
     labelRu: 'Топ-3 сезона',
     labelEn: 'Top 3',
@@ -33,7 +36,20 @@ export const SEASON_TROPHY_TIERS = [
     particleCount: 6,
   },
   {
+    key: 'TOP_20_STICKER',
+    rewardKind: 'sticker',
+    shortLabel: 'TOP 20%',
+    labelRu: 'Топ-20% (стикер)',
+    labelEn: 'Top 20% (Sticker)',
+    badgeBg: '#32E05B',
+    badgeText: '#0B1536',
+    rimHex: '#63F286',
+    emissiveBoost: 0.85,
+    particleCount: 4,
+  },
+  {
     key: 'SEASON_ELITE',
+    rewardKind: 'trophy',
     shortLabel: 'ELITE',
     labelRu: 'Элита сезона',
     labelEn: 'Season Elite',
@@ -45,6 +61,7 @@ export const SEASON_TROPHY_TIERS = [
   },
   {
     key: 'FINISHER',
+    rewardKind: 'trophy',
     shortLabel: 'FIN',
     labelRu: 'Финишёр сезона',
     labelEn: 'Finisher',

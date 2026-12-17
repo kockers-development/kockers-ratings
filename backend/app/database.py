@@ -54,6 +54,7 @@ class Base(DeclarativeBase):
 def ensure_schema_upgrades(target_engine: Engine) -> None:
     """Safely add missing columns to existing tables without data loss."""
     inspector = inspect(target_engine)
+    is_sqlite = target_engine.dialect.name == "sqlite"
     dt_type = (
         "TIMESTAMP WITH TIME ZONE"
         if target_engine.dialect.name == "postgresql"
@@ -153,6 +154,22 @@ def ensure_schema_upgrades(target_engine: Engine) -> None:
                 "approved_by_id",
                 "ALTER TABLE users ADD COLUMN approved_by_id VARCHAR(36)",
             ),
+            (
+                "avatar_locked",
+                "ALTER TABLE users ADD COLUMN avatar_locked BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            (
+                "avatar_lock_reason",
+                "ALTER TABLE users ADD COLUMN avatar_lock_reason VARCHAR(280)",
+            ),
+            (
+                "bio_locked",
+                "ALTER TABLE users ADD COLUMN bio_locked BOOLEAN NOT NULL DEFAULT FALSE",
+            ),
+            (
+                "bio_lock_reason",
+                "ALTER TABLE users ADD COLUMN bio_lock_reason VARCHAR(280)",
+            ),
         ),
         "categories": (
             (
@@ -217,9 +234,20 @@ def ensure_schema_upgrades(target_engine: Engine) -> None:
         existing_columns = {col["name"] for col in inspector.get_columns(table_name)}
         for column_name, ddl in migrations:
             if column_name not in existing_columns:
+                if not is_sqlite:
+                    ddl = ddl.replace("ADD COLUMN ", "ADD COLUMN IF NOT EXISTS ", 1)
                 missing_ddls.append(ddl)
 
     if inspector.has_table("kxp_ledger"):
+        if not is_sqlite:
+            for col in inspector.get_columns("kxp_ledger"):
+                if col["name"] == "ref_id":
+                    col_len = getattr(col["type"], "length", None)
+                    if col_len is not None and col_len < 128:
+                        missing_ddls.append(
+                            "ALTER TABLE kxp_ledger ALTER COLUMN ref_id TYPE VARCHAR(128)"
+                        )
+                    break
         existing_indexes = {
             idx["name"] for idx in inspector.get_indexes("kxp_ledger")
         }

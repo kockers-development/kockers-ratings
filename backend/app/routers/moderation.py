@@ -13,6 +13,7 @@ from fastapi import (
     status,
 )
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
@@ -30,6 +31,8 @@ from app.schemas.moderation import (
     FreezeUserRequest,
     MergeItemsRequest,
     ModerationActionRequest,
+    ProfileClearRequest,
+    ProfileFieldLockRequest,
     RejectRegistrationRequest,
     ShadowbanRequest,
     WarnUserRequest,
@@ -43,10 +46,9 @@ from app.services.edit_requests import (
     get_entity_link,
 )
 from app.services.mailer import send_registration_approved, send_registration_rejected
-from app.services.media import delete_photo_files, save_uploaded_photo
+from app.services.media import delete_avatar_file, delete_photo_files, save_uploaded_photo
 from app.services.metadata_lookup import download_remote_photo
 from app.services.notifications import create_notification
-from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1/moderation", tags=["Moderation"])
 
@@ -293,41 +295,29 @@ def approve_edit_request(
     applied_changes: dict[str, Any] = {}
     if edit_req.proposed_name is not None:
         if edit_req.entity_type == "category":
-            ensure_smart_unique_title(
-                db,
-                Category,
-                Category.name,
-                edit_req.proposed_name,
-                exclude_id=entity.id,
+            existing_id = db.scalar(
+                select(Category.id).where(
+                    Category.name == edit_req.proposed_name,
+                    Category.id != entity.id,
+                )
             )
+            if existing_id is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Category with this name already exists",
+                )
             applied_changes["name"] = {
                 "old": entity.name,
                 "new": edit_req.proposed_name,
             }
             entity.name = edit_req.proposed_name
         elif edit_req.entity_type == "subcategory":
-            ensure_smart_unique_title(
-                db,
-                Subcategory,
-                Subcategory.name,
-                edit_req.proposed_name,
-                filters=[Subcategory.category_id == entity.category_id],
-                exclude_id=entity.id,
-            )
             applied_changes["name"] = {
                 "old": entity.name,
                 "new": edit_req.proposed_name,
             }
             entity.name = edit_req.proposed_name
         elif edit_req.entity_type == "item":
-            ensure_smart_unique_title(
-                db,
-                Item,
-                Item.title,
-                edit_req.proposed_name,
-                filters=[Item.subcategory_id == entity.subcategory_id],
-                exclude_id=entity.id,
-            )
             applied_changes["title"] = {
                 "old": entity.title,
                 "new": edit_req.proposed_name,
@@ -376,7 +366,14 @@ def approve_edit_request(
         reason=edit_req.reason,
         details={"request_id": edit_req.id, **applied_changes},
     )
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Category with this name already exists",
+        ) from exc
 
     if old_photo_id is not None:
         still_used = db.scalar(
@@ -862,21 +859,22 @@ async def moderate_edit_item(
     if description is not None and description.strip():
         changes["description_updated"] = True
         item.description = description.strip()[:5000]
-    if subcategory_id is not None and subcategory_id != item.subcategory_id:
-        if db.get(Subcategory, subcategory_id) is None:
+    clean_subcat_id = subcategory_id.strip() if subcategory_id else None
+    if clean_subcat_id and clean_subcat_id != item.subcategory_id:
+        if db.get(Subcategory, clean_subcat_id) is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Target subcategory not found",
             )
-        changes["subcategory_id"] = {"old": item.subcategory_id, "new": subcategory_id}
-        item.subcategory_id = subcategory_id
+        changes["subcategory_id"] = {"old": item.subcategory_id, "new": clean_subcat_id}
+        item.subcategory_id = clean_subcat_id
     if is_hidden is not None:
         changes["is_hidden"] = is_hidden
         item.is_hidden = is_hidden
 
-    old_photo = item.photo
+    old_photo_id = item.photo.id if item.photo is not None else None
     old_files = (
-        (old_photo.path, old_photo.thumbnail_path) if old_photo else (None, None)
+        (item.photo.path, item.photo.thumbnail_path) if item.photo is not None else (None, None)
     )
     new_photo_files: tuple[str | None, str | None] = (None, None)
     if photo is not None:
@@ -902,10 +900,16 @@ async def moderate_edit_item(
     )
     db.commit()
 
-    if new_photo_files[0] is not None and old_photo is not None:
-        db.delete(old_photo)
-        db.commit()
-        delete_photo_files(*old_files)
+    if new_photo_files[0] is not None and old_photo_id is not None:
+        still_used = db.scalar(
+            select(Item.id).where(Item.photo_id == old_photo_id).limit(1)
+        )
+        if still_used is None:
+            old_photo = db.get(Photo, old_photo_id)
+            if old_photo is not None:
+                db.delete(old_photo)
+                db.commit()
+            delete_photo_files(*old_files)
 
     _invalidate_catalog_caches()
     updated = db.scalar(
@@ -1075,7 +1079,12 @@ def list_users_for_moderation(
                 "username": u.username,
                 "email": u.email,
                 "role": u.role,
+                "bio": u.bio,
                 "avatar_url": u.avatar_url,
+                "avatar_locked": u.avatar_locked,
+                "avatar_lock_reason": u.avatar_lock_reason,
+                "bio_locked": u.bio_locked,
+                "bio_lock_reason": u.bio_lock_reason,
                 "is_shadowbanned": u.is_shadowbanned,
                 "frozen_until": u.frozen_until,
                 "freeze_reason": u.freeze_reason,
@@ -1199,6 +1208,198 @@ def warn_user(
     )
     db.commit()
     return {"user_id": target.id, "warnings_count": target.warnings_count}
+
+
+def _get_moderatable_user(db: Session, moderator: User, user_id: str) -> User:
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    _assert_can_moderate_user(moderator, target)
+    return target
+
+
+def _apply_profile_field_lock(
+    db: Session,
+    moderator: User,
+    user_id: str,
+    *,
+    field: str,
+    payload: ProfileFieldLockRequest,
+    lock_title: str,
+    unlock_title: str,
+    unlock_body: str,
+) -> User:
+    target = _get_moderatable_user(db, moderator, user_id)
+    locked_attr = f"{field}_locked"
+    reason_attr = f"{field}_lock_reason"
+    clean_reason = (payload.reason or "").strip()
+
+    if payload.locked:
+        if not clean_reason:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Lock reason is required",
+            )
+        setattr(target, locked_attr, True)
+        setattr(target, reason_attr, clean_reason)
+        action = f"user:{field}_lock"
+        audit_reason: str | None = clean_reason
+        create_notification(
+            db,
+            user_id=target.id,
+            kind="moderation",
+            title=lock_title,
+            body=f"Причина: {clean_reason}",
+            link="/profile",
+        )
+    else:
+        setattr(target, locked_attr, False)
+        setattr(target, reason_attr, None)
+        action = f"user:{field}_unlock"
+        audit_reason = clean_reason or None
+        create_notification(
+            db,
+            user_id=target.id,
+            kind="moderation",
+            title=unlock_title,
+            body=unlock_body,
+            link="/profile",
+        )
+
+    _log_audit(
+        db,
+        moderator,
+        action=action,
+        target_type="user",
+        target_id=target.id,
+        reason=audit_reason,
+        details={"username": target.username},
+    )
+    db.commit()
+    return target
+
+
+@router.post("/users/{user_id}/avatar/clear")
+def clear_user_avatar(
+    user_id: str,
+    payload: ProfileClearRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = _get_moderatable_user(db, moderator, user_id)
+    clean_reason = (payload.reason or "").strip() or None
+    old_avatar_url = target.avatar_url
+    target.avatar_url = None
+    _log_audit(
+        db,
+        moderator,
+        action="user:avatar_clear",
+        target_type="user",
+        target_id=target.id,
+        reason=clean_reason,
+        details={"username": target.username},
+    )
+    create_notification(
+        db,
+        user_id=target.id,
+        kind="moderation",
+        title="Аватар удалён модератором",
+        body=(
+            f"Причина: {clean_reason}"
+            if clean_reason
+            else "Аватар удалён модератором."
+        ),
+        link="/profile",
+    )
+    db.commit()
+    if old_avatar_url:
+        delete_avatar_file(old_avatar_url)
+    return {"id": target.id, "avatar_url": None}
+
+
+@router.post("/users/{user_id}/bio/clear")
+def clear_user_bio(
+    user_id: str,
+    payload: ProfileClearRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = _get_moderatable_user(db, moderator, user_id)
+    clean_reason = (payload.reason or "").strip() or None
+    target.bio = None
+    _log_audit(
+        db,
+        moderator,
+        action="user:bio_clear",
+        target_type="user",
+        target_id=target.id,
+        reason=clean_reason,
+        details={"username": target.username},
+    )
+    create_notification(
+        db,
+        user_id=target.id,
+        kind="moderation",
+        title="Описание профиля удалено модератором",
+        body=(
+            f"Причина: {clean_reason}"
+            if clean_reason
+            else "Описание профиля удалено модератором."
+        ),
+        link="/profile",
+    )
+    db.commit()
+    return {"id": target.id, "bio": None}
+
+
+@router.post("/users/{user_id}/avatar/lock")
+def lock_user_avatar(
+    user_id: str,
+    payload: ProfileFieldLockRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = _apply_profile_field_lock(
+        db,
+        moderator,
+        user_id,
+        field="avatar",
+        payload=payload,
+        lock_title="Редактирование аватара заблокировано",
+        unlock_title="Редактирование аватара разблокировано",
+        unlock_body="Ограничение на смену аватара снято.",
+    )
+    return {
+        "id": target.id,
+        "avatar_locked": target.avatar_locked,
+        "avatar_lock_reason": target.avatar_lock_reason,
+    }
+
+
+@router.post("/users/{user_id}/bio/lock")
+def lock_user_bio(
+    user_id: str,
+    payload: ProfileFieldLockRequest,
+    moderator: User = Depends(require_moderator),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    target = _apply_profile_field_lock(
+        db,
+        moderator,
+        user_id,
+        field="bio",
+        payload=payload,
+        lock_title="Редактирование описания заблокировано",
+        unlock_title="Редактирование описания разблокировано",
+        unlock_body="Ограничение на редактирование описания профиля снято.",
+    )
+    return {
+        "id": target.id,
+        "bio_locked": target.bio_locked,
+        "bio_lock_reason": target.bio_lock_reason,
+    }
 
 
 @router.patch("/users/{user_id}/role")

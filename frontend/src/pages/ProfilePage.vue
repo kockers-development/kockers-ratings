@@ -171,17 +171,17 @@
                   v-for="tier in tierBreakdown"
                   :key="tier.key"
                   type="button"
-                  class="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-2.5 transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent-soft)]"
+                  class="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3.5 py-2 transition-all hover:-translate-y-0.5 hover:bg-[var(--tier-accent-soft)]"
                   @click="jumpToTierFilter(tier.key)"
                 >
-                  <span class="flex min-w-0 items-center gap-2.5">
-                    <img :src="tier.gif" :alt="tier.label" class="h-7 w-7 shrink-0 object-contain" />
-                    <span class="truncate font-mono text-xs font-extrabold uppercase text-[var(--tier-ink)]">
+                  <span class="flex min-w-0 items-center gap-3">
+                    <img :src="tier.gif" :alt="tier.label" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
+                    <span class="truncate font-mono text-xs font-extrabold uppercase text-[var(--tier-ink)] sm:text-sm">
                       {{ tier.label }}
                     </span>
                   </span>
                   <span
-                    class="shrink-0 rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums"
+                    class="shrink-0 rounded-full border-2 border-[var(--kr-outline)] px-3 py-0.5 font-mono text-xs font-bold tabular-nums"
                     :style="{ backgroundColor: tier.bg, color: tier.text }"
                   >
                     {{ tier.count }}
@@ -199,7 +199,7 @@
                 <div class="flex min-w-0 items-center gap-4">
                   <div
                     class="flex h-20 w-20 shrink-0 items-center justify-center rounded-[22px] border-2 border-[var(--kr-outline)] p-2"
-                    :style="{ backgroundColor: seasonFallback.asset.palette.bgDark }"
+                    :style="{ backgroundColor: getSeasonAsset(activeSeasonCode).palette.bgDark }"
                   >
                     <SeasonTrophy3D
                       :season-code="activeSeasonCode"
@@ -905,15 +905,25 @@ const unlockedAchievementsCount = computed(
   () => mergedAchievements.value.filter((a) => a.unlocked).length
 );
 
+const seasonStats = computed(
+  () => profile.value?.season_stats || profile.value?.season_progress || null
+);
 const activeSeasonCode = computed(
-  () => profile.value?.season_progress?.season_code || seasonFallback.code
+  () => seasonStats.value?.season_code || seasonFallback.code
 );
 const seasonKxpValue = computed(
-  () => Number(profile.value?.season_progress?.season_kxp ?? 0)
+  () => Number(seasonStats.value?.season_kxp ?? 0)
 );
-const activeSeasonTier = computed(
-  () => profile.value?.season_progress?.tier || 'FINISHER'
-);
+const activeSeasonTier = computed(() => {
+  const stats = seasonStats.value;
+  if (stats?.tier) return stats.tier;
+  const rankPos = Number(stats?.rank_position ?? 0);
+  if (rankPos === 1) return 'SEASON_CHAMPION';
+  if (rankPos === 2) return 'TOP_2';
+  if (rankPos === 3) return 'TOP_3';
+  if (rankPos >= 4 && rankPos <= 20) return 'TOP_20_STICKER';
+  return 'FINISHER';
+});
 
 const criteriaList = computed(() => getCriteriaConfig());
 

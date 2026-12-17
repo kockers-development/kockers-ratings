@@ -616,8 +616,14 @@
           <input v-model.trim="editForm.title" type="text" class="input-street" :placeholder="t('moderation.editTitlePlaceholder')" />
         </div>
         <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editSubcatLabel') }}</label>
-          <input v-model.trim="editForm.subcategory_id" type="text" class="input-street" :placeholder="t('moderation.editSubcatPlaceholder')" />
+          <label for="edit-subcat-select" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editSubcatLabel') }}</label>
+          <StreetSelect
+            id="edit-subcat-select"
+            v-model="editForm.subcategory_id"
+            :options="subcategorySelectOptions"
+            :aria-label="t('moderation.editSubcatLabel')"
+            :searchable="true"
+          />
         </div>
         <div>
           <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editReasonLabel') }}</label>
@@ -648,30 +654,73 @@
           :key="u.id"
           class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 lg:flex-row lg:items-center lg:justify-between"
         >
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <router-link :to="`/u/${safePathSegment(u.username)}`" class="font-display text-base font-extrabold hover:underline">
-                @{{ u.username }}
-              </router-link>
-              <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                {{ u.role }}
-              </span>
-              <span
-                class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
-                :class="approvalBadgeClass(getApprovalStatus(u))"
+          <div class="flex min-w-0 flex-1 items-start gap-3">
+            <img
+              v-if="u.avatar_url"
+              :src="resolveMediaUrl(u.avatar_url)"
+              :alt="u.username"
+              class="h-11 w-11 shrink-0 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] object-cover"
+            />
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <router-link :to="`/u/${safePathSegment(u.username)}`" class="font-display text-base font-extrabold hover:underline">
+                  @{{ u.username }}
+                </router-link>
+                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                  {{ u.role }}
+                </span>
+                <span
+                  class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                  :class="approvalBadgeClass(getApprovalStatus(u))"
+                >
+                  {{ t(`moderation.approvalStatus.${getApprovalStatus(u)}`) }}
+                </span>
+                <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                  {{ t('moderation.shadowbanBadge') }}
+                </span>
+                <span v-if="u.frozen_until" class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                  {{ t('moderation.frozenBadge') }}
+                </span>
+                <span
+                  v-if="u.avatar_locked"
+                  class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                >
+                  <Lock class="h-3 w-3 shrink-0" />
+                  <span>{{ t('moderation.avatarLockedBadge') }}</span>
+                </span>
+                <span
+                  v-if="u.bio_locked"
+                  class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                >
+                  <Lock class="h-3 w-3 shrink-0" />
+                  <span>{{ t('moderation.bioLockedBadge') }}</span>
+                </span>
+              </div>
+              <p class="mt-1 font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ u.email }} · {{ t('moderation.warningsCount', { count: u.warnings_count }) }}
+              </p>
+              <div
+                v-if="u.bio"
+                class="mt-2 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-2 text-xs font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]"
               >
-                {{ t(`moderation.approvalStatus.${getApprovalStatus(u)}`) }}
-              </span>
-              <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
-                {{ t('moderation.shadowbanBadge') }}
-              </span>
-              <span v-if="u.frozen_until" class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
-                {{ t('moderation.frozenBadge') }}
-              </span>
+                <span class="mr-1.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                  {{ t('moderation.userBioLabel') }}
+                </span>
+                <span>{{ u.bio }}</span>
+              </div>
+              <p
+                v-if="u.avatar_locked && u.avatar_lock_reason"
+                class="mt-1.5 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ t('moderation.avatarLockReason', { reason: u.avatar_lock_reason }) }}
+              </p>
+              <p
+                v-if="u.bio_locked && u.bio_lock_reason"
+                class="mt-1 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ t('moderation.bioLockReason', { reason: u.bio_lock_reason }) }}
+              </p>
             </div>
-            <p class="mt-1 font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
-              {{ u.email }} · {{ t('moderation.warningsCount', { count: u.warnings_count }) }}
-            </p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -706,6 +755,50 @@
             >
               {{ t('moderation.warnBtn') }}
             </button>
+            <template v-if="canModerateUser(u)">
+              <button
+                v-if="u.avatar_url"
+                type="button"
+                class="btn-street bg-[var(--kr-danger-bg)] px-3 py-1.5 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
+                @click="openProfileModModal(u, 'clear_avatar')"
+              >
+                {{ t('moderation.clearAvatarBtn') }}
+              </button>
+              <button
+                v-if="u.bio"
+                type="button"
+                class="btn-street bg-[var(--kr-danger-bg)] px-3 py-1.5 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
+                @click="openProfileModModal(u, 'clear_bio')"
+              >
+                {{ t('moderation.clearBioBtn') }}
+              </button>
+              <button
+                type="button"
+                :disabled="profileModBusyKey === `${u.id}:avatar`"
+                class="btn-street px-3 py-1.5 text-xs"
+                :class="
+                  u.avatar_locked
+                    ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]'
+                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)]'
+                "
+                @click="u.avatar_locked ? unlockUserProfileField(u, 'avatar') : openProfileModModal(u, 'lock_avatar')"
+              >
+                {{ u.avatar_locked ? t('moderation.unlockAvatarBtn') : t('moderation.lockAvatarBtn') }}
+              </button>
+              <button
+                type="button"
+                :disabled="profileModBusyKey === `${u.id}:bio`"
+                class="btn-street px-3 py-1.5 text-xs"
+                :class="
+                  u.bio_locked
+                    ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]'
+                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)]'
+                "
+                @click="u.bio_locked ? unlockUserProfileField(u, 'bio') : openProfileModModal(u, 'lock_bio')"
+              >
+                {{ u.bio_locked ? t('moderation.unlockBioBtn') : t('moderation.lockBioBtn') }}
+              </button>
+            </template>
             <StreetSelect
               v-if="isAdmin"
               :model-value="u.role"
@@ -906,17 +999,98 @@
         </div>
       </Transition>
     </Teleport>
+
+    <Teleport to="body">
+      <Transition name="page-fade">
+        <div
+          v-if="profileModTarget"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="profileModModalTitle"
+          @click.self="closeProfileModModal"
+        >
+          <div class="w-full max-w-md rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] p-6 shadow-[8px_8px_0px_var(--kr-shadow)]">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+                {{ profileModModalTitle }}
+              </h3>
+              <button
+                type="button"
+                class="btn-street h-9 w-9 shrink-0 bg-[var(--kr-surface-soft)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('common.close')"
+                @click="closeProfileModModal"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </div>
+
+            <p class="mt-2 font-mono text-xs font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+              {{ t('moderation.profileModModalTargetUser', { username: profileModTarget.user.username }) }}
+            </p>
+
+            <form class="mt-4 space-y-4" @submit.prevent="submitProfileModModal">
+              <div>
+                <label for="profile-mod-reason-input" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                  {{ isProfileModReasonRequired ? t('moderation.profileModReasonRequiredLabel') : t('moderation.profileModReasonOptionalLabel') }}
+                </label>
+                <textarea
+                  id="profile-mod-reason-input"
+                  v-model="profileModReason"
+                  rows="3"
+                  maxlength="280"
+                  :required="isProfileModReasonRequired"
+                  :placeholder="t('moderation.profileModReasonPlaceholder')"
+                  class="input-street min-h-[96px] resize-y rounded-[20px] py-3"
+                />
+              </div>
+
+              <div
+                v-if="profileModError"
+                class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3 text-xs font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]"
+              >
+                {{ profileModError }}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  :disabled="profileModSubmitting"
+                  class="btn-street bg-[var(--kr-surface-soft)] px-4 py-2 text-xs text-[var(--tier-ink)]"
+                  @click="closeProfileModModal"
+                >
+                  {{ t('common.cancel') }}
+                </button>
+                <button
+                  type="submit"
+                  :disabled="profileModSubmitting || (isProfileModReasonRequired && !profileModReason.trim())"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                >
+                  {{
+                    profileModSubmitting
+                      ? t('moderation.profileModSubmitting')
+                      : isProfileModReasonRequired
+                        ? t('moderation.profileModConfirmLock')
+                        : t('moderation.profileModConfirmClear')
+                  }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { ArrowRight, Check, X } from 'lucide-vue-next';
+import { ArrowRight, Check, Lock, X } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { formatDate, t } from '@/i18n';
-import { isValidEntityId, safePathSegment } from '@/utils/urlSafety';
+import { formatDate, t, translateSeededName } from '@/i18n';
+import { extractEntityId, isValidEntityId, safePathSegment } from '@/utils/urlSafety';
 import StreetSelect from '@/components/StreetSelect.vue';
 import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
@@ -1001,8 +1175,35 @@ const users = ref([]);
 const userQuery = ref('');
 const auditLogs = ref([]);
 
+const profileModTarget = ref(null);
+const profileModReason = ref('');
+const profileModSubmitting = ref(false);
+const profileModError = ref('');
+const profileModBusyKey = ref('');
+
+const isProfileModReasonRequired = computed(() =>
+  profileModTarget.value?.mode === 'lock_avatar' || profileModTarget.value?.mode === 'lock_bio'
+);
+
+const profileModModalTitle = computed(() => {
+  const mode = profileModTarget.value?.mode;
+  if (mode === 'clear_avatar') return t('moderation.profileModModalClearAvatarTitle');
+  if (mode === 'clear_bio') return t('moderation.profileModModalClearBioTitle');
+  if (mode === 'lock_avatar') return t('moderation.profileModModalLockAvatarTitle');
+  if (mode === 'lock_bio') return t('moderation.profileModModalLockBioTitle');
+  return '';
+});
+
 const mergeForm = reactive({ source_item_id: '', target_item_id: '', reason: '' });
 const editForm = reactive({ item_id: '', title: '', subcategory_id: '', reason: '' });
+const allSubcategories = ref([]);
+const subcategorySelectOptions = computed(() => [
+  { value: '', label: t('moderation.editSubcatKeep') },
+  ...allSubcategories.value.map((sub) => ({
+    value: sub.id,
+    label: `${translateSeededName(sub.categoryName)} → ${translateSeededName(sub.name)}`,
+  })),
+]);
 
 const emptyRegistrationsText = computed(() => {
   if (registrationFilter.value === 'approved') return t('moderation.registrationsEmptyApproved');
@@ -1222,6 +1423,37 @@ async function loadAudit() {
   }
 }
 
+async function loadSubcategories() {
+  try {
+    const { data: cats } = await api.get('/categories');
+    const catList = Array.isArray(cats) ? cats : [];
+    const details = await Promise.all(
+      catList.map((cat) =>
+        api
+          .get(`/categories/${safePathSegment(cat.id)}`)
+          .then((res) => ({
+            catName: cat.name,
+            subs: Array.isArray(res.data?.subcategories) ? res.data.subcategories : [],
+          }))
+          .catch(() => ({ catName: cat.name, subs: [] }))
+      )
+    );
+    const collected = [];
+    for (const { catName, subs } of details) {
+      for (const sub of subs) {
+        collected.push({
+          id: sub.id,
+          name: sub.name,
+          categoryName: catName,
+        });
+      }
+    }
+    allSubcategories.value = collected;
+  } catch {
+    allSubcategories.value = [];
+  }
+}
+
 async function loadEditRequests() {
   loadingEditRequests.value = true;
   try {
@@ -1302,6 +1534,8 @@ function switchTab(id) {
     loadEditRequests();
   } else if (id === 'inbox') {
     loadInbox();
+  } else if (id === 'items') {
+    loadSubcategories();
   } else if (id === 'users') {
     loadUsers();
   } else if (id === 'audit') {
@@ -1330,10 +1564,16 @@ async function flagAction(id, action) {
 }
 
 async function submitMerge() {
+  const sourceId = extractEntityId(mergeForm.source_item_id);
+  const targetId = extractEntityId(mergeForm.target_item_id);
+  if (!sourceId || !targetId) {
+    toast.error(t('moderation.invalidItemId'));
+    return;
+  }
   try {
     const { data } = await api.post('/moderation/items/merge', {
-      source_item_id: mergeForm.source_item_id,
-      target_item_id: mergeForm.target_item_id,
+      source_item_id: sourceId,
+      target_item_id: targetId,
       reason: mergeForm.reason || null,
     });
     toast.success(t('moderation.mergeSuccess', { count: data.moved_ratings }));
@@ -1346,20 +1586,22 @@ async function submitMerge() {
 }
 
 async function submitItemEdit() {
-  if (!isValidEntityId(editForm.item_id)) {
-    toast.error(t('moderation.itemUpdateFailed'));
+  const itemId = extractEntityId(editForm.item_id);
+  if (!itemId) {
+    toast.error(t('moderation.invalidItemId'));
     return;
   }
-  if (editForm.subcategory_id && !isValidEntityId(editForm.subcategory_id)) {
+  const subcatId = String(editForm.subcategory_id || '').trim();
+  if (subcatId && !isValidEntityId(subcatId)) {
     toast.error(t('moderation.itemUpdateFailed'));
     return;
   }
   try {
     const fd = new FormData();
     if (editForm.title) fd.append('title', editForm.title);
-    if (editForm.subcategory_id) fd.append('subcategory_id', editForm.subcategory_id);
+    if (subcatId) fd.append('subcategory_id', subcatId);
     if (editForm.reason) fd.append('reason', editForm.reason);
-    await api.patch(`/moderation/items/${safePathSegment(editForm.item_id)}`, fd);
+    await api.patch(`/moderation/items/${safePathSegment(itemId)}`, fd);
     toast.success(t('moderation.itemUpdated'));
     editForm.item_id = '';
     editForm.title = '';
@@ -1421,10 +1663,110 @@ async function changeRole(u, role) {
   }
 }
 
+function canModerateUser(u) {
+  const me = authStore.user.value;
+  if (!u || !me || u.id === me.id) return false;
+  if (isAdmin.value) return true;
+  return u.role !== 'admin' && u.role !== 'moderator';
+}
+
+function openProfileModModal(u, mode) {
+  profileModTarget.value = { user: u, mode };
+  profileModReason.value = '';
+  profileModError.value = '';
+}
+
+function closeProfileModModal() {
+  if (profileModSubmitting.value) return;
+  profileModTarget.value = null;
+  profileModReason.value = '';
+  profileModError.value = '';
+}
+
+async function submitProfileModModal() {
+  if (!profileModTarget.value || profileModSubmitting.value) return;
+  const { user: u, mode } = profileModTarget.value;
+  const cleanReason = profileModReason.value.trim();
+
+  if ((mode === 'lock_avatar' || mode === 'lock_bio') && !cleanReason) {
+    profileModError.value = t('moderation.profileModReasonRequiredErr');
+    return;
+  }
+
+  profileModSubmitting.value = true;
+  profileModError.value = '';
+  try {
+    const uid = safePathSegment(u.id);
+    if (mode === 'clear_avatar') {
+      const { data } = await api.post(`/moderation/users/${uid}/avatar/clear`, {
+        reason: cleanReason || null,
+      });
+      u.avatar_url = data.avatar_url ?? null;
+      toast.success(t('moderation.avatarCleared'));
+    } else if (mode === 'clear_bio') {
+      const { data } = await api.post(`/moderation/users/${uid}/bio/clear`, {
+        reason: cleanReason || null,
+      });
+      u.bio = data.bio ?? null;
+      toast.success(t('moderation.bioCleared'));
+    } else if (mode === 'lock_avatar') {
+      const { data } = await api.post(`/moderation/users/${uid}/avatar/lock`, {
+        locked: true,
+        reason: cleanReason,
+      });
+      u.avatar_locked = Boolean(data.avatar_locked);
+      u.avatar_lock_reason = data.avatar_lock_reason ?? cleanReason;
+      toast.success(t('moderation.avatarLockedToast'));
+    } else if (mode === 'lock_bio') {
+      const { data } = await api.post(`/moderation/users/${uid}/bio/lock`, {
+        locked: true,
+        reason: cleanReason,
+      });
+      u.bio_locked = Boolean(data.bio_locked);
+      u.bio_lock_reason = data.bio_lock_reason ?? cleanReason;
+      toast.success(t('moderation.bioLockedToast'));
+    }
+    profileModTarget.value = null;
+    profileModReason.value = '';
+  } catch (err) {
+    profileModError.value = extractApiError(err, t('moderation.genericError'));
+  } finally {
+    profileModSubmitting.value = false;
+  }
+}
+
+async function unlockUserProfileField(u, field) {
+  const busyKey = `${u.id}:${field}`;
+  if (profileModBusyKey.value === busyKey) return;
+  profileModBusyKey.value = busyKey;
+  try {
+    const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/${field}/lock`, {
+      locked: false,
+      reason: null,
+    });
+    if (field === 'avatar') {
+      u.avatar_locked = Boolean(data.avatar_locked);
+      u.avatar_lock_reason = data.avatar_lock_reason ?? null;
+      toast.success(t('moderation.avatarUnlockedToast'));
+    } else {
+      u.bio_locked = Boolean(data.bio_locked);
+      u.bio_lock_reason = data.bio_lock_reason ?? null;
+      toast.success(t('moderation.bioUnlockedToast'));
+    }
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.genericError')));
+  } finally {
+    if (profileModBusyKey.value === busyKey) {
+      profileModBusyKey.value = '';
+    }
+  }
+}
+
 function onRejectModalKeydown(e) {
   if (e.key === 'Escape') {
     if (rejectTarget.value) closeRejectModal();
     if (editRejectTarget.value) closeEditRejectModal();
+    if (profileModTarget.value) closeProfileModModal();
   }
 }
 

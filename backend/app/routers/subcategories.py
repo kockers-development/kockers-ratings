@@ -25,7 +25,6 @@ from app.services.cache import (
 )
 from app.services.media import delete_photo_files
 from app.services.rate_limit import check_rate_limit
-from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1", tags=["Subcategories"])
 
@@ -168,13 +167,6 @@ def create_subcategory(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    ensure_smart_unique_title(
-        db,
-        Subcategory,
-        Subcategory.name,
-        payload.name,
-        filters={"category_id": payload.category_id},
-    )
     check_rate_limit(f"subcategory:create:{current_user.id}")
 
     subcat = Subcategory(
@@ -214,14 +206,6 @@ def update_subcategory(
         )
 
     clean_name = payload.name
-    ensure_smart_unique_title(
-        db,
-        Subcategory,
-        Subcategory.name,
-        clean_name,
-        filters=[Subcategory.category_id == sub.category_id],
-        exclude_id=sub.id,
-    )
 
     old_name = sub.name
     sub.name = clean_name

@@ -53,6 +53,10 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="user", nullable=False)
     bio: Mapped[str | None] = mapped_column(String(280), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    avatar_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    avatar_lock_reason: Mapped[str | None] = mapped_column(String(280), nullable=True)
+    bio_locked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    bio_lock_reason: Mapped[str | None] = mapped_column(String(280), nullable=True)
     card_theme: Mapped[str] = mapped_column(
         String(20), default="diamond", nullable=False
     )

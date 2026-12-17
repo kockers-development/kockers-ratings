@@ -156,29 +156,58 @@ export function formatDate(
 const SEEDED_NAMES_RU = {
   // 4 seeded root categories
   films: 'Фильмы',
+  movies: 'Фильмы',
+  cinema: 'Кино',
+  series: 'Сериалы',
   music: 'Музыка',
   anime: 'Аниме',
   cartoon: 'Мультфильмы',
+  cartoons: 'Мультфильмы',
+  games: 'Игры',
+  'video games': 'Видеоигры',
+  'board games': 'Настольные игры',
+  books: 'Книги',
+  manga: 'Манга',
+  comics: 'Комиксы',
+  podcasts: 'Подкасты',
+  shows: 'Шоу',
+  food: 'Еда',
+  drinks: 'Напитки',
+  places: 'Места',
+  people: 'Люди',
+  tech: 'Технологии',
 
   // All 31 seeded subcategories (seeder.py) + common extensions
   horror: 'Ужасы',
   thriller: 'Триллер',
   drama: 'Драма',
+  melodrama: 'Мелодрама',
   comedy: 'Комедия',
   fantasy: 'Фэнтези',
   action: 'Боевик',
 
   rock: 'Рок',
   'hip-hop': 'Хип-хоп',
+  rap: 'Рэп',
   'r&b': 'R&B',
   edm: 'EDM',
   pop: 'Поп',
   reggae: 'Регги',
   chanson: 'Шансон',
   mixed: 'Смешанное',
+  phonk: 'Фонк',
+  punk: 'Панк',
+  blues: 'Блюз',
+  country: 'Кантри',
+  folk: 'Фолк',
+  techno: 'Техно',
+  house: 'Хаус',
+  dubstep: 'Дабстеп',
+  ambient: 'Эмбиент',
 
   romance: 'Романтика',
   mystery: 'Детектив',
+  detective: 'Детектив',
   isekai: 'Исекай',
 
   adventure: 'Приключения',
@@ -208,17 +237,180 @@ const SEEDED_NAMES_RU = {
   animation: 'Анимация',
   alternative: 'Альтернатива',
   soundtrack: 'Саундтрек',
+  western: 'Вестерн',
+  biography: 'Биография',
+  biopic: 'Байопик',
+  history: 'История',
+  war: 'Военный',
+  family: 'Семейный',
+  sport: 'Спорт',
+  sports: 'Спорт',
+  noir: 'Нуар',
+  arthouse: 'Артхаус',
+  mysticism: 'Мистика',
+  superhero: 'Супергероика',
+  shooter: 'Шутер',
+  strategy: 'Стратегия',
+  simulator: 'Симулятор',
+  platformer: 'Платформер',
+  fighting: 'Файтинг',
+  racing: 'Гонки',
+  puzzle: 'Головоломка',
+  survival: 'Выживание',
+  roguelike: 'Рогалик',
+  'visual novel': 'Визуальная новелла',
+};
+
+const SEEDED_NAMES_EN = {
+  // Root categories (Russian -> English)
+  фильмы: 'Films',
+  фильм: 'Film',
+  кино: 'Cinema',
+  сериалы: 'Series',
+  сериал: 'Series',
+  музыка: 'Music',
+  аниме: 'Anime',
+  мультфильмы: 'Cartoons',
+  мультфильм: 'Cartoon',
+  мультики: 'Cartoons',
+  игры: 'Games',
+  видеоигры: 'Video Games',
+  'настольные игры': 'Board Games',
+  настолки: 'Board Games',
+  книги: 'Books',
+  литература: 'Literature',
+  манга: 'Manga',
+  комиксы: 'Comics',
+  подкасты: 'Podcasts',
+  шоу: 'Shows',
+  еда: 'Food',
+  напитки: 'Drinks',
+  места: 'Places',
+  люди: 'People',
+  технологии: 'Tech',
+
+  // Film / Series / Anime / Cartoon genres
+  ужасы: 'Horror',
+  ужастик: 'Horror',
+  ужастики: 'Horror',
+  хоррор: 'Horror',
+  триллер: 'Thriller',
+  триллеры: 'Thriller',
+  драма: 'Drama',
+  драмы: 'Drama',
+  мелодрама: 'Melodrama',
+  мелодрамы: 'Melodrama',
+  комедия: 'Comedy',
+  комедии: 'Comedy',
+  фэнтези: 'Fantasy',
+  боевик: 'Action',
+  боевики: 'Action',
+  экшн: 'Action',
+  экшен: 'Action',
+  романтика: 'Romance',
+  детектив: 'Mystery',
+  детективы: 'Mystery',
+  исекай: 'Isekai',
+  приключения: 'Adventure',
+  приключение: 'Adventure',
+  научное: 'Science',
+  мюзикл: 'Musical',
+  мюзиклы: 'Musical',
+  детские: 'Childrens',
+  детское: 'Childrens',
+  детский: 'Childrens',
+  фантастика: 'Sci-Fi',
+  'научная фантастика': 'Sci-Fi',
+  документальное: 'Documentary',
+  документальный: 'Documentary',
+  документальные: 'Documentary',
+  документалка: 'Documentary',
+  криминал: 'Crime',
+  анимация: 'Animation',
+  '2d-анимация': '2D Animation',
+  '3d-анимация': '3D Animation',
+  'стоп-моушн': 'Stop Motion',
+  'взрослая анимация': 'Adult Animation',
+  сенен: 'Shonen',
+  сэйнэн: 'Seinen',
+  седзе: 'Shojo',
+  меха: 'Mecha',
+  повседневность: 'Slice of Life',
+  вестерн: 'Western',
+  вестерны: 'Western',
+  биография: 'Biography',
+  байопик: 'Biopic',
+  история: 'History',
+  исторический: 'History',
+  историческое: 'History',
+  военный: 'War',
+  военное: 'War',
+  военные: 'War',
+  семейный: 'Family',
+  семейное: 'Family',
+  семейные: 'Family',
+  спорт: 'Sports',
+  спортивный: 'Sports',
+  нуар: 'Noir',
+  артхаус: 'Arthouse',
+  мистика: 'Mysticism',
+  супергероика: 'Superhero',
+
+  // Music genres
+  рок: 'Rock',
+  'хип-хоп': 'Hip-hop',
+  рэп: 'Rap',
+  поп: 'Pop',
+  регги: 'Reggae',
+  шансон: 'Chanson',
+  смешанное: 'Mixed',
+  электроника: 'Electronic',
+  джаз: 'Jazz',
+  метал: 'Metal',
+  металл: 'Metal',
+  классика: 'Classical',
+  инди: 'Indie',
+  альтернатива: 'Alternative',
+  саундтрек: 'Soundtrack',
+  саундтреки: 'Soundtracks',
+  фонк: 'Phonk',
+  панк: 'Punk',
+  блюз: 'Blues',
+  кантри: 'Country',
+  фолк: 'Folk',
+  техно: 'Techno',
+  хаус: 'House',
+  дабстеп: 'Dubstep',
+  эмбиент: 'Ambient',
+
+  // Game genres
+  шутер: 'Shooter',
+  шутеры: 'Shooter',
+  стратегия: 'Strategy',
+  стратегии: 'Strategy',
+  симулятор: 'Simulator',
+  симуляторы: 'Simulator',
+  платформер: 'Platformer',
+  файтинг: 'Fighting',
+  гонки: 'Racing',
+  головоломка: 'Puzzle',
+  головоломки: 'Puzzle',
+  выживание: 'Survival',
+  рогалик: 'Roguelike',
+  'визуальная новелла': 'Visual Novel',
 };
 
 /**
- * Translates seeded category/subcategory names when Russian locale is active.
- * User-created custom names pass through untouched.
+ * Translates known category/subcategory names bidirectionally (EN <-> RU).
+ * Custom names without a dictionary match pass through untouched.
  */
 export function translateSeededName(name) {
   if (!name || typeof name !== 'string') return name || '';
-  if (locale.value !== 'ru') return name;
-  const key = name.trim().toLowerCase();
-  return SEEDED_NAMES_RU[key] || name;
+  const key = name.trim().toLowerCase().replace(/ё/g, 'е');
+  if (locale.value === 'ru') {
+    return SEEDED_NAMES_RU[key] || name;
+  }
+  return SEEDED_NAMES_EN[key] || name;
 }
 
 const EXACT_API_ERRORS_RU = {
@@ -244,7 +436,6 @@ const EXACT_API_ERRORS_RU = {
   'Unsupported image format. Allowed: JPEG, PNG, WEBP': 'Формат не подходит — загрузи JPEG, PNG или WEBP',
   'Image resolution exceeds safe processing limits': 'Разрешение картинки слишком большое',
   'Too many requests. Please wait before creating another entry.': 'Слишком частые запросы — подожди немного',
-  'Title must contain letters or digits': 'Добавь в название буквы или цифры',
   'Username must be at least 2 characters long': 'Имя от 2 символов',
   'Username must be between 2 and 64 characters long': 'Имя от 2 до 64 символов',
   'Bio must be at most 280 characters long': 'В био не больше 280 символов',
@@ -345,6 +536,10 @@ const EXACT_API_ERRORS_RU = {
   'Name must be between 2 and 120 characters': 'В названии от 2 до 120 символов',
   'Reason must be between 3 and 500 characters': 'Укажи причину правки — от 3 до 500 символов',
   'Comment must be between 3 and 500 characters': 'Укажи причину отказа — от 3 до 500 символов',
+  'Category with this name already exists': 'Категория с таким названием уже существует',
+  'Lock reason is required': 'Укажи причину блокировки',
+  'Avatar editing is locked': 'Смена аватара заблокирована модератором',
+  'Profile bio editing is locked': 'Редактирование описания заблокировано модератором',
 };
 
 /**
@@ -370,11 +565,6 @@ export function translateApiError(message) {
   if (waitMatch) {
     const target = waitMatch[3].toLowerCase() === 'categories' ? 'категории' : 'подкатегории';
     return `Новым аккаунтам нужно подождать ${waitMatch[1]} ч. и поставить хотя бы ${waitMatch[2]} оценки, прежде чем создавать ${target}`;
-  }
-
-  if (trimmed.startsWith('Similar title already exists:')) {
-    const existing = trimmed.slice('Similar title already exists:'.length).trim();
-    return `Похожее название уже есть: ${existing}`;
   }
 
   if (trimmed.startsWith('Invalid rank value(s):')) {
@@ -453,6 +643,20 @@ export function translateApiError(message) {
 
   if (/not a valid email address/i.test(trimmed)) {
     return 'Укажи корректный адрес почты';
+  }
+
+  if (trimmed.startsWith('Avatar editing is locked:')) {
+    const reason = trimmed.slice('Avatar editing is locked:'.length).trim();
+    return reason
+      ? `Смена аватара заблокирована модератором: ${reason}`
+      : 'Смена аватара заблокирована модератором';
+  }
+
+  if (trimmed.startsWith('Profile bio editing is locked:')) {
+    const reason = trimmed.slice('Profile bio editing is locked:'.length).trim();
+    return reason
+      ? `Редактирование описания заблокировано модератором: ${reason}`
+      : 'Редактирование описания заблокировано модератором';
   }
 
   if (/^Value error,\s*/i.test(trimmed)) {

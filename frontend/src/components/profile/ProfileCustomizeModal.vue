@@ -410,14 +410,35 @@
                 </p>
 
                 <div
-                  class="flex flex-col items-start gap-4 rounded-[22px] border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center"
+                  v-if="isAvatarLocked"
+                  class="mb-3 flex items-start gap-2.5 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3.5 text-xs text-[var(--tier-ink)]"
+                >
+                  <Lock class="mt-0.5 h-4 w-4 shrink-0 text-[var(--kr-crimson-ink)]" />
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <p class="font-extrabold text-[var(--kr-crimson-ink)]">
+                      {{ t('profile.avatarLockedTitle') }}
+                    </p>
+                    <p class="font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                      {{
+                        user?.avatar_lock_reason
+                          ? t('profile.lockReasonPrefix', { reason: user.avatar_lock_reason })
+                          : t('profile.avatarLockedFallback')
+                      }}
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  class="flex flex-col items-start gap-4 rounded-[20px] border-2 border-dashed p-4 transition-colors sm:flex-row sm:items-center"
                   :class="
-                    isDraggingAvatar
-                      ? 'border-[var(--kr-outline)] bg-[var(--tier-accent-soft)]'
-                      : 'border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)]'
+                    isAvatarLocked
+                      ? 'border-[var(--kr-outline)]/35 bg-[var(--kr-surface-soft)] opacity-75'
+                      : isDraggingAvatar
+                        ? 'border-[var(--kr-outline)] bg-[var(--tier-accent-soft)]'
+                        : 'border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)]'
                   "
-                  @dragenter.prevent="isDraggingAvatar = true"
-                  @dragover.prevent="isDraggingAvatar = true"
+                  @dragenter.prevent="!isAvatarLocked && (isDraggingAvatar = true)"
+                  @dragover.prevent="!isAvatarLocked && (isDraggingAvatar = true)"
                   @dragleave.prevent="isDraggingAvatar = false"
                   @drop.prevent="onAvatarDrop"
                 >
@@ -442,13 +463,14 @@
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         class="sr-only"
+                        :disabled="isAvatarLocked"
                         @change="onAvatarInputChange"
                       />
                       <button
                         type="button"
-                        :disabled="avatarBusy"
-                        class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
-                        @click="modalAvatarInputRef?.click()"
+                        :disabled="avatarBusy || isAvatarLocked"
+                        class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)] disabled:cursor-not-allowed disabled:opacity-55"
+                        @click="!isAvatarLocked && modalAvatarInputRef?.click()"
                       >
                         <Loader2 v-if="avatarBusy" class="h-3.5 w-3.5 animate-spin" />
                         <Upload v-else class="h-3.5 w-3.5 shrink-0" />
@@ -458,8 +480,8 @@
                       <button
                         v-if="user?.avatar_url"
                         type="button"
-                        :disabled="avatarBusy"
-                        class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-[#0B1536]"
+                        :disabled="avatarBusy || isAvatarLocked"
+                        class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-[#0B1536] disabled:cursor-not-allowed disabled:opacity-55"
                         @click="removeAvatar"
                       >
                         <Trash2 class="h-3.5 w-3.5 shrink-0" />
@@ -509,13 +531,35 @@
                     {{ form.bio.length }}/280
                   </span>
                 </div>
+
+                <div
+                  v-if="isBioLocked"
+                  class="mb-2.5 flex items-start gap-2.5 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-3 text-xs text-[var(--tier-ink)]"
+                >
+                  <Lock class="mt-0.5 h-4 w-4 shrink-0 text-[var(--kr-crimson-ink)]" />
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <p class="font-extrabold text-[var(--kr-crimson-ink)]">
+                      {{ t('profile.bioLockedTitle') }}
+                    </p>
+                    <p class="font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                      {{
+                        user?.bio_lock_reason
+                          ? t('profile.lockReasonPrefix', { reason: user.bio_lock_reason })
+                          : t('profile.bioLockedFallback')
+                      }}
+                    </p>
+                  </div>
+                </div>
+
                 <textarea
                   id="profile-custom-bio"
                   v-model="form.bio"
                   rows="3"
                   maxlength="280"
+                  :disabled="isBioLocked"
                   :placeholder="t('profile.bioPlaceholder')"
                   class="input-street resize-none rounded-[20px]"
+                  :class="isBioLocked ? 'cursor-not-allowed opacity-60' : ''"
                 />
               </div>
 
@@ -912,8 +956,11 @@ function validateImageFile(file) {
   return '';
 }
 
+const isAvatarLocked = computed(() => Boolean(props.user?.avatar_locked));
+const isBioLocked = computed(() => Boolean(props.user?.bio_locked));
+
 async function uploadAvatarFile(file) {
-  if (!file || avatarBusy.value) return;
+  if (!file || avatarBusy.value || isAvatarLocked.value) return;
   const errMsg = validateImageFile(file);
   if (errMsg) {
     profileError.value = errMsg;
@@ -948,12 +995,13 @@ function onAvatarInputChange(event) {
 
 function onAvatarDrop(event) {
   isDraggingAvatar.value = false;
+  if (isAvatarLocked.value) return;
   const file = event.dataTransfer?.files?.[0];
   if (file) uploadAvatarFile(file);
 }
 
 async function removeAvatar() {
-  if (avatarBusy.value) return;
+  if (avatarBusy.value || isAvatarLocked.value) return;
   avatarBusy.value = true;
   profileError.value = '';
   try {
@@ -981,7 +1029,7 @@ async function submitProfile() {
   }
 
   const cleanBio = form.bio.trim();
-  if (cleanBio.length > 280) {
+  if (!isBioLocked.value && cleanBio.length > 280) {
     profileError.value = isRu.value
       ? 'В описании максимум 280 символов'
       : 'Bio must be at most 280 characters';
@@ -1003,13 +1051,16 @@ async function submitProfile() {
 
   try {
     setLowFxMode(form.low_fx_mode);
-    const { data } = await api.patch('/auth/profile', {
+    const requestPayload = {
       username: cleanName,
-      bio: cleanBio || null,
       card_theme: form.card_theme,
       low_fx_mode: form.low_fx_mode,
       ...customPayload,
-    });
+    };
+    if (!isBioLocked.value) {
+      requestPayload.bio = cleanBio || null;
+    }
+    const { data } = await api.patch('/auth/profile', requestPayload);
     saveLocalProfilePrefs(data?.id || props.user?.id, customPayload);
     const merged = mergeUserCustomization({ ...data, ...customPayload });
     authStore.updateUser(merged);

@@ -61,6 +61,15 @@ class RejectRegistrationRequest(BaseModel):
         return cleaned
 
 
+class ProfileClearRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=280)
+
+
+class ProfileFieldLockRequest(BaseModel):
+    locked: bool
+    reason: str | None = Field(default=None, max_length=280)
+
+
 class ReportOut(BaseModel):
     id: str
     reporter_username: str | None = None

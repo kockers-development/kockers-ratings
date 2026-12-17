@@ -99,6 +99,10 @@ class UserOut(BaseModel):
     role: str
     bio: str | None = None
     avatar_url: str | None = None
+    avatar_locked: bool = False
+    avatar_lock_reason: str | None = None
+    bio_locked: bool = False
+    bio_lock_reason: str | None = None
     card_theme: str = "diamond"
     low_fx_mode: bool = False
     total_kxp: int = 0

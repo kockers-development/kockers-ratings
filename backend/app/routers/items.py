@@ -39,7 +39,6 @@ from app.services.metadata_lookup import download_remote_photo
 from app.services.progression import handle_item_created
 from app.services.rate_limit import check_rate_limit_window
 from app.services.security import ensure_utc
-from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1", tags=["Items"])
 
@@ -488,14 +487,6 @@ async def create_item(
             status_code=status.HTTP_404_NOT_FOUND, detail="Subcategory not found"
         )
 
-    ensure_smart_unique_title(
-        db,
-        Item,
-        Item.title,
-        clean_title,
-        filters={"subcategory_id": subcategory_id},
-    )
-
     if photo is not None:
         rel_path, rel_thumb = await save_uploaded_photo(photo)
     elif photo_url and photo_url.strip():
@@ -575,14 +566,6 @@ async def update_item(
                 detail="Title must be between 1 and 200 characters",
             )
         if clean_title != item.title:
-            ensure_smart_unique_title(
-                db,
-                Item,
-                Item.title,
-                clean_title,
-                filters=[Item.subcategory_id == item.subcategory_id],
-                exclude_id=item.id,
-            )
             changes["title"] = {"old": item.title, "new": clean_title}
             item.title = clean_title
 

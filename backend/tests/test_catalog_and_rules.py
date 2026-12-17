@@ -8,104 +8,70 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.catalog import Category, Item, Photo, Subcategory
 from app.services.rate_limit import clear_memory_locks
-from app.services.smart_unique import (
-    is_similar_title,
-    levenshtein_distance,
-    normalize_and_tokenize,
-)
 from tests.conftest import make_image_bytes
 
 
 # ---------------------------------------------------------------------------
-# SmartUniqueTitle unit tests
+# Catalog naming & uniqueness rules API tests
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("candidate", "existing"),
-    [
-        ("Rock", "rock"),
-        ("  Hip-Hop!! ", "hip hop"),
-        ("Rock EP", "Rock"),
-        ("Underground Tape feat", "Underground Tape"),
-        ("Part One", "Part 1"),
-        ("Matrix Two", "Matrix 2"),
-        ("Episode Ten", "Episode 10"),
-        ("Science Fiction", "Fiction Science"),
-        ("Русский Рок", "русский рок"),
-        ("Триллер Часть 1", "Триллер 1"),
-        ("Глава 2 Хроники", "Хроники 2"),
-        ("Фантастика", "Фантастико"),  # >4 chars, Levenshtein distance = 1 <= 3
-        ("Cyberpunk", "Cybrepunk"),  # transposition typo within distance <= 3
-    ],
-)
-def test_smart_unique_detects_duplicates(candidate: str, existing: str):
-    assert is_similar_title(candidate, existing) is True
-
-
-@pytest.mark.parametrize(
-    ("candidate", "existing"),
-    [
-        ("Pop", "EDM"),
-        ("Rap", "Pop"),
-        ("R&B", "EDM"),
-        ("Art", "Car"),
-        ("Rock", "Jazz"),
-        ("Films", "Anime"),
-        ("Комедия", "Боевик"),
-        ("Музыка", "Фильмы"),
-    ],
-)
-def test_smart_unique_allows_distinct_names(candidate: str, existing: str):
-    assert is_similar_title(candidate, existing) is False
-
-
-def test_normalize_and_levenshtein_helpers():
-    norm, tokens = normalize_and_tokenize("  Part One — Rock EP! ")
-    assert norm == "1 rock"
-    assert tokens == ["1", "rock"]
-    assert levenshtein_distance("кино", "кино") == 0
-    assert levenshtein_distance("кино", "вино") == 1
-    assert levenshtein_distance("", "abc") == 3
-
-
-# ---------------------------------------------------------------------------
-# SmartUniqueTitle API tests
-# ---------------------------------------------------------------------------
-
-
-def test_category_smart_unique_api(client: TestClient, regular_user: dict):
+def test_category_exact_unique_and_similar_names_allowed(
+    client: TestClient, regular_user: dict
+):
     headers = regular_user["headers"]
 
-    # Distinct short names MUST NOT collide
+    # Distinct short names succeed
     assert client.post("/api/v1/categories", headers=headers, json={"name": "Pop"}).status_code == 201
     assert client.post("/api/v1/categories", headers=headers, json={"name": "EDM"}).status_code == 201
 
-    # Base category for duplicate checks
+    # Base category and similar names are all allowed (no fuzzy filter)
     assert client.post("/api/v1/categories", headers=headers, json={"name": "Rock"}).status_code == 201
-    # Stop-word duplicate
-    assert client.post("/api/v1/categories", headers=headers, json={"name": "Rock EP"}).status_code == 409
-
-    # Number-word duplicate
+    assert client.post("/api/v1/categories", headers=headers, json={"name": "Rock EP"}).status_code == 201
     assert client.post("/api/v1/categories", headers=headers, json={"name": "Part 1"}).status_code == 201
-    assert client.post("/api/v1/categories", headers=headers, json={"name": "Part One"}).status_code == 409
+    assert client.post("/api/v1/categories", headers=headers, json={"name": "Part One"}).status_code == 201
+    assert client.post("/api/v1/categories", headers=headers, json={"name": "Русский рок"}).status_code == 201
+    assert client.post("/api/v1/categories", headers=headers, json={"name": "русский рок!"}).status_code == 201
 
-    # Cyrillic duplicate
-    assert client.post("/api/v1/categories", headers=headers, json={"name": "Русский Рок"}).status_code == 201
-    assert client.post("/api/v1/categories", headers=headers, json={"name": "русский рок!"}).status_code == 409
+    # Exact duplicate Category.name returns HTTP 409 (never 500)
+    exact_dup = client.post("/api/v1/categories", headers=headers, json={"name": "Rock"})
+    assert exact_dup.status_code == 409
+    assert exact_dup.json()["detail"] == "Category with this name already exists"
 
-    # Punctuation-only title rejected with 422
-    assert client.post("/api/v1/categories", headers=headers, json={"name": "!!!"}).status_code == 422
+    # Whitespace-padded exact duplicate is trimmed and also returns HTTP 409
+    padded_dup = client.post("/api/v1/categories", headers=headers, json={"name": "  Rock  "})
+    assert padded_dup.status_code == 409
+    assert padded_dup.json()["detail"] == "Category with this name already exists"
+
+    # Empty / whitespace-only names rejected with 422
+    assert client.post("/api/v1/categories", headers=headers, json={"name": ""}).status_code == 422
+    assert client.post("/api/v1/categories", headers=headers, json={"name": "   "}).status_code == 422
 
 
-def test_subcategory_smart_unique_is_scoped_per_category(
+def test_subcategory_allows_similar_and_duplicate_names(
     client: TestClient, regular_user: dict
 ):
     headers = regular_user["headers"]
     cat_a = client.post("/api/v1/categories", headers=headers, json={"name": "Films"}).json()["id"]
     cat_b = client.post("/api/v1/categories", headers=headers, json={"name": "Anime"}).json()["id"]
 
-    # Same subcategory name allowed across DIFFERENT categories
+    # Same and similar subcategory names are allowed inside the SAME category and across categories
+    assert (
+        client.post(
+            "/api/v1/subcategories",
+            headers=headers,
+            json={"name": "Action", "category_id": cat_a},
+        ).status_code
+        == 201
+    )
+    assert (
+        client.post(
+            "/api/v1/subcategories",
+            headers=headers,
+            json={"name": "Action EP", "category_id": cat_a},
+        ).status_code
+        == 201
+    )
     assert (
         client.post(
             "/api/v1/subcategories",
@@ -123,15 +89,55 @@ def test_subcategory_smart_unique_is_scoped_per_category(
         == 201
     )
 
-    # Colliding subcategory inside the SAME category rejected with 409
-    assert (
-        client.post(
-            "/api/v1/subcategories",
-            headers=headers,
-            json={"name": "Action EP", "category_id": cat_a},
-        ).status_code
-        == 409
+
+def test_item_allows_similar_and_duplicate_titles(
+    client: TestClient, regular_user: dict
+):
+    headers = regular_user["headers"]
+    cat = client.post("/api/v1/categories", headers=headers, json={"name": "Фильмы"}).json()
+    sub = client.post(
+        "/api/v1/subcategories",
+        headers=headers,
+        json={"name": "Ужасы", "category_id": cat["id"]},
+    ).json()
+
+    # Real user case: similar Russian titles in the same subcategory must succeed
+    first = client.post(
+        "/api/v1/items",
+        headers=headers,
+        data={
+            "title": "Астрал. Реинкарнация",
+            "description": "Фильм ужасов",
+            "subcategory_id": sub["id"],
+        },
+        files={"photo": ("astral.png", make_image_bytes("PNG"), "image/png")},
     )
+    assert first.status_code == 201, first.text
+
+    second = client.post(
+        "/api/v1/items",
+        headers=headers,
+        data={
+            "title": "Мать. Реинкарнация",
+            "description": "Другой фильм ужасов с похожим подзаголовком",
+            "subcategory_id": sub["id"],
+        },
+        files={"photo": ("mother.png", make_image_bytes("PNG"), "image/png")},
+    )
+    assert second.status_code == 201, second.text
+
+    # Identical title in the same subcategory is also allowed
+    duplicate = client.post(
+        "/api/v1/items",
+        headers=headers,
+        data={
+            "title": "Астрал. Реинкарнация",
+            "description": "Ремейк или другая версия",
+            "subcategory_id": sub["id"],
+        },
+        files={"photo": ("astral2.png", make_image_bytes("PNG"), "image/png")},
+    )
+    assert duplicate.status_code == 201, duplicate.text
 
 
 # ---------------------------------------------------------------------------

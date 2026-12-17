@@ -68,7 +68,7 @@
                   </p>
                   <div class="mt-2.5 flex flex-wrap gap-2">
                     <button
-                      v-for="tier in SEASON_TROPHY_TIERS.filter((item) => item.rewardKind === 'trophy')"
+                      v-for="tier in visibleTierOptions"
                       :key="tier.key"
                       type="button"
                       class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] px-3 py-1.5 font-mono text-[11px] font-bold uppercase transition-all"
@@ -90,7 +90,14 @@
                 </div>
 
                 <!-- Matching Season Die-Cut Sticker (Top 20%) -->
-                <div class="flex flex-col items-center rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 text-center">
+                <div
+                  class="flex flex-col items-center rounded-[24px] border-2 bg-[var(--kr-surface-soft)] p-4 text-center transition-all"
+                  :class="
+                    activeTierMeta.rewardKind === 'sticker'
+                      ? 'border-[var(--tier-accent)] shadow-[4px_4px_0px_var(--kr-shadow)]'
+                      : 'border-[var(--kr-outline)]'
+                  "
+                >
                   <SeasonSticker
                     :season-code="asset.code"
                     rank="TOP 20%"
@@ -157,6 +164,17 @@ const isRu = computed(() => localeStore.isRu.value);
 const asset = computed(() => getSeasonAsset(props.seasonCode));
 const activeTier = ref(props.initialTier || 'SEASON_CHAMPION');
 const activeTierMeta = computed(() => getTrophyTierMeta(activeTier.value));
+const visibleTierOptions = computed(() => {
+  const trophies = SEASON_TROPHY_TIERS.filter((item) => item.rewardKind === 'trophy');
+  if (
+    activeTierMeta.value.rewardKind === 'sticker' ||
+    String(props.initialTier || '').toUpperCase() === 'TOP_20_STICKER'
+  ) {
+    const stickerTier = SEASON_TROPHY_TIERS.find((item) => item.key === 'TOP_20_STICKER');
+    return stickerTier ? [...trophies, stickerTier] : trophies;
+  }
+  return trophies;
+});
 
 function onKeydown(e) {
   if (e.key === 'Escape' && props.open) emit('close');

@@ -83,11 +83,22 @@
               {{ t('catalog.coverArtLabel') }}
             </span>
 
+            <input
+              ref="fileInputRef"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              @change="handleFileSelect"
+            />
+
             <div
               role="button"
               tabindex="0"
-              class="relative cursor-pointer rounded-[24px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5 text-center transition-colors"
-              :class="dragOver ? 'bg-[var(--tier-accent-soft)]' : 'hover:bg-[var(--kr-surface-elevated)]'"
+              class="relative cursor-pointer flex-col items-center justify-center rounded-[24px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5 text-center transition-colors"
+              :class="[
+                dragOver ? 'bg-[var(--tier-accent-soft)]' : 'hover:bg-[var(--kr-surface-elevated)]',
+                previewUrl ? 'hidden md:flex' : 'flex',
+              ]"
               @dragover.prevent="dragOver = true"
               @dragleave.prevent="dragOver = false"
               @drop.prevent="handleDrop"
@@ -95,13 +106,6 @@
               @keydown.enter.prevent="fileInputRef?.click()"
               @keydown.space.prevent="fileInputRef?.click()"
             >
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                class="hidden"
-                @change="handleFileSelect"
-              />
               <UploadCloud class="mx-auto h-8 w-8 text-[var(--kr-crimson)]" />
               <p class="mt-2 text-sm font-bold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
                 {{ file ? file.name : t('catalog.dropImagePrompt') }}
@@ -109,6 +113,37 @@
               <p class="mt-1 font-mono text-[11px] text-[var(--tier-muted)]">
                 {{ t('catalog.coverHint') }}
               </p>
+            </div>
+
+            <div v-if="previewUrl" class="card-poster relative overflow-hidden p-3 md:hidden">
+              <div
+                role="button"
+                tabindex="0"
+                :aria-label="t('catalog.coverArtLabel')"
+                class="relative aspect-square w-full cursor-pointer overflow-hidden rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)]"
+                @click="fileInputRef?.click()"
+                @keydown.enter.prevent="fileInputRef?.click()"
+                @keydown.space.prevent="fileInputRef?.click()"
+              >
+                <img
+                  :src="previewUrl"
+                  :alt="t('catalog.coverPreviewText')"
+                  class="h-full w-full object-cover"
+                />
+              </div>
+
+              <div class="mt-3 flex items-center justify-between gap-2 px-1">
+                <p class="min-w-0 truncate font-display text-base font-extrabold text-[var(--tier-ink)]">
+                  {{ title || t('catalog.untitledItem') }}
+                </p>
+                <button
+                  type="button"
+                  class="shrink-0 cursor-pointer rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-3 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-ink)]"
+                  @click="clearFile"
+                >
+                  {{ t('common.clear') }}
+                </button>
+              </div>
             </div>
 
             <p v-if="errors.photo" class="mt-1.5 font-mono text-xs font-bold text-[var(--kr-crimson)]">
@@ -143,7 +178,7 @@
         </div>
 
         <!-- Cover Preview -->
-        <div class="min-w-0 md:col-span-5">
+        <div class="hidden min-w-0 md:col-span-5 md:block">
           <p class="mb-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--tier-ink)]">
             {{ t('catalog.cardPreviewLabel') }}
           </p>

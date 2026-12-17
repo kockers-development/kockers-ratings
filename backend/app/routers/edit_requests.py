@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import ensure_not_frozen, get_current_user
-from app.models.catalog import Category, Item, Subcategory
+from app.models.catalog import Category
 from app.models.moderation import EditRequest
 from app.models.user import User
 from app.schemas.moderation import EditRequestOut
@@ -24,7 +24,6 @@ from app.services.edit_requests import (
 )
 from app.services.media import delete_photo_files, save_uploaded_photo
 from app.services.rate_limit import check_rate_limit_window
-from app.services.smart_unique import ensure_smart_unique_title
 
 router = APIRouter(prefix="/api/v1/edit-requests", tags=["Edit Requests"])
 
@@ -110,31 +109,17 @@ async def create_edit_request(
 
             if clean_name != current_name:
                 if entity_type == "category":
-                    ensure_smart_unique_title(
-                        db,
-                        Category,
-                        Category.name,
-                        clean_name,
-                        exclude_id=entity.id,
+                    existing_id = db.scalar(
+                        select(Category.id).where(
+                            Category.name == clean_name,
+                            Category.id != entity.id,
+                        )
                     )
-                elif entity_type == "subcategory":
-                    ensure_smart_unique_title(
-                        db,
-                        Subcategory,
-                        Subcategory.name,
-                        clean_name,
-                        filters={"category_id": entity.category_id},
-                        exclude_id=entity.id,
-                    )
-                else:
-                    ensure_smart_unique_title(
-                        db,
-                        Item,
-                        Item.title,
-                        clean_name,
-                        filters={"subcategory_id": entity.subcategory_id},
-                        exclude_id=entity.id,
-                    )
+                    if existing_id is not None:
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail="Category with this name already exists",
+                        )
                 final_name = clean_name
 
     final_description: str | None = None
