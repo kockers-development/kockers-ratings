@@ -45,32 +45,32 @@
           </div>
 
           <!-- Countdown + Season Telemetry Tiles -->
-          <div class="grid gap-3 sm:grid-cols-3">
-            <div class="min-w-0 rounded-[22px] border-2 border-white/20 bg-black/25 p-4">
+          <div class="grid gap-3 sm:grid-cols-12">
+            <div class="min-w-0 overflow-hidden rounded-[22px] border-2 border-white/20 bg-black/25 p-4 sm:col-span-6">
               <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-white/65">
                 {{ t('seasons.endsIn') }}
               </p>
-              <p class="mt-1 whitespace-nowrap font-mono text-base font-extrabold tabular-nums text-white sm:text-lg xl:text-xl">
+              <p class="mt-1 whitespace-nowrap font-mono text-sm font-extrabold tracking-tight tabular-nums text-white sm:text-base xl:text-lg">
                 {{ countdownLabel }}
               </p>
             </div>
 
-            <div class="min-w-0 rounded-[22px] border-2 border-white/20 bg-black/25 p-4">
+            <div class="min-w-0 overflow-hidden rounded-[22px] border-2 border-white/20 bg-black/25 p-4 sm:col-span-3">
               <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-white/65">
                 {{ t('seasons.seasonKxp') }}
               </p>
-              <p class="mt-1 font-mono text-lg font-extrabold tabular-nums text-white sm:text-xl">
+              <p class="mt-1 whitespace-nowrap font-mono text-base font-extrabold tabular-nums text-white xl:text-lg">
                 {{ userSeasonKxp }} <span class="text-xs opacity-75">KXP</span>
               </p>
             </div>
 
-            <div class="min-w-0 rounded-[22px] border-2 border-white/20 bg-black/25 p-4">
+            <div class="min-w-0 overflow-hidden rounded-[22px] border-2 border-white/20 bg-black/25 p-4 sm:col-span-3">
               <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-white/65">
                 {{ t('seasons.currentTier') }}
               </p>
               <div class="mt-1 flex items-center gap-2">
                 <span
-                  class="rounded-full border border-[#0B1536] px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase"
+                  class="max-w-full truncate rounded-full border border-[#0B1536] px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase"
                   :style="{ backgroundColor: userTierMeta.badgeBg, color: userTierMeta.badgeText }"
                 >
                   {{ isRu ? userTierMeta.labelRu : userTierMeta.labelEn }}
