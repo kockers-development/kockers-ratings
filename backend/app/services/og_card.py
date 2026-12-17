@@ -1193,6 +1193,11 @@ def render_site_og(
     badge_text: str | None = None,
 ) -> bytes:
     """Render a 1200x630 branded OG card PNG for the main site or category/subcategory pages."""
+    if not title and not subtitle and not badge_text:
+        static_site_og = Path(__file__).resolve().parent.parent / "assets" / "og-site.png"
+        if static_site_og.is_file():
+            return static_site_og.read_bytes()
+
     _, palette = _get_palette("default")
     canvas = _create_paper_canvas()
     _draw_zine_deck(canvas, palette, "RATE EVERYTHING // KOCKERS")
