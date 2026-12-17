@@ -700,7 +700,7 @@ def test_og_site_collection_preview_and_vercel_bot_fallback(
 
     # OG preview HTML endpoint for all link types
     cases = [
-        ("/", "/api/v1/og/site.png", "Kockers Ratings"),
+        ("/", "/og-site.png?v=2", "Kockers Ratings"),
         (f"/categories/{cat.id}", "/api/v1/og/site.png?title=Films", "Films"),
         (f"/categories/{cat.id}/{sub.id}", "/api/v1/og/site.png?title=Thriller", "Thriller"),
         (f"/categories/{cat.id}/{sub.id}/{item['id']}/rate", f"/api/v1/og/item/{item['id']}.png", "Dune Part Two"),
@@ -723,7 +723,7 @@ def test_og_site_collection_preview_and_vercel_bot_fallback(
     priv_prev = client.get("/api/v1/og/preview", params={"path": f"/collections/{priv_col_id}"})
     assert priv_prev.status_code == 200
     assert "Секретный список" not in priv_prev.text
-    assert "/api/v1/og/site.png" in priv_prev.text
+    assert "/og-site.png?v=2" in priv_prev.text
 
     # Vercel serverless catch-all fallback (when frontend/dist is missing)
     monkeypatch.setattr(main_module, "FRONTEND_DIST_DIR", tmp_path / "missing_dist")

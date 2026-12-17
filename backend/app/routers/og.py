@@ -343,7 +343,7 @@ def build_og_metadata(path: str, base_url: str, db: Session) -> dict[str, str]:
     default_meta = {
         "title": "Kockers Ratings — Оцени всё по шкале 1.00–25.00",
         "description": "Оценки по 7 критериям, 6 рангов от Dirt до Diamond, коллекции и обзоры комьюнити.",
-        "image_url": f"{clean_base}/api/v1/og/site.png",
+        "image_url": f"{clean_base}/og-site.png?v=2",
         "url": f"{clean_base}{clean_path}",
         "site_name": "Kockers Ratings",
     }
