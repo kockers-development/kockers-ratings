@@ -90,8 +90,19 @@ async def lifespan(_app: FastAPI):
         Base.metadata.create_all(bind=engine)
         ensure_schema_upgrades(engine)
     with SessionLocal() as db:
-        seed_database(db)
-        purge_expired_revoked_tokens(db)
+        try:
+            seed_database(db)
+            purge_expired_revoked_tokens(db)
+        except Exception as exc:
+            if not is_missing_schema_error(exc):
+                raise
+            db.rollback()
+            logger.warning(
+                "Missing DB schema during startup; running safe schema recovery and retrying startup tasks."
+            )
+            recover_schema_if_needed(engine)
+            seed_database(db)
+            purge_expired_revoked_tokens(db)
     yield
 
 
