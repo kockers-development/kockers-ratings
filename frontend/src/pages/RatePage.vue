@@ -101,6 +101,15 @@
             {{ item.subcategory?.name ? translateSeededName(item.subcategory.name) : t('catalog.subcategoryFallback') }}
           </router-link>
         </template>
+        <template v-if="item.parent_id && item.parent_title">
+          <span>/</span>
+          <router-link
+            :to="`/categories/${safePathSegment(resolvedCatId || 'archive')}/${safePathSegment(resolvedSubId || 'general')}/${safePathSegment(item.parent_id)}/rate`"
+            class="max-w-full rounded-full border border-transparent px-2.5 py-0.5 transition-colors [overflow-wrap:anywhere] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]"
+          >
+            {{ item.parent_title }}
+          </router-link>
+        </template>
         <span>/</span>
         <span class="max-w-full rounded-full border border-[var(--kr-outline)] bg-[var(--tier-surface)] px-4 py-1 [overflow-wrap:anywhere]">
           {{ item.title }}
@@ -279,6 +288,20 @@
                 >
                   {{ translateSeededName(item.subcategory.name) }}
                 </span>
+                <router-link
+                  v-for="sg in itemSubgenres"
+                  :key="sg.id"
+                  :to="subgenreSearchRoute(sg)"
+                  class="inline-flex max-w-full items-center gap-1 rounded-full border px-3 py-0.5 font-mono text-[11px] font-bold uppercase transition-colors hover:border-[var(--kr-outline)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)] [overflow-wrap:anywhere]"
+                  :class="
+                    heroIsDark
+                      ? 'border-white/30 bg-white/10 text-[#F5F8FF]'
+                      : 'border-[#0B1536]/60 bg-[var(--kr-surface)] text-[var(--tier-ink)]'
+                  "
+                >
+                  <span aria-hidden="true">+</span>
+                  <span>{{ translateSeededName(sg.name) }}</span>
+                </router-link>
                 <span
                   v-if="hasRatings"
                   class="sticker-diecut-sm rounded-full border px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
@@ -290,6 +313,30 @@
                 >
                   <ScrambleText :text="currentRankMeta.edition" trigger="mount" />
                 </span>
+                <span
+                  v-if="item.release_year !== null && item.release_year !== undefined && item.release_year !== ''"
+                  class="rounded-full border px-3 py-0.5 font-mono text-[11px] font-bold uppercase tabular-nums"
+                  :class="
+                    heroIsDark
+                      ? 'border-white/30 bg-white/10 text-[#F5F8FF]'
+                      : 'border-[#0B1536] bg-[var(--kr-surface)] text-[var(--tier-ink)]'
+                  "
+                >
+                  {{ item.release_year }}
+                </span>
+                <router-link
+                  v-if="item.creator?.id && item.creator?.name"
+                  :to="`/creators/${safePathSegment(item.creator.id)}`"
+                  class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--kr-outline)] px-3 py-0.5 font-mono text-[11px] font-bold uppercase transition-colors hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  :class="
+                    heroIsDark
+                      ? 'border-white/35 bg-white/10 text-[#F5F8FF]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)]'
+                  "
+                >
+                  <User class="h-3 w-3 shrink-0" />
+                  <span class="truncate">{{ item.creator.name }}</span>
+                </router-link>
               </div>
 
               <h1
@@ -424,6 +471,211 @@
       </div>
 
       <!-- =================================================================
+           BAND 1.5: CONTAINER TRACKLIST / PARTS BLOCK
+           ================================================================= -->
+      <section
+        v-if="item.item_kind === 'container'"
+        class="card-poster mt-8 rounded-[24px] p-6 sm:p-7"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-dashed border-[var(--kr-outline)]/35 pb-4">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="sticker-diecut-sm inline-flex items-center gap-1.5 rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--tier-contrast-ink)]">
+                <ListMusic v-if="itemMetaTemplate === 'music'" class="h-3.5 w-3.5 shrink-0" />
+                <Layers v-else class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ containerBlockBadge }}</span>
+              </span>
+              <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3 py-0.5 font-mono text-[10px] font-bold uppercase tabular-nums text-[var(--tier-ink)]">
+                {{ containerPartsCountLabel }}
+              </span>
+            </div>
+            <h2 class="mt-2 font-display text-2xl font-extrabold text-[var(--tier-ink)]">
+              {{ item.title }}
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              v-if="Number(item.children_rated_count || 0) > 0 && item.children_avg_result > 0"
+              class="inline-flex items-center gap-1.5 rounded-full border-2 border-[var(--kr-outline)] px-3.5 py-1 font-mono text-xs font-extrabold tabular-nums shadow-[2px_2px_0px_var(--kr-shadow)]"
+              :style="{
+                backgroundColor: getRankMeta(item.children_avg_result).bg,
+                color: getRankMeta(item.children_avg_result).text,
+              }"
+            >
+              {{
+                t('rate.children.communityAvgLabel', {
+                  score: formatScore(item.children_avg_result),
+                  rated: item.children_rated_count ?? 0,
+                  total: item.children_count ?? sortedChildren.length,
+                })
+              }}
+            </span>
+            <span
+              v-if="Number(item.user_children_rated_count || 0) > 0 && item.user_children_avg_result > 0"
+              class="inline-flex items-center gap-1.5 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] px-3.5 py-1 font-mono text-xs font-extrabold tabular-nums text-[var(--tier-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]"
+            >
+              {{
+                t('rate.children.userAvgLabel', {
+                  score: formatScore(item.user_children_avg_result),
+                  rated: item.user_children_rated_count ?? 0,
+                  total: item.children_count ?? sortedChildren.length,
+                })
+              }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Children List -->
+        <div v-if="sortedChildren.length > 0" class="mt-5 space-y-2.5">
+          <div
+            v-for="(child, idx) in sortedChildren"
+            :key="child.id"
+            class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3 transition-colors hover:bg-[var(--tier-accent-soft)]/50"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] font-mono text-xs font-bold tabular-nums text-[var(--tier-ink)]">
+                {{ String(child.position ?? idx + 1).padStart(2, '0') }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <router-link
+                  :to="childRateRoute(child)"
+                  class="block font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere] hover:text-[var(--kr-crimson)] hover:underline sm:text-base"
+                >
+                  {{ child.title }}
+                </router-link>
+                <p class="font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                  {{ tp('common.votes', child.ratings_count || 0) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <span
+                v-if="child.user_result !== null && child.user_result !== undefined"
+                class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent-soft)] px-3 py-1 font-mono text-[11px] font-bold tabular-nums text-[var(--tier-ink)]"
+              >
+                {{ t('rate.children.yourScoreShort', { score: formatScore(child.user_result) }) }}
+              </span>
+
+              <span
+                v-if="child.avg_result !== null && child.avg_result !== undefined && Number(child.ratings_count || 0) > 0"
+                class="rounded-full border-2 border-[var(--kr-outline)] px-3 py-0.5 font-mono text-xs font-extrabold tabular-nums shadow-[2px_2px_0px_var(--kr-shadow)]"
+                :style="{
+                  backgroundColor: getRankMeta(child.icon || child.avg_result).bg,
+                  color: getRankMeta(child.icon || child.avg_result).text,
+                }"
+              >
+                {{ formatScore(child.avg_result) }}
+              </span>
+              <span
+                v-else
+                class="rounded-full border border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] px-3 py-0.5 font-mono text-xs font-bold text-[var(--tier-muted)]"
+              >
+                —
+              </span>
+
+              <button
+                v-if="canEditChild(child)"
+                type="button"
+                :disabled="loadingChildEditId === child.id"
+                class="btn-street h-8 w-8 shrink-0 rounded-full bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('rate.children.editChildBtn')"
+                @click="openChildEditModal(child)"
+              >
+                <Pencil class="h-3.5 w-3.5 shrink-0" />
+              </button>
+
+              <router-link
+                :to="childRateRoute(child)"
+                class="btn-street bg-[var(--tier-accent)] px-3.5 py-1.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              >
+                <span>
+                  {{
+                    child.user_result !== null && child.user_result !== undefined
+                      ? t('rate.children.openChildBtn')
+                      : t('rate.children.rateChildBtn')
+                  }}
+                </span>
+                <ArrowRight class="h-3.5 w-3.5 shrink-0" />
+              </router-link>
+            </div>
+          </div>
+        </div>
+
+        <p
+          v-else
+          class="mt-4 rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/35 bg-[var(--kr-surface-soft)] px-4 py-5 text-center font-mono text-xs font-bold text-[var(--tier-muted)]"
+        >
+          {{ t('rate.children.emptyTitle') }}
+        </p>
+
+        <!-- Inline Add Track / Part for Authenticated Users -->
+        <div v-if="authStore.isAuth.value" class="mt-4">
+          <button
+            v-if="!addChildOpen"
+            type="button"
+            class="btn-street bg-[var(--kr-surface)] px-4 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+            @click="addChildOpen = true"
+          >
+            <Plus class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ addChildButtonLabel }}</span>
+          </button>
+
+          <form
+            v-else
+            class="space-y-3 rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 shadow-[3px_3px_0px_var(--kr-shadow)]"
+            @submit.prevent="submitNewChild"
+          >
+            <div class="grid gap-3 sm:grid-cols-12">
+              <div class="min-w-0 sm:col-span-6">
+                <input
+                  v-model.trim="newChildTitle"
+                  type="text"
+                  maxlength="200"
+                  :placeholder="addChildPlaceholder"
+                  class="input-street py-2.5 text-sm"
+                  required
+                />
+              </div>
+              <div class="min-w-0 sm:col-span-6">
+                <input
+                  v-model.trim="newChildDesc"
+                  type="text"
+                  maxlength="500"
+                  :placeholder="t('rate.children.addDescPlaceholder')"
+                  class="input-street py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <p v-if="newChildError" class="font-mono text-xs font-bold text-[var(--kr-crimson)]">
+              {{ newChildError }}
+            </p>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="submit"
+                :disabled="addingChild"
+                class="btn-street bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              >
+                <Plus class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ addingChild ? t('rate.children.adding') : t('rate.children.addSubmit') }}</span>
+              </button>
+              <button
+                type="button"
+                :disabled="addingChild"
+                class="btn-street bg-[var(--kr-surface)] px-4 py-2 text-xs text-[var(--tier-ink)]"
+                @click="cancelNewChild"
+              >
+                {{ t('common.cancel') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- =================================================================
            BAND 2: ERGONOMIC RATING STUDIO (Left 7 cols) + STICKY RAIL (Right 5 cols)
            ================================================================= -->
       <div ref="ratingConsoleRef" class="mt-12 grid items-start gap-8 sm:gap-10 lg:grid-cols-12">
@@ -458,7 +710,7 @@
 
           <!-- User Already Rated Ticket -->
           <div
-            v-else-if="alreadyRated?.already_rated && alreadyRated.rating"
+            v-else-if="alreadyRated?.already_rated && alreadyRated.rating && !editingRatingId"
             class="card-poster p-6 sm:p-7"
           >
             <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-dashed border-[var(--kr-outline)]/30 pb-5">
@@ -517,7 +769,11 @@
                   </span>
                 </div>
                 <span class="shrink-0 whitespace-nowrap rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
-                  {{ alreadyRated.rating[cfg.key] }} / {{ cfg.max }}
+                  {{
+                    alreadyRated.rating[cfg.key] !== null && alreadyRated.rating[cfg.key] !== undefined
+                      ? `${alreadyRated.rating[cfg.key]} / ${cfg.max}`
+                      : t('rate.naShort')
+                  }}
                 </span>
               </div>
             </div>
@@ -539,15 +795,27 @@
               </button>
             </div>
 
-            <button
-              type="button"
-              :disabled="deletingRating"
-              class="btn-street mt-6 w-full bg-[var(--kr-danger-bg)] px-5 py-3 text-sm text-[var(--kr-crimson)] hover:opacity-90"
-              @click="handleDeleteRating(alreadyRated.rating.id)"
-            >
-              <Trash2 class="h-4 w-4" />
-              <span>{{ deletingRating ? t('rate.removing') : t('rate.deleteRatingAndRerate') }}</span>
-            </button>
+            <div class="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                :disabled="deletingRating"
+                class="btn-street flex-1 bg-[var(--tier-accent)] px-5 py-3 text-sm text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                @click="startEditRating"
+              >
+                <Pencil class="h-4 w-4" />
+                <span>{{ t('rate.editRatingBtn') }}</span>
+              </button>
+
+              <button
+                type="button"
+                :disabled="deletingRating"
+                class="btn-street flex-1 bg-[var(--kr-danger-bg)] px-5 py-3 text-sm text-[var(--kr-crimson)] hover:opacity-90"
+                @click="handleDeleteRating(alreadyRated.rating.id)"
+              >
+                <Trash2 class="h-4 w-4" />
+                <span>{{ deletingRating ? t('rate.removing') : t('rate.deleteRatingAndRerate') }}</span>
+              </button>
+            </div>
           </div>
 
           <!-- ERGONOMIC ONE-TAP RATING STUDIO -->
@@ -561,10 +829,10 @@
             <div class="flex flex-wrap items-end justify-between gap-4 border-b-2 border-[var(--kr-outline)] pb-4">
               <div>
                 <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--tier-muted)]">
-                  {{ t('rate.studioEyebrow') }}
+                  {{ tp('rate.studioEyebrowCount', criteriaList.length) }}
                 </span>
                 <h2 class="mt-0.5 font-display text-2xl font-extrabold text-[var(--tier-ink)] sm:text-3xl">
-                  {{ t('rate.rateThisItem') }}
+                  {{ editingRatingId ? t('rate.editRatingBtn') : t('rate.rateThisItem') }}
                 </h2>
               </div>
 
@@ -585,8 +853,11 @@
               </div>
             </div>
 
-            <!-- Category Criteria Hints Selector Strip -->
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)] px-3.5 py-2.5">
+            <!-- Category Criteria Hints Selector Strip (for universal preset) -->
+            <div
+              v-if="showCategoryGuideStrip"
+              class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[24px] border-2 border-[var(--kr-outline)]/40 bg-[var(--kr-surface-soft)] px-3.5 py-2.5"
+            >
               <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
                 {{ t('rate.categoryGuideLabel') }}:
               </span>
@@ -608,13 +879,19 @@
               </div>
             </div>
 
-            <!-- 6 Core Criteria (1..5 Tactile Number Pads in crisp 2-col grid) -->
+            <!-- Core Criteria (1..5 Tactile Number Pads in crisp 2-col grid) -->
             <div class="mt-4 grid gap-3.5 sm:grid-cols-2">
               <div
                 v-for="cfg in coreCriteria"
                 :key="cfg.key"
-                class="flex flex-col justify-between rounded-[22px] border-2 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[var(--kr-outline)]"
-                :class="form[cfg.key] < 2 ? 'border-[var(--kr-crimson)]' : 'border-[var(--kr-outline)]/35'"
+                class="flex flex-col justify-between rounded-[24px] border-2 bg-[var(--tier-surface)]/80 p-3.5 transition-colors hover:border-[var(--kr-outline)]"
+                :class="
+                  isCriterionSkipped(cfg.key)
+                    ? 'border-dashed border-[var(--kr-outline)]/35 opacity-80'
+                    : form[cfg.key] < 2
+                      ? 'border-[var(--kr-crimson)]'
+                      : 'border-[var(--kr-outline)]/35'
+                "
               >
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
@@ -626,14 +903,14 @@
                         ×{{ cfg.weight.toFixed(2) }}
                       </span>
                       <span
-                        v-if="form[cfg.key] < 2"
+                        v-if="!isCriterionSkipped(cfg.key) && form[cfg.key] < 2"
                         class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--kr-crimson)]"
                       >
-                        {{ t('rate.criterionPenaltyBadge', { penalty: ((2 - form[cfg.key]) * 2 * cfg.weight).toFixed(2) }) }}
+                        {{ t('rate.criterionPenaltyBadge', { penalty: criterionPenaltyDisplay(cfg.key) }) }}
                       </span>
                     </div>
                     <p class="mt-0.5 text-[11px] font-medium leading-snug text-[var(--tier-muted)]/90 [overflow-wrap:anywhere]">
-                      {{ activeCategoryHints.criteria[cfg.key] || cfg.hint }}
+                      {{ criterionHintFor(cfg) }}
                     </p>
                   </div>
 
@@ -645,6 +922,27 @@
                     >
                       {{ t('common.avg') }} {{ communityAvgFor(cfg.key) }}
                     </span>
+                    <button
+                      type="button"
+                      :disabled="isLastActiveCriterion(cfg.key)"
+                      :aria-pressed="isCriterionSkipped(cfg.key)"
+                      :aria-label="
+                        isCriterionSkipped(cfg.key)
+                          ? t('rate.unskipCriterionAria', { label: cfg.label })
+                          : t('rate.skipCriterionAria', { label: cfg.label })
+                      "
+                      class="cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
+                      :class="
+                        isCriterionSkipped(cfg.key)
+                          ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                          : isLastActiveCriterion(cfg.key)
+                            ? 'cursor-not-allowed border-[var(--kr-outline)]/25 bg-[var(--kr-surface)] text-[var(--tier-muted)] opacity-45'
+                            : 'border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:text-[var(--tier-ink)]'
+                      "
+                      @click="toggleSkipCriterion(cfg.key)"
+                    >
+                      {{ t('rate.naShort') }}
+                    </button>
                     <div class="group/help relative">
                       <button
                         type="button"
@@ -680,7 +978,7 @@
                     :class="
                       form[cfg.key] === val
                         ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] -translate-y-0.5'
-                        : val < form[cfg.key]
+                        : !isCriterionSkipped(cfg.key) && val < form[cfg.key]
                           ? 'border-[var(--kr-outline)]/50 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--kr-outline)]'
                           : 'border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]'
                     "
@@ -692,10 +990,17 @@
               </div>
             </div>
 
-            <!-- 7th Criterion: Impression (1..10 Full-Width Tactile Bar) -->
+            <!-- Impression Criterion (1..10 Full-Width Tactile Bar) -->
             <div
-              class="mt-3.5 rounded-[22px] border-2 bg-[var(--tier-surface)]/80 p-4"
-              :class="form.impression < 2 ? 'border-[var(--kr-crimson)]' : 'border-[var(--kr-outline)]/35'"
+              v-if="impressionCriteria"
+              class="mt-3.5 rounded-[24px] border-2 bg-[var(--tier-surface)]/80 p-4"
+              :class="
+                isCriterionSkipped('impression')
+                  ? 'border-dashed border-[var(--kr-outline)]/35 opacity-80'
+                  : form.impression < 2
+                    ? 'border-[var(--kr-crimson)]'
+                    : 'border-[var(--kr-outline)]/35'
+              "
             >
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -707,26 +1012,47 @@
                       ×{{ impressionCriteria.weight.toFixed(2) }}
                     </span>
                     <span
-                      v-if="form.impression < 2"
+                      v-if="!isCriterionSkipped('impression') && form.impression < 2"
                       class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--kr-crimson)]"
                     >
-                      {{ t('rate.criterionPenaltyBadge', { penalty: ((2 - form.impression) * 2 * impressionCriteria.weight).toFixed(2) }) }}
+                      {{ t('rate.criterionPenaltyBadge', { penalty: criterionPenaltyDisplay('impression') }) }}
                     </span>
                   </div>
                   <p class="mt-0.5 text-[11px] font-medium text-[var(--tier-muted)]/90 [overflow-wrap:anywhere]">
-                    {{ activeCategoryHints.criteria.impression || impressionCriteria.hint }}
+                    {{ criterionHintFor(impressionCriteria) }}
                   </p>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <span
                     v-if="hasRatings && communityAvgFor('impression') !== null"
                     class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)]"
                   >
                     {{ t('common.avg') }} {{ communityAvgFor('impression') }}
                   </span>
+                  <button
+                    type="button"
+                    :disabled="isLastActiveCriterion('impression')"
+                    :aria-pressed="isCriterionSkipped('impression')"
+                    :aria-label="
+                      isCriterionSkipped('impression')
+                        ? t('rate.unskipCriterionAria', { label: impressionCriteria.label })
+                        : t('rate.skipCriterionAria', { label: impressionCriteria.label })
+                    "
+                    class="cursor-pointer rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase transition-colors"
+                    :class="
+                      isCriterionSkipped('impression')
+                        ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)]'
+                        : isLastActiveCriterion('impression')
+                          ? 'cursor-not-allowed border-[var(--kr-outline)]/25 bg-[var(--kr-surface)] text-[var(--tier-muted)] opacity-45'
+                          : 'border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:text-[var(--tier-ink)]'
+                    "
+                    @click="toggleSkipCriterion('impression')"
+                  >
+                    {{ t('rate.naShort') }}
+                  </button>
                   <span class="rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-xs font-bold text-[var(--tier-ink)]">
-                    {{ form.impression }} / 10
+                    {{ !isCriterionSkipped('impression') ? `${form.impression} / 10` : t('rate.naShort') }}
                   </span>
                   <div class="group/help relative">
                     <button
@@ -762,7 +1088,7 @@
                   :class="
                     form.impression === val
                       ? 'border-[var(--kr-outline)] bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)] -translate-y-0.5'
-                      : val < form.impression
+                      : !isCriterionSkipped('impression') && val < form.impression
                         ? 'border-[var(--kr-outline)]/50 bg-[var(--tier-accent-soft)] text-[var(--tier-ink)] hover:border-[var(--kr-outline)]'
                         : 'border-[var(--kr-outline)]/30 bg-[var(--kr-surface)] text-[var(--tier-muted)] hover:border-[var(--kr-outline)] hover:bg-[var(--tier-surface)]'
                   "
@@ -950,23 +1276,37 @@
               {{ submitError }}
             </div>
 
-            <MagneticWrap :strength="0.2" :max-offset="6" class="mt-5 w-full">
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+              <MagneticWrap :strength="0.2" :max-offset="6" class="min-w-0 flex-1">
+                <button
+                  ref="submitBtnRef"
+                  type="submit"
+                  :disabled="submittingRating"
+                  class="btn-street w-full bg-[var(--tier-accent)] px-6 py-4 text-sm uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                >
+                  <Sparkles class="h-4 w-4" />
+                  <span>
+                    {{
+                      submittingRating
+                        ? t('rate.submitting')
+                        : editingRatingId
+                          ? t('rate.saveEditedRating', { rank: previewRankMeta.label, score: formatScore(previewScore) })
+                          : t('rate.submitTierRating', { rank: previewRankMeta.label, score: formatScore(previewScore) })
+                    }}
+                  </span>
+                </button>
+              </MagneticWrap>
+
               <button
-                ref="submitBtnRef"
-                type="submit"
+                v-if="editingRatingId"
+                type="button"
                 :disabled="submittingRating"
-                class="btn-street w-full bg-[var(--tier-accent)] px-6 py-4 text-sm uppercase tracking-wider text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                class="btn-street bg-[var(--kr-surface)] px-5 py-4 text-sm text-[var(--tier-ink)] hover:bg-[var(--kr-surface-soft)]"
+                @click="cancelEditRating"
               >
-                <Sparkles class="h-4 w-4" />
-                <span>
-                  {{
-                    submittingRating
-                      ? t('rate.submitting')
-                      : t('rate.submitTierRating', { rank: previewRankMeta.label, score: formatScore(previewScore) })
-                  }}
-                </span>
+                {{ t('rate.cancelEditBtn') }}
               </button>
-            </MagneticWrap>
+            </div>
           </SpotlightCard>
         </div>
 
@@ -974,7 +1314,7 @@
         <aside class="min-w-0 space-y-6 lg:sticky lg:top-24 lg:col-span-5">
           <!-- LIVE MORPHING 3D MEDAL PREVIEW (Visible while actively rating!) -->
           <TiltHoloCard
-            v-if="authStore.isAuth.value && !alreadyRated?.already_rated"
+            v-if="authStore.isAuth.value && (!alreadyRated?.already_rated || editingRatingId)"
             :max-tilt="4.5"
             :scale="1.008"
             :tier="previewRankMeta.key"
@@ -1132,6 +1472,7 @@
           <!-- Community Criteria Breakdown -->
           <Chart
             :avg-attributes="item.avg_attributes"
+            :category="itemCategory"
             :title="t('criteria.sectionTitle')"
             :progress-color="colorStore.isDynamic ? colorStore.barColor : 'var(--tier-accent)'"
           />
@@ -1382,7 +1723,12 @@
                 :key="cfg.key"
                 class="rounded-full border border-[var(--kr-outline)]/30 bg-[var(--tier-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]"
               >
-                {{ cfg.label }}: {{ r[cfg.key] }}/{{ cfg.max }}
+                {{ cfg.label }}:
+                {{
+                  r[cfg.key] !== null && r[cfg.key] !== undefined && Number(r[cfg.key]) > 0
+                    ? `${r[cfg.key]}/${cfg.max}`
+                    : t('rate.naShort')
+                }}
               </span>
             </div>
 
@@ -1484,6 +1830,7 @@
     <ReviewModal
       :open="Boolean(activeReview)"
       :rating="activeReview"
+      :category="itemCategory"
       :item-title="item?.title || ''"
       :fallback-author="authStore.user.value?.username || t('common.anonymous')"
       @close="activeReview = null"
@@ -1514,12 +1861,22 @@
       @updated="onItemUpdated"
     />
 
+    <EditEntityModal
+      v-if="editingChildEntity"
+      :open="childEditModalOpen"
+      entity-type="item"
+      :entity="editingChildEntity"
+      :is-direct-edit="isDirectEdit"
+      @close="childEditModalOpen = false"
+      @updated="onChildUpdated"
+    />
+
     <!-- Criterion Details Guide Modal -->
     <Teleport to="body">
       <Transition name="page-fade">
         <div
           v-if="activeHelpCriterion"
-          class="fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6"
+          class="fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6 overscroll-contain"
           role="dialog"
           aria-modal="true"
           :aria-label="t('criteria.modalAria', { label: activeHelpCriterion.label })"
@@ -1660,7 +2017,24 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ArrowLeft, ArrowRight, Heart, HelpCircle, Maximize2, MessageSquare, Pencil, RotateCcw, Search, Sparkles, Trash2, X } from 'lucide-vue-next';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Heart,
+  HelpCircle,
+  Layers,
+  ListMusic,
+  Maximize2,
+  MessageSquare,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+} from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { applyTierTheme, colorStore, resetColors } from '@/store/colorStore';
@@ -1672,7 +2046,7 @@ import {
   CATEGORY_CRITERIA_HINTS,
   formatScore,
   getCategoryCriteriaHints,
-  getCriteriaConfig,
+  getCriteriaConfigForCategory,
   getRankMeta,
   getRankTiers,
   resolveCategoryHintGroup,
@@ -1693,6 +2067,7 @@ import ReviewModal from '@/components/ReviewModal.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
 import { handleMarkdownKeydown, isEditableElement } from '@/composables/useHotkeys';
 import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import { useScrollLock } from '@/composables/useScrollLock';
 import { safePathSegment } from '@/utils/urlSafety';
 import CountUpScore from '@/components/fx/CountUpScore.vue';
 import MagneticWrap from '@/components/fx/MagneticWrap.vue';
@@ -1737,6 +2112,13 @@ const favLoading = ref(false);
 const submittingRating = ref(false);
 const deletingRating = ref(false);
 const submitError = ref('');
+const editingRatingId = ref('');
+
+const addChildOpen = ref(false);
+const newChildTitle = ref('');
+const newChildDesc = ref('');
+const newChildError = ref('');
+const addingChild = ref(false);
 
 const ratingConsoleRef = ref(null);
 const reviewTextareaRef = ref(null);
@@ -1747,6 +2129,9 @@ const reviewTab = ref('write');
 const activeReview = ref(null);
 const collectionModalOpen = ref(false);
 const editModalOpen = ref(false);
+const childEditModalOpen = ref(false);
+const editingChildEntity = ref(null);
+const loadingChildEditId = ref('');
 const isDirectEdit = computed(() => authStore.isAdminOrMod.value);
 const canEditItem = computed(
   () =>
@@ -1755,6 +2140,39 @@ const canEditItem = computed(
     (isDirectEdit.value ||
       (Boolean(item.value?.created_by) && item.value.created_by === authStore.user.value?.id))
 );
+function canEditChild(child) {
+  if (!authStore.isAuthenticated.value || !item.value || !child?.id) return false;
+  if (isDirectEdit.value) return true;
+  const uid = authStore.user.value?.id;
+  if (!uid) return false;
+  return (
+    (Boolean(child.created_by) && child.created_by === uid) ||
+    (Boolean(item.value?.created_by) && item.value.created_by === uid)
+  );
+}
+async function openChildEditModal(child) {
+  if (!child?.id || loadingChildEditId.value) return;
+  loadingChildEditId.value = child.id;
+  try {
+    const { data } = await api.get(`/items/${safePathSegment(child.id)}`);
+    editingChildEntity.value = {
+      ...data,
+      parent_id: data?.parent_id || item.value?.id,
+    };
+  } catch {
+    editingChildEntity.value = {
+      ...child,
+      parent_id: item.value?.id,
+    };
+  } finally {
+    loadingChildEditId.value = '';
+  }
+  childEditModalOpen.value = true;
+}
+async function onChildUpdated() {
+  childEditModalOpen.value = false;
+  await loadAll();
+}
 function onItemUpdated(updatedItem) {
   if (!updatedItem) return;
   const prevPhotoId = item.value?.photo?.id || '';
@@ -1776,8 +2194,97 @@ const reportState = reactive({ open: false, targetType: 'item', targetId: '', ta
 const draftSavedAt = ref(0);
 const activeCriterionIndex = ref(0);
 const helpCriterionIdx = ref(null);
-const CRITERIA_ORDER = ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'];
+useScrollLock(() => helpCriterionIdx.value !== null);
+const ALL_CRITERIA_KEYS = ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'];
 const manualHintGroup = ref('');
+
+const itemCategory = computed(() => item.value?.subcategory?.category || null);
+const itemMetaTemplate = computed(() => itemCategory.value?.meta_template || 'none');
+const itemSubgenres = computed(() =>
+  Array.isArray(item.value?.subgenres) ? item.value.subgenres : []
+);
+function subgenreSearchRoute(sg) {
+  const catId = sg?.category_id || item.value?.category_id || itemCategory.value?.id || '';
+  const qObj = { subcategory_id: sg.id };
+  if (catId) qObj.category_id = catId;
+  return { path: '/search', query: qObj };
+}
+
+const containerBlockBadge = computed(() => {
+  const tpl = itemMetaTemplate.value;
+  if (tpl === 'music') return t('rate.children.badgeMusic');
+  if (tpl === 'film' || tpl === 'anime') return t('rate.children.badgeFilm');
+  return t('rate.children.badgeDefault');
+});
+
+const sortedChildren = computed(() => {
+  const raw = Array.isArray(item.value?.children) ? item.value.children : [];
+  return [...raw].sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0));
+});
+
+const containerPartsCountLabel = computed(() => {
+  const count = Number(item.value?.children_count ?? sortedChildren.value.length ?? 0);
+  const key = itemMetaTemplate.value === 'music' ? 'catalog.tracksCount' : 'catalog.partsCount';
+  return tp(key, count);
+});
+
+const addChildButtonLabel = computed(() =>
+  itemMetaTemplate.value === 'music'
+    ? t('rate.children.addBtnMusic')
+    : t('rate.children.addBtnDefault')
+);
+
+const addChildPlaceholder = computed(() =>
+  itemMetaTemplate.value === 'music'
+    ? t('rate.children.addPlaceholderMusic')
+    : t('rate.children.addPlaceholderDefault')
+);
+
+function childRateRoute(child) {
+  const catId = child?.category_id || resolvedCatId.value || 'archive';
+  const subId = child?.subcategory_id || resolvedSubId.value || 'general';
+  return `/categories/${safePathSegment(catId)}/${safePathSegment(subId)}/${safePathSegment(child.id)}/rate`;
+}
+
+function cancelNewChild() {
+  addChildOpen.value = false;
+  newChildTitle.value = '';
+  newChildDesc.value = '';
+  newChildError.value = '';
+}
+
+async function submitNewChild() {
+  newChildError.value = '';
+  const trimmed = newChildTitle.value.trim();
+  if (!trimmed) {
+    newChildError.value = t('rate.children.titleRequiredError');
+    return;
+  }
+  if (!item.value?.id || addingChild.value) return;
+
+  addingChild.value = true;
+  try {
+    const nextPos =
+      sortedChildren.value.reduce((max, c) => Math.max(max, Number(c.position || 0)), 0) + 1;
+    const payload = { title: trimmed, position: nextPos };
+    const trimmedDesc = newChildDesc.value.trim();
+    if (trimmedDesc) {
+      payload.description = trimmedDesc;
+    }
+    const { data } = await api.post(`/items/${safePathSegment(item.value.id)}/children`, payload);
+    if (!Array.isArray(item.value.children)) {
+      item.value.children = [];
+    }
+    item.value.children.push(data);
+    item.value.children_count = Number(item.value.children_count ?? item.value.children.length - 1) + 1;
+    toast.success(t('rate.children.addedToast'));
+    cancelNewChild();
+  } catch (err) {
+    newChildError.value = extractApiError(err, t('rate.children.addError'));
+  } finally {
+    addingChild.value = false;
+  }
+}
 
 const categoryHintGroups = computed(() =>
   Object.values(CATEGORY_CRITERIA_HINTS).map((g) => ({
@@ -1842,8 +2349,9 @@ function stepCriterionHelp(delta) {
 }
 
 function isCurrentHelpScaleMatch(key, rangeStr) {
+  if (form[key] === null || form[key] === undefined) return false;
   const currentVal = Number(form[key]);
-  if (!Number.isFinite(currentVal)) return false;
+  if (!Number.isFinite(currentVal) || currentVal <= 0) return false;
   const parts = String(rangeStr || '').split(/[–-]/).map((s) => Number(s.trim()));
   if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
     return currentVal >= parts[0] && currentVal <= parts[1];
@@ -1862,15 +2370,39 @@ function getDraftKey() {
   return `kockers_draft_rating_${itemId.value}`;
 }
 
+function resetFormDefaults() {
+  form.idea = 3;
+  form.quality = 3;
+  form.emotion = 3;
+  form.structure = 3;
+  form.meaning = 3;
+  form.re_experience = 3;
+  form.impression = 6;
+  form.description = '';
+}
+
+function ensureMinOneActiveCriterion() {
+  const list = criteriaList.value;
+  if (!list.length) return;
+  const hasAny = list.some((cfg) => !isCriterionSkipped(cfg.key));
+  if (!hasAny) {
+    const first = list[0];
+    form[first.key] = first.key === 'impression' ? 6 : 3;
+  }
+}
+
 function restoreRatingDraft() {
   try {
     const raw = localStorage.getItem(getDraftKey());
     if (!raw) return;
     const parsed = JSON.parse(raw);
-    for (const k of CRITERIA_ORDER) {
-      if (typeof parsed[k] === 'number') form[k] = parsed[k];
+    for (const k of ALL_CRITERIA_KEYS) {
+      if (parsed[k] === null || (typeof parsed[k] === 'number' && parsed[k] > 0)) {
+        form[k] = parsed[k];
+      }
     }
     if (typeof parsed.description === 'string') form.description = parsed.description;
+    ensureMinOneActiveCriterion();
     draftSavedAt.value = parsed.savedAt || Date.now();
   } catch {
     // Ignore malformed draft
@@ -1915,20 +2447,25 @@ function onRateHotkeys(event) {
     }
     return;
   }
-  if (!authStore.isAuth.value || alreadyRated.value?.already_rated) return;
+  if (!authStore.isAuth.value || (alreadyRated.value?.already_rated && !editingRatingId.value)) return;
   if (isEditableElement(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+  const activeKeys = criteriaList.value.map((c) => c.key);
+  if (!activeKeys.length) return;
   const key = event.key;
-  const criterion = CRITERIA_ORDER[activeCriterionIndex.value];
+  const safeIdx = activeCriterionIndex.value % activeKeys.length;
+  const criterion = activeKeys[safeIdx];
   const maxVal = criterion === 'impression' ? 10 : 5;
 
   if (key === 'ArrowDown') {
-    activeCriterionIndex.value = (activeCriterionIndex.value + 1) % CRITERIA_ORDER.length;
+    activeCriterionIndex.value = (safeIdx + 1) % activeKeys.length;
   } else if (key === 'ArrowUp') {
-    activeCriterionIndex.value = (activeCriterionIndex.value - 1 + CRITERIA_ORDER.length) % CRITERIA_ORDER.length;
+    activeCriterionIndex.value = (safeIdx - 1 + activeKeys.length) % activeKeys.length;
   } else if (key === 'ArrowRight') {
-    form[criterion] = Math.min(maxVal, Number(form[criterion]) + 1);
+    const curr = form[criterion];
+    form[criterion] = curr === null || curr === undefined ? (criterion === 'impression' ? 6 : 3) : Math.min(maxVal, Number(curr) + 1);
   } else if (key === 'ArrowLeft') {
-    form[criterion] = Math.max(1, Number(form[criterion]) - 1);
+    const curr = form[criterion];
+    form[criterion] = curr === null || curr === undefined ? (criterion === 'impression' ? 6 : 3) : Math.max(1, Number(curr) - 1);
   } else if (/^[1-9]$/.test(key)) {
     const n = Number(key);
     if (n <= maxVal) form[criterion] = n;
@@ -1986,9 +2523,61 @@ const MD_TOOLS = computed(() => [
   { id: 'hr', label: t('rate.md.hrLabel'), title: t('rate.md.hrTitle'), prefix: '\n---\n', suffix: '', placeholder: '' },
 ]);
 
-const criteriaList = computed(() => getCriteriaConfig());
+const criteriaList = computed(() => getCriteriaConfigForCategory(itemCategory.value));
 const coreCriteria = computed(() => criteriaList.value.filter((c) => c.key !== 'impression'));
-const impressionCriteria = computed(() => criteriaList.value.find((c) => c.key === 'impression'));
+const impressionCriteria = computed(() => criteriaList.value.find((c) => c.key === 'impression') || null);
+const showCategoryGuideStrip = computed(
+  () => (itemCategory.value?.rubric_preset || 'universal') === 'universal'
+);
+
+function criterionHintFor(cfg) {
+  if (manualHintGroup.value) {
+    return activeCategoryHints.value.criteria[cfg.key] || cfg.hint;
+  }
+  const preset = itemCategory.value?.rubric_preset || 'universal';
+  if (preset === 'universal' && ['food', 'gear', 'places'].includes(activeHintGroup.value)) {
+    return activeCategoryHints.value.criteria[cfg.key] || cfg.hint;
+  }
+  return cfg.hint;
+}
+
+function isCriterionSkipped(key) {
+  const val = form[key];
+  return val === null || val === undefined || Number(val) <= 0;
+}
+
+const activeScoreCount = computed(
+  () => criteriaList.value.filter((cfg) => !isCriterionSkipped(cfg.key)).length
+);
+
+function isLastActiveCriterion(key) {
+  return !isCriterionSkipped(key) && activeScoreCount.value <= 1;
+}
+
+function toggleSkipCriterion(key) {
+  if (isCriterionSkipped(key)) {
+    form[key] = key === 'impression' ? 6 : 3;
+    return;
+  }
+  if (activeScoreCount.value <= 1) {
+    toast.info(t('rate.minOneCriterionRequired'));
+    return;
+  }
+  form[key] = null;
+}
+
+const activeScoresPayload = computed(() => {
+  const activeKeys = new Set(criteriaList.value.map((c) => c.key));
+  const out = {};
+  for (const k of ALL_CRITERIA_KEYS) {
+    const raw = form[k];
+    out[k] =
+      activeKeys.has(k) && raw !== null && raw !== undefined && Number(raw) > 0
+        ? Number(raw)
+        : null;
+  }
+  return out;
+});
 
 const SCORE_PRESETS = computed(() => [
   {
@@ -2080,7 +2669,9 @@ const hasRatings = computed(
   () =>
     item.value?.avg_result !== null &&
     item.value?.avg_result !== undefined &&
-    Number(item.value?.ratings_count || 0) > 0
+    (Number(item.value?.ratings_count || 0) > 0 ||
+      (item.value?.item_kind === 'container' &&
+        Number(item.value?.children_rated_count || 0) > 0))
 );
 
 const currentRankMeta = computed(() =>
@@ -2100,8 +2691,18 @@ const glassSheenStyle = computed(() => ({
     : 'linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.2))',
 }));
 
-const previewBreakdown = computed(() => calculateRatingBreakdown(form));
+const previewBreakdown = computed(() => calculateRatingBreakdown(activeScoresPayload.value));
 const previewScore = computed(() => previewBreakdown.value.total);
+
+function criterionPenaltyDisplay(key) {
+  const found = previewBreakdown.value.penalties?.find((p) => p.key === key);
+  if (found) return found.penalty.toFixed(2);
+  const val = form[key];
+  if (val === null || val === undefined || val >= 2) return '0.00';
+  const cfg = criteriaList.value.find((c) => c.key === key);
+  const weight = cfg ? cfg.weight : 1;
+  return ((2 - val) * 2 * weight * (previewBreakdown.value.scale || 1)).toFixed(2);
+}
 const previewRankMeta = computed(() => getRankMeta(previewScore.value));
 const previewIsDark = computed(
   () => themeStore.isDark.value || Boolean(previewRankMeta.value.isDarkCard)
@@ -2223,7 +2824,41 @@ function communityAvgFor(key) {
 }
 
 function applyPreset(values) {
-  Object.assign(form, values);
+  const activeKeys = new Set(criteriaList.value.map((c) => c.key));
+  for (const k of ALL_CRITERIA_KEYS) {
+    if (activeKeys.has(k) && values[k] !== undefined) {
+      form[k] = values[k];
+    } else {
+      form[k] = null;
+    }
+  }
+}
+
+function startEditRating() {
+  const existing = alreadyRated.value?.rating;
+  if (!existing) return;
+  const activeKeys = new Set(criteriaList.value.map((c) => c.key));
+  for (const k of ALL_CRITERIA_KEYS) {
+    if (!activeKeys.has(k)) {
+      form[k] = null;
+      continue;
+    }
+    const val = existing[k];
+    form[k] = val !== null && val !== undefined && Number(val) > 0 ? Number(val) : null;
+  }
+  ensureMinOneActiveCriterion();
+  form.description = existing.description || '';
+  reviewTab.value = 'write';
+  submitError.value = '';
+  editingRatingId.value = existing.id;
+}
+
+function cancelEditRating() {
+  editingRatingId.value = '';
+  submitError.value = '';
+  resetFormDefaults();
+  restoreRatingDraft();
+  ensureMinOneActiveCriterion();
 }
 
 function scrollToRatingConsole() {
@@ -2270,6 +2905,7 @@ async function loadAll() {
     item.value = itemRes.data;
     ratings.value = Array.isArray(ratingsRes.data) ? ratingsRes.data : [];
     alreadyRated.value = ratedData;
+    ensureMinOneActiveCriterion();
     applyTierTheme(heroTierKey.value);
   } catch (err) {
     if (isUnmounted || seq !== loadSeq) return;
@@ -2295,6 +2931,7 @@ async function refreshRatingsOnly() {
     item.value = itemRes.data;
     ratings.value = Array.isArray(ratingsRes.data) ? ratingsRes.data : [];
     alreadyRated.value = ratedData;
+    ensureMinOneActiveCriterion();
     applyTierTheme(heroTierKey.value);
   } catch {
     // Fallback quietly
@@ -2344,26 +2981,28 @@ async function toggleFavorite(e) {
 
 async function submitRating() {
   submitError.value = '';
+  if (activeScoreCount.value <= 0) {
+    submitError.value = t('rate.minOneCriterionRequired');
+    return;
+  }
   submittingRating.value = true;
+  const isEditing = Boolean(editingRatingId.value);
   const submittedScore = previewScore.value;
   const submittedRankLabel = previewRankMeta.value.label;
   const submittedTierBg = previewRankMeta.value.bg;
   try {
-    const payload = {
-      idea: Number(form.idea),
-      quality: Number(form.quality),
-      emotion: Number(form.emotion),
-      structure: Number(form.structure),
-      meaning: Number(form.meaning),
-      re_experience: Number(form.re_experience),
-      impression: Number(form.impression),
-    };
+    const payload = { ...activeScoresPayload.value };
     const trimmedReview = (form.description || '').trim();
-    if (trimmedReview) {
+    if (isEditing) {
+      payload.description = trimmedReview;
+    } else if (trimmedReview) {
       payload.description = trimmedReview;
     }
 
-    const { data } = await api.post(`/items/${safePathSegment(itemId.value)}/ratings`, payload);
+    const { data } = isEditing
+      ? await api.patch(`/ratings/${safePathSegment(editingRatingId.value)}`, payload)
+      : await api.post(`/items/${safePathSegment(itemId.value)}/ratings`, payload);
+
     if (typeof window !== 'undefined') {
       const anchorEl = previewCardRef.value || submitBtnRef.value;
       const rect = anchorEl?.getBoundingClientRect();
@@ -2379,14 +3018,21 @@ async function submitRating() {
         })
       );
     }
-    const kxpSuffix = data?.kxp_earned ? ` • +${data.kxp_earned} KXP` : '';
-    toast.success(
-      `${t('toast.ratingSubmitted', {
-        rank: submittedRankLabel,
-        score: formatScore(data?.result ?? submittedScore),
-      })}${kxpSuffix}`
-    );
-    clearRatingDraft();
+
+    if (isEditing) {
+      editingRatingId.value = '';
+      toast.success(t('rate.toastRatingUpdated'));
+    } else {
+      const kxpSuffix = data?.kxp_earned ? ` • +${data.kxp_earned} KXP` : '';
+      toast.success(
+        `${t('toast.ratingSubmitted', {
+          rank: submittedRankLabel,
+          score: formatScore(data?.result ?? submittedScore),
+        })}${kxpSuffix}`
+      );
+      clearRatingDraft();
+    }
+    resetFormDefaults();
     reviewTab.value = 'write';
     await refreshRatingsOnly();
   } catch (err) {
@@ -2501,10 +3147,14 @@ watch(
 );
 
 watch(itemId, () => {
+  editingRatingId.value = '';
+  manualHintGroup.value = '';
+  cancelNewChild();
   resetColors();
   resetReviewFilters();
-  loadAll();
+  resetFormDefaults();
   restoreRatingDraft();
+  loadAll();
 });
 
 watch(
@@ -2519,7 +3169,7 @@ watch(
     form.description,
   ],
   () => {
-    if (!authStore.isAuth.value || alreadyRated.value?.already_rated) return;
+    if (!authStore.isAuth.value || alreadyRated.value?.already_rated || editingRatingId.value) return;
     try {
       const now = Date.now();
       localStorage.setItem(
@@ -2564,16 +3214,8 @@ onMounted(() => {
   }
 });
 
-watch(helpCriterionIdx, (val) => {
-  if (typeof document === 'undefined') return;
-  document.body.style.overflow = val !== null ? 'hidden' : '';
-});
-
 onUnmounted(() => {
   isUnmounted = true;
-  if (typeof document !== 'undefined') {
-    document.body.style.overflow = '';
-  }
   stopGlassShimmer();
   if (heroObserver) {
     heroObserver.disconnect();

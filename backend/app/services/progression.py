@@ -220,15 +220,19 @@ def handle_rating_created(
     db: Session, user: User, item: Item, rating: Rating
 ) -> dict[str, Any]:
     """Process KXP, anti-spam uniform score check, streaks, and achievements on new rating."""
-    criteria_set = {
-        rating.quality,
-        rating.emotion,
-        rating.idea,
-        rating.structure,
-        rating.meaning,
-        rating.re_experience,
-    }
-    if len(criteria_set) == 1:
+    criteria_vals = [
+        v
+        for v in (
+            rating.quality,
+            rating.emotion,
+            rating.idea,
+            rating.structure,
+            rating.meaning,
+            rating.re_experience,
+        )
+        if v is not None and int(v) > 0
+    ]
+    if len(criteria_vals) >= 2 and len(set(criteria_vals)) == 1:
         user.uniform_rating_streak = int(user.uniform_rating_streak or 0) + 1
     else:
         user.uniform_rating_streak = 0

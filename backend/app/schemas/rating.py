@@ -1,20 +1,37 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.auth import UserBrief
 from app.schemas.catalog import ItemBrief
 
 
 class RatingCreate(BaseModel):
-    idea: int = Field(ge=1, le=5)
-    quality: int = Field(ge=1, le=5)
-    emotion: int = Field(ge=1, le=5)
-    structure: int = Field(ge=1, le=5)
-    meaning: int = Field(ge=1, le=5)
-    re_experience: int = Field(ge=1, le=5)
-    impression: int = Field(ge=1, le=10)
+    idea: int | None = Field(default=None, ge=1, le=5)
+    quality: int | None = Field(default=None, ge=1, le=5)
+    emotion: int | None = Field(default=None, ge=1, le=5)
+    structure: int | None = Field(default=None, ge=1, le=5)
+    meaning: int | None = Field(default=None, ge=1, le=5)
+    re_experience: int | None = Field(default=None, ge=1, le=5)
+    impression: int | None = Field(default=None, ge=1, le=10)
     description: str | None = Field(default=None, max_length=5000)
+
+    @model_validator(mode="after")
+    def ensure_at_least_one_criterion(self) -> "RatingCreate":
+        if all(
+            getattr(self, key) is None
+            for key in (
+                "idea",
+                "quality",
+                "emotion",
+                "structure",
+                "meaning",
+                "re_experience",
+                "impression",
+            )
+        ):
+            raise ValueError("At least one criterion must be rated")
+        return self
 
     @field_validator("description")
     @classmethod
@@ -49,13 +66,13 @@ class RatingOut(BaseModel):
     item_id: str
     user_id: str
     description: str | None = None
-    idea: int
-    quality: int
-    emotion: int
-    structure: int
-    meaning: int
-    re_experience: int
-    impression: int
+    idea: int | None = None
+    quality: int | None = None
+    emotion: int | None = None
+    structure: int | None = None
+    meaning: int | None = None
+    re_experience: int | None = None
+    impression: int | None = None
     result: float
     raw_result: float = 0.0
     penalty: float = 0.0
@@ -76,8 +93,8 @@ class RatingHistoryOut(BaseModel):
     new_result: float
     old_description: str | None = None
     new_description: str | None = None
-    old_scores: dict[str, int]
-    new_scores: dict[str, int]
+    old_scores: dict[str, int | None]
+    new_scores: dict[str, int | None]
     edited_at: datetime
 
 

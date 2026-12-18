@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import require_admin, require_moderator
-from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.catalog import Category, Item, ItemSubgenre, Photo, Subcategory
 from app.models.moderation import AuditLog, AutoFlag, EditRequest, Report
 from app.models.rating import Favorite, Rating
 from app.models.social import CollectionItem, RatingComment
@@ -39,6 +39,7 @@ from app.schemas.moderation import (
 )
 from app.services.cache import cache_invalidate_prefix
 from app.services.catalog_presenter import build_items_out
+from app.services.item_deletion import delete_item_cascade
 from app.services.edit_requests import (
     build_edit_requests_out,
     get_edit_target_entity,
@@ -586,26 +587,22 @@ def _apply_target_action(
     target_id: str,
     action: str,
     note: str | None,
-) -> None:
+) -> list[tuple[str, str]]:
     target_user_id: str | None = None
+    orphan_photo_files: list[tuple[str, str]] = []
     if target_type == "item":
-        obj = db.get(Item, target_id)
-        if obj is not None:
-            target_user_id = obj.created_by
-            if action == "hide":
-                obj.is_hidden = True
-            elif action == "approve":
-                obj.is_hidden = False
-            elif action == "delete":
-                photo = obj.photo
-                photo_files = (
-                    (photo.path, photo.thumbnail_path) if photo else (None, None)
-                )
-                db.delete(obj)
-                db.flush()
-                if photo:
-                    db.delete(photo)
-                delete_photo_files(*photo_files)
+        if action == "delete":
+            deleted = delete_item_cascade(db, target_id, delete_children=True)
+            if deleted is not None:
+                target_user_id, _, _, _, orphan_photo_files = deleted
+        else:
+            obj = db.get(Item, target_id)
+            if obj is not None:
+                target_user_id = obj.created_by
+                if action == "hide":
+                    obj.is_hidden = True
+                elif action == "approve":
+                    obj.is_hidden = False
     elif target_type == "rating":
         obj = db.get(Rating, target_id)
         if obj is not None:
@@ -670,6 +667,7 @@ def _apply_target_action(
                 body=note or "Ваш контент нарушает правила площадки.",
                 link="/profile",
             )
+    return orphan_photo_files
 
 
 @router.post("/reports/{report_id}/action")
@@ -686,7 +684,7 @@ def handle_report_action(
             status_code=status.HTTP_404_NOT_FOUND, detail="Report not found"
         )
 
-    _apply_target_action(
+    orphan_photo_files = _apply_target_action(
         db,
         moderator,
         report.target_type,
@@ -723,6 +721,8 @@ def handle_report_action(
         )
 
     db.commit()
+    for path, thumb_path in orphan_photo_files:
+        delete_photo_files(path, thumb_path)
     _invalidate_catalog_caches()
     return {"id": report.id, "status": report.status, "action": payload.action}
 
@@ -741,8 +741,9 @@ def handle_flag_action(
             status_code=status.HTTP_404_NOT_FOUND, detail="Auto-flag not found"
         )
 
+    orphan_photo_files: list[tuple[str, str]] = []
     if payload.action in ("approve", "hide", "delete", "warn"):
-        _apply_target_action(
+        orphan_photo_files = _apply_target_action(
             db,
             moderator,
             flag.target_type,
@@ -765,6 +766,8 @@ def handle_flag_action(
         details={"flag_id": flag.id, "flag_type": flag.flag_type},
     )
     db.commit()
+    for path, thumb_path in orphan_photo_files:
+        delete_photo_files(path, thumb_path)
     _invalidate_catalog_caches()
     return {"id": flag.id, "status": flag.status, "action": payload.action}
 
@@ -939,9 +942,13 @@ def merge_duplicate_items(
     source = db.scalar(
         select(Item)
         .where(Item.id == payload.source_item_id)
-        .options(joinedload(Item.photo))
+        .options(joinedload(Item.photo), joinedload(Item.subcategory))
     )
-    target = db.get(Item, payload.target_item_id)
+    target = db.scalar(
+        select(Item)
+        .where(Item.id == payload.target_item_id)
+        .options(joinedload(Item.subcategory))
+    )
     if source is None or target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -1006,8 +1013,39 @@ def merge_duplicate_items(
             target_col_ids.add(ce.collection_id)
             moved_collections += 1
 
+    # 4. Move non-conflicting secondary subgenres within the same category
+    target_category_id = target.subcategory.category_id if target.subcategory else None
+    target_subgenre_ids = set(
+        db.scalars(
+            select(ItemSubgenre.subcategory_id).where(
+                ItemSubgenre.item_id == target.id
+            )
+        ).all()
+    )
+    source_subgenre_rows = db.execute(
+        select(ItemSubgenre, Subcategory.category_id)
+        .join(Subcategory, ItemSubgenre.subcategory_id == Subcategory.id)
+        .where(ItemSubgenre.item_id == source.id)
+    ).all()
+    for link, subcat_cat_id in source_subgenre_rows:
+        if (
+            target_category_id is not None
+            and subcat_cat_id == target_category_id
+            and link.subcategory_id != target.subcategory_id
+            and link.subcategory_id not in target_subgenre_ids
+        ):
+            db.add(
+                ItemSubgenre(
+                    item_id=target.id,
+                    subcategory_id=link.subcategory_id,
+                )
+            )
+            target_subgenre_ids.add(link.subcategory_id)
+        db.delete(link)
+
     source_title = source.title
     photo_record = source.photo
+    photo_id = photo_record.id if photo_record is not None else None
     photo_files = (
         (photo_record.path, photo_record.thumbnail_path)
         if photo_record is not None
@@ -1017,8 +1055,14 @@ def merge_duplicate_items(
     db.flush()
     db.delete(source)
     db.flush()
-    if photo_record is not None:
-        db.delete(photo_record)
+    deleted_photo = False
+    if photo_record is not None and photo_id is not None:
+        still_used = db.scalar(
+            select(Item.id).where(Item.photo_id == photo_id).limit(1)
+        )
+        if still_used is None:
+            db.delete(photo_record)
+            deleted_photo = True
 
     _log_audit(
         db,
@@ -1039,7 +1083,8 @@ def merge_duplicate_items(
     )
     db.commit()
     _invalidate_catalog_caches()
-    delete_photo_files(*photo_files)
+    if deleted_photo:
+        delete_photo_files(*photo_files)
 
     return {
         "merged": True,

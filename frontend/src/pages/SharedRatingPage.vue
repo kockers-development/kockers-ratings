@@ -143,14 +143,14 @@
                 </div>
               </div>
 
-              <!-- 7 Criteria Badges -->
+              <!-- Criteria Badges -->
               <div class="flex flex-wrap gap-2">
                 <span
-                  v-for="cfg in criteriaList"
+                  v-for="cfg in visibleCriteria"
                   :key="cfg.key"
                   class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3 py-1 font-mono text-xs font-bold text-[var(--tier-ink)]"
                 >
-                  {{ cfg.label }}: {{ rating[cfg.key] }}/{{ cfg.max }}
+                  {{ cfg.label }}: {{ hasCriterionScore(cfg.key) ? `${rating[cfg.key]}/${cfg.max}` : t('rate.naShort') }}
                 </span>
               </div>
 
@@ -268,7 +268,7 @@ import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { formatDate, t } from '@/i18n';
-import { formatScore, getCriteriaConfig, getRankMeta } from '@/utils/ranking';
+import { formatScore, getCriteriaConfigForCategory, getRankMeta } from '@/utils/ranking';
 import { renderMarkdown } from '@/utils/markdown';
 import { isValidEntityId, safePathSegment } from '@/utils/urlSafety';
 import GraffitiArt from '@/components/fx/GraffitiArt.vue';
@@ -284,7 +284,21 @@ const newComment = ref('');
 const posting = ref(false);
 const coverFailed = ref(false);
 
-const criteriaList = computed(() => getCriteriaConfig());
+const resolvedCategory = computed(() => rating.value?.item?.subcategory?.category || null);
+const criteriaList = computed(() => getCriteriaConfigForCategory(resolvedCategory.value));
+
+function hasCriterionScore(key) {
+  const val = rating.value?.[key];
+  return val !== null && val !== undefined && Number(val) > 0;
+}
+
+const visibleCriteria = computed(() => {
+  if (resolvedCategory.value?.rubric_preset) {
+    return criteriaList.value;
+  }
+  const scored = criteriaList.value.filter((cfg) => hasCriterionScore(cfg.key));
+  return scored.length > 0 ? scored : criteriaList.value;
+});
 
 const coverUrl = computed(() =>
   resolveMediaUrl(rating.value?.item?.photo?.thumbnail_url || rating.value?.item?.photo?.url || '')

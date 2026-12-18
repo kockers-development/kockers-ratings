@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="t('profile.editProfile')"
@@ -527,6 +527,7 @@ import { themeStore } from '@/store/themeStore';
 import { toast } from '@/store/toastStore';
 import { localeStore, t } from '@/i18n';
 import { getRankMeta, getRankTiers } from '@/utils/ranking';
+import { useScrollLock } from '@/composables/useScrollLock';
 import defaultAvatar from '@/assets/default-profile.png';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -549,6 +550,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'user-updated', 'preview-theme']);
+
+useScrollLock(() => props.open);
 
 const activeTab = ref('profile');
 const modalAvatarInputRef = ref(null);
@@ -846,10 +849,8 @@ watch(
       if (isOpen) {
         activeTab.value = props.initialTab === 'security' ? 'security' : 'profile';
         syncFromUser();
-        document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', onKeydown);
       } else {
-        document.body.style.overflow = '';
         window.removeEventListener('keydown', onKeydown);
       }
     }
@@ -865,7 +866,6 @@ watch(
 
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
-    document.body.style.overflow = '';
     window.removeEventListener('keydown', onKeydown);
   }
 });

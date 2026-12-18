@@ -155,7 +155,11 @@ def test_item_deletion_rbac_and_disk_cleanup(
         f"/api/v1/items/{created['id']}", headers=admin_user["headers"]
     )
     assert del_resp.status_code == 200
-    assert del_resp.json() == {"deleted": True}
+    assert del_resp.json() == {
+        "detail": "Item deleted",
+        "deleted_ratings_count": 0,
+        "deleted_children_count": 0,
+    }
     assert client.get(f"/api/v1/items/{created['id']}").status_code == 404
     assert not orig_path.exists()
     assert not thumb_path.exists()

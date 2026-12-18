@@ -43,7 +43,10 @@
             </span>
           </div>
           <span class="font-mono text-xs font-bold tabular-nums text-[var(--tier-ink)]">
-            {{ row.display }}<span class="text-[var(--tier-muted)]/65">/{{ row.max }}</span>
+            <template v-if="row.hasValue || !hasAnyValue">
+              {{ row.display }}<span class="text-[var(--tier-muted)]/65">/{{ row.max }}</span>
+            </template>
+            <span v-else class="text-[var(--tier-muted)]">{{ t('rate.naShort') }}</span>
           </span>
         </div>
 
@@ -64,13 +67,17 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getCriteriaConfig } from '@/utils/ranking';
+import { getCriteriaConfigForCategory } from '@/utils/ranking';
 import { t } from '@/i18n';
 import { usePerformanceTier } from '@/composables/usePerformanceTier';
 import CountUpScore from '@/components/fx/CountUpScore.vue';
 
 const props = defineProps({
   avgAttributes: {
+    type: Object,
+    default: null,
+  },
+  category: {
     type: Object,
     default: null,
   },
@@ -97,13 +104,15 @@ const isBarActive = computed(() => revealed.value || !canAnimate.value);
 
 const rows = computed(() => {
   const attrs = props.avgAttributes || {};
-  return getCriteriaConfig().map((cfg) => {
-    const raw = Number(attrs[cfg.key]);
+  return getCriteriaConfigForCategory(props.category).map((cfg) => {
+    const rawVal = attrs[cfg.key];
+    const raw = rawVal === null || rawVal === undefined ? 0 : Number(rawVal);
     const valid = Number.isFinite(raw) && raw > 0 ? raw : 0;
     const clamped = Math.min(cfg.max, Math.max(0, valid));
     const percent = Math.round((clamped / cfg.max) * 100);
     return {
       ...cfg,
+      hasValue: valid > 0,
       value: clamped,
       display: valid > 0 ? clamped.toFixed(1) : '0.0',
       percent,
@@ -111,11 +120,13 @@ const rows = computed(() => {
   });
 });
 
+const hasAnyValue = computed(() => rows.value.some((r) => r.hasValue));
+
 const overallPercent = computed(() => {
   const active = rows.value.filter((r) => r.value > 0);
   if (active.length === 0) return 0;
-  const total = rows.value.reduce((acc, row) => acc + row.percent, 0);
-  return Math.round(total / rows.value.length);
+  const total = active.reduce((acc, row) => acc + row.percent, 0);
+  return Math.round(total / active.length);
 });
 
 function triggerReveal() {

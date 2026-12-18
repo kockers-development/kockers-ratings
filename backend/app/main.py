@@ -26,6 +26,7 @@ from app.routers import (
     categories_router,
     client_errors_router,
     collections_router,
+    creators_router,
     edit_requests_router,
     favorites_router,
     items_router,
@@ -218,6 +219,7 @@ app.include_router(items_router)
 app.include_router(ratings_router)
 app.include_router(favorites_router)
 app.include_router(collections_router)
+app.include_router(creators_router)
 app.include_router(notifications_router)
 app.include_router(reports_router)
 app.include_router(edit_requests_router)

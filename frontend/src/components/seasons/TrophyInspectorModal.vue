@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6"
+        class="fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6 overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="t('seasons.inspectTitle')"
@@ -151,6 +151,7 @@ import {
 } from '@/data/seasonAssets';
 import SeasonSticker from '@/components/seasons/SeasonSticker.vue';
 import SeasonTrophy3D from '@/components/seasons/SeasonTrophy3D.vue';
+import { useScrollLock } from '@/composables/useScrollLock';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -159,6 +160,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+
+useScrollLock(() => props.open);
 
 const isRu = computed(() => localeStore.isRu.value);
 const asset = computed(() => getSeasonAsset(props.seasonCode));
@@ -185,17 +188,14 @@ watch(
   (isOpen) => {
     if (isOpen) {
       activeTier.value = props.initialTier || 'SEASON_CHAMPION';
-      if (typeof document !== 'undefined') document.body.style.overflow = 'hidden';
       if (typeof window !== 'undefined') window.addEventListener('keydown', onKeydown);
     } else {
-      if (typeof document !== 'undefined') document.body.style.overflow = '';
       if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeydown);
     }
   }
 );
 
 onUnmounted(() => {
-  if (typeof document !== 'undefined') document.body.style.overflow = '';
   if (typeof window !== 'undefined') window.removeEventListener('keydown', onKeydown);
 });
 </script>

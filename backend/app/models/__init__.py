@@ -1,4 +1,4 @@
-from app.models.catalog import Category, Item, Photo, Subcategory
+from app.models.catalog import Category, Creator, Item, ItemSubgenre, Photo, Subcategory
 from app.models.moderation import AuditLog, AutoFlag, EditRequest, RatingHistory, Report
 from app.models.monitoring import ErrorAlertDedup
 from app.models.progression import (
@@ -25,11 +25,13 @@ __all__ = [
     "Category",
     "Collection",
     "CollectionItem",
+    "Creator",
     "EditRequest",
     "ErrorAlertDedup",
     "Favorite",
     "Follow",
     "Item",
+    "ItemSubgenre",
     "KxpLedger",
     "Notification",
     "PasswordResetToken",

@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="t('modals.report.title')"
@@ -79,6 +79,7 @@ import api, { extractApiError } from '@/api/client';
 import { toast } from '@/store/toastStore';
 import { t } from '@/i18n';
 import StreetSelect from '@/components/StreetSelect.vue';
+import { useScrollLock } from '@/composables/useScrollLock';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -88,6 +89,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'submitted']);
+
+useScrollLock(() => props.open);
 
 const reason = ref('duplicate');
 const details = ref('');

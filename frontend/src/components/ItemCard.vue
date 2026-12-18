@@ -187,6 +187,17 @@
               >
                 {{ t('common.firstVote') }}
               </span>
+              <span
+                v-if="containerCountLabel"
+                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                :class="
+                  isDarkCardSurface
+                    ? 'border-white/25 bg-white/10 text-[#E6F7FF]'
+                    : 'border-[#0B1536] bg-[#FFFFFF]/90 text-[#33457A]'
+                "
+              >
+                {{ containerCountLabel }}
+              </span>
               <SeasonSticker
                 v-for="(badge, bIdx) in seasonBadges"
                 :key="bIdx"
@@ -207,6 +218,14 @@
             >
               {{ item.title }}
             </h3>
+
+            <p
+              v-if="metaLine"
+              class="mt-1 w-full min-w-0 font-mono text-[11px] font-bold leading-snug [overflow-wrap:anywhere]"
+              :class="isDarkCardSurface ? 'text-white/75' : 'text-[#33457A]'"
+            >
+              {{ metaLine }}
+            </p>
           </div>
 
           <!-- Compact Capsule Footer Pill: Votes + Arrow -->
@@ -284,7 +303,9 @@ const hasRatings = computed(
   () =>
     props.item?.avg_result !== null &&
     props.item?.avg_result !== undefined &&
-    Number(props.item?.ratings_count || 0) > 0
+    (Number(props.item?.ratings_count || 0) > 0 ||
+      (props.item?.item_kind === 'container' &&
+        Number(props.item?.children_rated_count || 0) > 0))
 );
 
 const rankMeta = computed(() => getRankMeta(props.item?.icon || props.item?.avg_result));
@@ -325,6 +346,26 @@ function onFavoriteClick(e) {
 const votesLabel = computed(() => {
   const count = Number(props.item?.ratings_count || 0);
   return tp('common.votes', count);
+});
+
+const containerCountLabel = computed(() => {
+  if (props.item?.item_kind !== 'container') return '';
+  const count = Number(props.item?.children_count || 0);
+  if (count <= 0) return '';
+  const tpl = props.item?.subcategory?.category?.meta_template;
+  const key = tpl === 'music' ? 'catalog.tracksCount' : 'catalog.partsCount';
+  return tp(key, count);
+});
+
+const metaLine = computed(() => {
+  const parts = [];
+  if (props.item?.creator?.name) {
+    parts.push(String(props.item.creator.name).trim());
+  }
+  if (props.item?.release_year !== null && props.item?.release_year !== undefined && props.item?.release_year !== '') {
+    parts.push(String(props.item.release_year));
+  }
+  return parts.filter(Boolean).join(' · ');
 });
 
 const seasonBadges = computed(() => {

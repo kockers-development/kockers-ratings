@@ -1027,6 +1027,8 @@ def _extract_criteria_values(
             num = float(raw)
         except (TypeError, ValueError):
             continue
+        if num <= 0:
+            continue
         rows.append((label, max(0.0, min(float(max_val), num)), max_val))
     return rows
 

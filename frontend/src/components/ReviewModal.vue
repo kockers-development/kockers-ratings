@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open && rating"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="t('review.modalAria', { author: authorName })"
@@ -120,10 +120,10 @@
 
               <!-- Scrollable Body: Criteria Strip + Full Markdown Review -->
               <div class="relative z-10 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-                <!-- Full 7 Criteria Chips -->
+                <!-- Criteria Chips -->
                 <div class="flex flex-wrap gap-2">
                   <span
-                    v-for="cfg in criteriaList"
+                    v-for="cfg in visibleCriteria"
                     :key="cfg.key"
                     class="rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider"
                     :class="
@@ -134,7 +134,7 @@
                   >
                     {{ cfg.label }}:
                     <strong :class="isDarkCardSurface ? 'text-[var(--tier-accent)]' : 'text-[var(--kr-crimson-ink)]'">
-                      {{ rating[cfg.key] }}/{{ cfg.max }}
+                      {{ hasCriterionScore(cfg.key) ? `${rating[cfg.key]}/${cfg.max}` : t('rate.naShort') }}
                     </strong>
                   </span>
                 </div>
@@ -190,11 +190,12 @@
 <script setup>
 import { computed, onUnmounted, watch } from 'vue';
 import { X } from 'lucide-vue-next';
-import { formatScore, getCriteriaConfig, getRankMeta } from '@/utils/ranking';
+import { formatScore, getCriteriaConfigForCategory, getRankMeta } from '@/utils/ranking';
 import { TIER_THEMES_DARK, TIER_THEMES_LIGHT } from '@/store/colorStore';
 import { themeStore } from '@/store/themeStore';
 import { formatDate, t } from '@/i18n';
 import { renderMarkdown } from '@/utils/markdown';
+import { useScrollLock } from '@/composables/useScrollLock';
 
 const props = defineProps({
   open: {
@@ -202,6 +203,10 @@ const props = defineProps({
     default: false,
   },
   rating: {
+    type: Object,
+    default: null,
+  },
+  category: {
     type: Object,
     default: null,
   },
@@ -217,7 +222,26 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
-const criteriaList = computed(() => getCriteriaConfig());
+useScrollLock(() => Boolean(props.open && props.rating));
+
+const resolvedCategory = computed(
+  () => props.category || props.rating?.item?.subcategory?.category || null
+);
+
+const criteriaList = computed(() => getCriteriaConfigForCategory(resolvedCategory.value));
+
+function hasCriterionScore(key) {
+  const val = props.rating?.[key];
+  return val !== null && val !== undefined && Number(val) > 0;
+}
+
+const visibleCriteria = computed(() => {
+  if (resolvedCategory.value?.rubric_preset) {
+    return criteriaList.value;
+  }
+  const scored = criteriaList.value.filter((cfg) => hasCriterionScore(cfg.key));
+  return scored.length > 0 ? scored : criteriaList.value;
+});
 
 const rankMeta = computed(() =>
   getRankMeta(props.rating?.icon || props.rating?.result)
@@ -254,10 +278,8 @@ watch(
   (isOpen) => {
     if (typeof window === 'undefined') return;
     if (isOpen) {
-      document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', onKeydown);
     } else {
-      document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeydown);
     }
   }
@@ -265,7 +287,6 @@ watch(
 
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
-    document.body.style.overflow = '';
     window.removeEventListener('keydown', onKeydown);
   }
 });

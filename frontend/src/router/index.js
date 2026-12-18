@@ -24,6 +24,7 @@ import CollectionsPage from '@/pages/CollectionsPage.vue';
 import CollectionDetailPage from '@/pages/CollectionDetailPage.vue';
 import ComparePage from '@/pages/ComparePage.vue';
 import ModerationPage from '@/pages/ModerationPage.vue';
+import CreatorPage from '@/pages/CreatorPage.vue';
 import NotFoundPage from '@/pages/NotFoundPage.vue';
 
 const routes = [
@@ -42,6 +43,7 @@ const routes = [
     meta: { requiresAuth: true },
   },
   { path: '/u/:username', name: 'public-profile', component: PublicProfilePage },
+  { path: '/creators/:creator_id', name: 'creator', component: CreatorPage },
   { path: '/share/rating/:rating_id', name: 'shared-rating', component: SharedRatingPage },
   {
     path: '/moderation',

@@ -2,6 +2,7 @@ from app.routers.auth import router as auth_router
 from app.routers.categories import router as categories_router
 from app.routers.client_errors import router as client_errors_router
 from app.routers.collections import router as collections_router
+from app.routers.creators import router as creators_router
 from app.routers.edit_requests import router as edit_requests_router
 from app.routers.favorites import router as favorites_router
 from app.routers.health import api_health_router, root_health_router
@@ -23,6 +24,7 @@ __all__ = [
     "categories_router",
     "client_errors_router",
     "collections_router",
+    "creators_router",
     "edit_requests_router",
     "favorites_router",
     "items_router",

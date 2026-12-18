@@ -505,16 +505,16 @@
 
                 <div class="flex flex-wrap gap-1.5">
                   <span
-                    v-for="cfg in criteriaList"
+                    v-for="cfg in criteriaForRating(r)"
                     :key="cfg.key"
                     class="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tabular-nums"
                     :class="
-                      Number(r[cfg.key]) < 2
+                      hasCriterionScore(r, cfg.key) && Number(r[cfg.key]) < 2
                         ? 'border-[var(--kr-crimson)] bg-[var(--kr-danger-bg)] text-[var(--kr-crimson-ink)]'
                         : 'border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)] text-[var(--tier-muted)]'
                     "
                   >
-                    {{ cfg.label }} {{ r[cfg.key] }}/{{ cfg.max }}
+                    {{ cfg.label }} {{ hasCriterionScore(r, cfg.key) ? `${r[cfg.key]}/${cfg.max}` : t('rate.naShort') }}
                   </span>
                 </div>
               </SpotlightCard>
@@ -751,6 +751,7 @@
     <ReviewModal
       :open="Boolean(activeReview)"
       :rating="activeReview"
+      :category="activeReview?.item?.subcategory?.category || null"
       :item-title="activeReview?.item?.title || ''"
       :fallback-author="profile?.user?.username || t('common.anonymous')"
       @close="activeReview = null"
@@ -805,6 +806,7 @@ import {
   calculateRatingBreakdown,
   formatScore,
   getCriteriaConfig,
+  getCriteriaConfigForCategory,
   getRankFromScore,
   getRankMeta,
   getRankTiers,
@@ -1053,6 +1055,19 @@ const filteredFavorites = computed(() => {
     );
   });
 });
+
+function hasCriterionScore(r, key) {
+  const val = r?.[key];
+  return val !== null && val !== undefined && Number(val) > 0;
+}
+
+function criteriaForRating(r) {
+  const cat = r?.item?.subcategory?.category || null;
+  const list = getCriteriaConfigForCategory(cat);
+  if (cat?.rubric_preset) return list;
+  const scored = list.filter((cfg) => hasCriterionScore(r, cfg.key));
+  return scored.length > 0 ? scored : list;
+}
 
 function ratingPenalty(r) {
   if (r?.penalty_applied !== undefined && r?.penalty_applied !== null) {

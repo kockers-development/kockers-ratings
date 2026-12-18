@@ -188,13 +188,16 @@
                   >
                     {{ categoryBadgeText(item) }}
                   </span>
+                  <span class="rounded-full border border-[var(--kr-outline)]/25 bg-[var(--kr-surface-soft)] px-2 py-0.5 font-mono text-[9px] font-bold tabular-nums text-[var(--tier-muted)]">
+                    {{ tp('common.votes', item.ratings_count || 0) }}
+                  </span>
                 </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <!-- Rank Medal + Score -->
                 <div class="flex items-center gap-1.5">
-                  <template v-if="Number(item.ratings_count || 0) > 0">
+                  <template v-if="Number(item.ratings_count || 0) > 0 || (item.item_kind === 'container' && Number(item.children_rated_count || 0) > 0)">
                     <img
                       :src="rankMetaFor(item).gif"
                       :alt="rankMetaFor(item).label"
@@ -254,7 +257,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Check, ChevronDown, LayoutGrid, Plus, RotateCcw, Search, X } from 'lucide-vue-next';
 import api, { resolveMediaUrl } from '@/api/client';
-import { t, translateSeededName } from '@/i18n';
+import { t, tp, translateSeededName } from '@/i18n';
 import { formatScore, getRankMeta } from '@/utils/ranking';
 import { safePathSegment } from '@/utils/urlSafety';
 import StreetSelect from '@/components/StreetSelect.vue';

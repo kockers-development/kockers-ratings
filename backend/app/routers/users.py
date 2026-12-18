@@ -145,10 +145,10 @@ def get_public_profile(
             tier_distribution[get_rank_icon(float(r.result))] += 1
             if r.item and r.item.subcategory and r.item.subcategory.category:
                 cat_counts[r.item.subcategory.category.name] += 1
-        avg_attributes = {
-            k: round(sum(float(getattr(r, k)) for r in ratings) / len(ratings), 2)
-            for k in attr_keys
-        }
+        avg_attributes = {}
+        for k in attr_keys:
+            vals = [float(getattr(r, k)) for r in ratings if (getattr(r, k) or 0) > 0]
+            avg_attributes[k] = round(sum(vals) / len(vals), 2) if vals else 0.0
         top_category = cat_counts.most_common(1)[0][0] if cat_counts else None
     else:
         avg_given = 0.0

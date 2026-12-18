@@ -192,6 +192,18 @@ def ensure_schema_upgrades(target_engine: Engine) -> bool:
                 "is_hidden",
                 "ALTER TABLE categories ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
             ),
+            (
+                "rubric_preset",
+                "ALTER TABLE categories ADD COLUMN rubric_preset VARCHAR(32) NOT NULL DEFAULT 'media'",
+            ),
+            (
+                "custom_criteria_json",
+                "ALTER TABLE categories ADD COLUMN custom_criteria_json TEXT",
+            ),
+            (
+                "meta_template",
+                "ALTER TABLE categories ADD COLUMN meta_template VARCHAR(32) NOT NULL DEFAULT 'none'",
+            ),
         ),
         "subcategories": (
             (
@@ -212,6 +224,15 @@ def ensure_schema_upgrades(target_engine: Engine) -> bool:
                 "is_hidden",
                 "ALTER TABLE items ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE",
             ),
+            (
+                "item_kind",
+                "ALTER TABLE items ADD COLUMN item_kind VARCHAR(20) NOT NULL DEFAULT 'item'",
+            ),
+            ("parent_id", "ALTER TABLE items ADD COLUMN parent_id VARCHAR(36)"),
+            ("position", "ALTER TABLE items ADD COLUMN position INTEGER"),
+            ("release_year", "ALTER TABLE items ADD COLUMN release_year INTEGER"),
+            ("creator_id", "ALTER TABLE items ADD COLUMN creator_id VARCHAR(36)"),
+            ("meta_json", "ALTER TABLE items ADD COLUMN meta_json TEXT"),
         ),
         "ratings": (
             (

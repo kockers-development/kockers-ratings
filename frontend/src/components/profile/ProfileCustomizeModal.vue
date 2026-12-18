@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="modalTitle"
@@ -564,7 +564,7 @@
               </div>
 
               <!-- Low FX Mode -->
-              <label class="flex cursor-pointer items-center justify-between gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
+              <label class="flex cursor-pointer items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
                 <div class="min-w-0">
                   <p class="text-sm font-extrabold text-[var(--tier-ink)]">
                     {{ t('recap.lowFxTitle') }}
@@ -579,6 +579,51 @@
                   class="checkbox-street shrink-0"
                 />
               </label>
+
+              <!-- Data Export & Public Profile -->
+              <div class="space-y-3 rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5">
+                <div>
+                  <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
+                    {{ t('recap.settingsEyebrow') }}
+                  </span>
+                  <h3 class="font-display text-base font-extrabold text-[var(--tier-ink)]">
+                    {{ t('profile.exportSectionTitle') }}
+                  </h3>
+                </div>
+
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    :disabled="Boolean(exportingFormat)"
+                    class="btn-street w-full bg-[var(--kr-surface)] px-4 py-2.5 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                    @click="downloadExport('json')"
+                  >
+                    <Loader2 v-if="exportingFormat === 'json'" class="h-3.5 w-3.5 animate-spin shrink-0" />
+                    <Download v-else class="h-3.5 w-3.5 shrink-0" />
+                    <span>{{ t('recap.exportJson') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    :disabled="Boolean(exportingFormat)"
+                    class="btn-street w-full bg-[var(--kr-surface)] px-4 py-2.5 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                    @click="downloadExport('csv')"
+                  >
+                    <Loader2 v-if="exportingFormat === 'csv'" class="h-3.5 w-3.5 animate-spin shrink-0" />
+                    <Download v-else class="h-3.5 w-3.5 shrink-0" />
+                    <span>{{ t('recap.exportCsv') }}</span>
+                  </button>
+                </div>
+
+                <router-link
+                  v-if="publicUsername"
+                  :to="`/u/${safePathSegment(publicUsername)}`"
+                  class="btn-street w-full bg-[var(--kr-surface)] px-4 py-2.5 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
+                  @click="emit('close')"
+                >
+                  <ExternalLink class="h-3.5 w-3.5 shrink-0" />
+                  <span class="truncate">{{ t('recap.openPublicProfile', { username: publicUsername }) }}</span>
+                </router-link>
+              </div>
 
               <!-- Password Change Subform -->
               <div class="space-y-4 rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5">
@@ -692,6 +737,8 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  Download,
+  ExternalLink,
   LayoutGrid,
   Loader2,
   Lock,
@@ -711,6 +758,8 @@ import { localeStore, t } from '@/i18n';
 import { getRankMeta, getRankTiers } from '@/utils/ranking';
 import { isWrappedAvailable } from '@/utils/wrappedAvailability';
 import { setLowFxMode } from '@/composables/usePerformanceTier';
+import { useScrollLock } from '@/composables/useScrollLock';
+import { safePathSegment } from '@/utils/urlSafety';
 import { getSeasonAsset } from '@/data/seasonAssets';
 import {
   ACHIEVEMENTS_CATALOG,
@@ -740,6 +789,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'user-updated', 'preview-theme']);
+
+useScrollLock(() => props.open);
+
+const exportingFormat = ref('');
+const publicUsername = computed(
+  () => String(props.user?.username || authStore.user.value?.username || '').trim()
+);
 
 const isRu = computed(() => localeStore.isRu.value);
 const activeTab = ref('style');
@@ -780,9 +836,7 @@ const tabs = computed(() => [
   { key: 'account', label: isRu.value ? 'Аккаунт и защита' : 'Account & Security', icon: Settings2 },
 ]);
 
-const modalTitle = computed(() =>
-  isRu.value ? 'Настройка профиля' : 'Customize Profile'
-);
+const modalTitle = computed(() => t('profile.customizeBtn'));
 
 const skinOptions = computed(() => getRankTiers());
 const previewBanner = computed(() => getBannerThemeMeta(form.profile_banner_theme));
@@ -1120,6 +1174,30 @@ async function submitPassword() {
   }
 }
 
+async function downloadExport(format) {
+  if (exportingFormat.value) return;
+  exportingFormat.value = format;
+  try {
+    const response = await api.get('/auth/profile/export', {
+      params: { format },
+      responseType: 'blob',
+    });
+    const url = URL.createObjectURL(response.data);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kockers-ratings-export.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast.success(t('toast.recapExported', { format: format.toUpperCase() }));
+  } catch (err) {
+    toast.error(extractApiError(err, t('recap.exportFailed')));
+  } finally {
+    exportingFormat.value = '';
+  }
+}
+
 async function requestPasswordResetEmail() {
   if (requestingReset.value) return;
   requestingReset.value = true;
@@ -1164,10 +1242,8 @@ watch(
           ? props.initialTab
           : 'style';
         syncFromUser();
-        document.body.style.overflow = 'hidden';
         window.addEventListener('keydown', onKeydown);
       } else {
-        document.body.style.overflow = '';
         window.removeEventListener('keydown', onKeydown);
       }
     }
@@ -1176,7 +1252,6 @@ watch(
 
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
-    document.body.style.overflow = '';
     window.removeEventListener('keydown', onKeydown);
   }
 });

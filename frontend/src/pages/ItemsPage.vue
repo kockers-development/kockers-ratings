@@ -113,6 +113,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+        <div v-if="hasContainers" class="w-48 max-w-full">
+          <StreetSelect
+            v-model="kindFilter"
+            :options="kindOptions"
+            size="sm"
+            :aria-label="t('catalog.kindFilterAria')"
+          />
+        </div>
         <div class="w-44 max-w-full">
           <StreetSelect
             v-model="rankFilter"
@@ -213,6 +221,7 @@ const items = ref([]);
 const loading = ref(true);
 const errorMsg = ref('');
 const filterQuery = ref('');
+const kindFilter = ref('');
 const rankFilter = ref('');
 const sortMode = ref('top_rated');
 const editModalOpen = ref(false);
@@ -238,6 +247,16 @@ const sortOptions = computed(() => [
   { value: 'alpha', label: t('catalog.sortAlpha') },
 ]);
 
+const hasContainers = computed(() =>
+  items.value.some((it) => it.item_kind === 'container')
+);
+
+const kindOptions = computed(() => [
+  { value: '', label: t('catalog.kindAll') },
+  { value: 'container', label: t('catalog.kindContainers') },
+  { value: 'item', label: t('catalog.kindSingleItems') },
+]);
+
 const rankOptions = computed(() => [
   { value: '', label: t('search.anyTier') },
   ...getRankTiers().map((tier) => ({ value: tier.key, label: tier.label })),
@@ -246,7 +265,12 @@ const rankOptions = computed(() => [
 const filteredItems = computed(() => {
   const q = filterQuery.value.trim().toLowerCase();
   const base = items.value.filter((it) => {
-    if (q && !String(it.title || '').toLowerCase().includes(q)) return false;
+    if (q) {
+      const titleMatch = String(it.title || '').toLowerCase().includes(q);
+      const creatorMatch = String(it.creator?.name || '').toLowerCase().includes(q);
+      if (!titleMatch && !creatorMatch) return false;
+    }
+    if (kindFilter.value && (it.item_kind || 'item') !== kindFilter.value) return false;
     if (rankFilter.value && String(it.icon || '').toLowerCase() !== rankFilter.value) return false;
     return true;
   });
@@ -261,6 +285,7 @@ const filteredItems = computed(() => {
 
 function resetLocalFilters() {
   filterQuery.value = '';
+  kindFilter.value = '';
   rankFilter.value = '';
 }
 

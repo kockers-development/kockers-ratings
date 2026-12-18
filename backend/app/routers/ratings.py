@@ -44,15 +44,18 @@ from app.services.ranking import calculate_score_breakdown
 router = APIRouter(prefix="/api/v1", tags=["Ratings"])
 
 
-def _scores_dict(r: Rating) -> dict[str, int]:
+def _scores_dict(r: Rating) -> dict[str, int | None]:
     return {
-        "idea": r.idea,
-        "quality": r.quality,
-        "emotion": r.emotion,
-        "structure": r.structure,
-        "meaning": r.meaning,
-        "re_experience": r.re_experience,
-        "impression": r.impression,
+        k: (val if (val := getattr(r, k)) is not None and val > 0 else None)
+        for k in (
+            "idea",
+            "quality",
+            "emotion",
+            "structure",
+            "meaning",
+            "re_experience",
+            "impression",
+        )
     }
 
 
@@ -196,27 +199,35 @@ def create_rating(
             detail="You have already rated this item",
         )
 
-    computed_result, raw_result, penalty = calculate_score_breakdown(
-        idea=payload.idea,
-        quality=payload.quality,
-        emotion=payload.emotion,
-        structure=payload.structure,
-        meaning=payload.meaning,
-        re_experience=payload.re_experience,
-        impression=payload.impression,
-    )
+    try:
+        computed_result, raw_result, penalty = calculate_score_breakdown(
+            idea=payload.idea,
+            quality=payload.quality,
+            emotion=payload.emotion,
+            structure=payload.structure,
+            meaning=payload.meaning,
+            re_experience=payload.re_experience,
+            impression=payload.impression,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
 
     rating = Rating(
         user_id=current_user.id,
         item_id=item_id,
         description=payload.description,
-        idea=payload.idea,
-        quality=payload.quality,
-        emotion=payload.emotion,
-        structure=payload.structure,
-        meaning=payload.meaning,
-        re_experience=payload.re_experience,
-        impression=payload.impression,
+        idea=payload.idea if payload.idea is not None else 0,
+        quality=payload.quality if payload.quality is not None else 0,
+        emotion=payload.emotion if payload.emotion is not None else 0,
+        structure=payload.structure if payload.structure is not None else 0,
+        meaning=payload.meaning if payload.meaning is not None else 0,
+        re_experience=(
+            payload.re_experience if payload.re_experience is not None else 0
+        ),
+        impression=payload.impression if payload.impression is not None else 0,
         result=computed_result,
         raw_result=raw_result,
         penalty=penalty,
@@ -308,22 +319,28 @@ def update_rating(
         "re_experience",
         "impression",
     ):
-        val = getattr(payload, key)
-        if key in fields_set and val is not None:
-            setattr(rating, key, val)
+        if key in fields_set:
+            val = getattr(payload, key)
+            setattr(rating, key, val if val is not None else 0)
 
     if "description" in fields_set:
         rating.description = payload.description
 
-    new_result, new_raw_result, new_penalty = calculate_score_breakdown(
-        idea=rating.idea,
-        quality=rating.quality,
-        emotion=rating.emotion,
-        structure=rating.structure,
-        meaning=rating.meaning,
-        re_experience=rating.re_experience,
-        impression=rating.impression,
-    )
+    try:
+        new_result, new_raw_result, new_penalty = calculate_score_breakdown(
+            idea=rating.idea,
+            quality=rating.quality,
+            emotion=rating.emotion,
+            structure=rating.structure,
+            meaning=rating.meaning,
+            re_experience=rating.re_experience,
+            impression=rating.impression,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
     new_scores = _scores_dict(rating)
 
     if (

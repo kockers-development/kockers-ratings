@@ -237,8 +237,11 @@ const canEditCategory = computed(
 );
 
 function onCategoryUpdated(updated) {
-  if (category.value && updated?.name) {
-    category.value.name = updated.name;
+  if (category.value && updated) {
+    if (updated.name) category.value.name = updated.name;
+    if (updated.rubric_preset !== undefined) category.value.rubric_preset = updated.rubric_preset;
+    if (updated.meta_template !== undefined) category.value.meta_template = updated.meta_template;
+    if (updated.custom_criteria !== undefined) category.value.custom_criteria = updated.custom_criteria;
   }
 }
 

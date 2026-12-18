@@ -485,7 +485,7 @@
       </div>
 
       <!-- Reports -->
-      <div class="card-poster rounded-[26px] p-6">
+      <div class="card-poster rounded-[24px] p-6">
         <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.reportsTitle') }}</h2>
         <p v-if="!inbox.reports.length" class="mt-3 text-sm font-medium text-[var(--tier-muted)]">
           {{ t('moderation.reportsEmpty') }}
@@ -494,9 +494,9 @@
           <div
             v-for="r in inbox.reports"
             :key="r.id"
-            class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div class="min-w-0 space-y-1">
+            <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                 <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 uppercase">
                   {{ r.target_type }}
@@ -515,20 +515,20 @@
                 {{ r.details }}
               </p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)]" @click="reportAction(r.id, 'approve')">
+            <div class="flex shrink-0 flex-wrap gap-2">
+              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3.5 py-2 text-xs text-[var(--tier-contrast-ink)]" @click="reportAction(r, 'approve')">
                 {{ t('moderation.actionApprove') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="reportAction(r.id, 'hide')">
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)]" @click="reportAction(r, 'hide')">
                 {{ t('moderation.actionHide') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-white" @click="reportAction(r.id, 'delete')">
+              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3.5 py-2 text-xs text-white" @click="reportAction(r, 'delete')">
                 {{ t('moderation.actionDelete') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="reportAction(r.id, 'warn')">
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)]" @click="reportAction(r, 'warn')">
                 {{ t('moderation.actionWarn') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3 py-1.5 text-xs text-[var(--tier-muted)]" @click="reportAction(r.id, 'dismiss')">
+              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3.5 py-2 text-xs text-[var(--tier-muted)]" @click="reportAction(r, 'dismiss')">
                 {{ t('moderation.actionDismiss') }}
               </button>
             </div>
@@ -537,7 +537,7 @@
       </div>
 
       <!-- Auto-flags -->
-      <div class="card-poster rounded-[26px] p-6">
+      <div class="card-poster rounded-[24px] p-6">
         <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.flagsTitle') }}</h2>
         <p v-if="!inbox.auto_flags.length" class="mt-3 text-sm font-medium text-[var(--tier-muted)]">
           {{ t('moderation.flagsEmpty') }}
@@ -546,9 +546,9 @@
           <div
             v-for="f in inbox.auto_flags"
             :key="f.id"
-            class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
+            class="flex flex-col gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div class="min-w-0 space-y-1">
+            <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
                 <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 uppercase text-[var(--tier-contrast-ink)]">
                   {{ f.flag_type }}
@@ -560,17 +560,17 @@
               </p>
               <p class="text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">{{ f.details }}</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)]" @click="flagAction(f.id, 'approve')">
+            <div class="flex shrink-0 flex-wrap gap-2">
+              <button type="button" class="btn-street bg-[var(--tier-accent)] px-3.5 py-2 text-xs text-[var(--tier-contrast-ink)]" @click="flagAction(f, 'approve')">
                 {{ t('moderation.actionApprove') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]" @click="flagAction(f.id, 'hide')">
+              <button type="button" class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)]" @click="flagAction(f, 'hide')">
                 {{ t('moderation.actionHide') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3 py-1.5 text-xs text-white" @click="flagAction(f.id, 'delete')">
+              <button type="button" class="btn-street bg-[var(--kr-crimson)] px-3.5 py-2 text-xs text-white" @click="flagAction(f, 'delete')">
                 {{ t('moderation.actionDelete') }}
               </button>
-              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3 py-1.5 text-xs text-[var(--tier-muted)]" @click="flagAction(f.id, 'dismiss')">
+              <button type="button" class="btn-street bg-[var(--kr-surface-soft)] px-3.5 py-2 text-xs text-[var(--tier-muted)]" @click="flagAction(f, 'dismiss')">
                 {{ t('moderation.flagDismiss') }}
               </button>
             </div>
@@ -581,69 +581,318 @@
 
     <!-- TAB 2: MERGE & EDIT ITEMS -->
     <div v-if="activeTab === 'items'" class="grid gap-6 lg:grid-cols-2">
+      <!-- Manage / Edit / Delete Item -->
+      <div class="card-poster min-w-0 space-y-4 rounded-[24px] p-6">
+        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.editItemTitle') }}</h2>
+
+        <div>
+          <span class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+            {{ t('moderation.editItemIdLabel') }}
+          </span>
+
+          <div
+            v-if="selectedEditItem"
+            class="flex flex-col gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <div class="h-16 w-12 shrink-0 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)]">
+                <img
+                  v-if="itemCoverUrl(selectedEditItem)"
+                  :src="itemCoverUrl(selectedEditItem)"
+                  :alt="selectedEditItem.title"
+                  class="h-full w-full object-cover"
+                />
+                <div v-else class="bg-halftone flex h-full w-full items-center justify-center p-1 text-center">
+                  <span class="font-mono text-[9px] font-bold text-[var(--tier-muted)]">KR</span>
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                  {{ selectedEditItem.title }}
+                </p>
+                <p v-if="itemSubcatLabel(selectedEditItem)" class="font-mono text-[11px] font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                  {{ itemSubcatLabel(selectedEditItem) }}
+                </p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    v-if="itemHasRatings(selectedEditItem)"
+                    class="rounded-full border border-[var(--kr-outline)] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums"
+                    :style="{
+                      backgroundColor: getRankMeta(selectedEditItem.icon || selectedEditItem.avg_result).bg,
+                      color: getRankMeta(selectedEditItem.icon || selectedEditItem.avg_result).text,
+                    }"
+                  >
+                    {{ formatScore(selectedEditItem.avg_result) }}
+                  </span>
+                  <span class="rounded-full border border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[var(--tier-muted)]">
+                    {{ tp('common.votes', selectedEditItem.ratings_count || 0) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <button
+                type="button"
+                class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                @click="openItemPicker('edit')"
+              >
+                {{ t('moderation.changePickBtn') }}
+              </button>
+              <button
+                type="button"
+                class="btn-street h-8 w-8 shrink-0 rounded-full bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--kr-danger-bg)] hover:text-[var(--kr-crimson-ink)]"
+                :aria-label="t('moderation.clearPickBtn')"
+                @click="clearPickedItem('edit')"
+              >
+                <X class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-else
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[20px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 text-left transition-colors hover:bg-[var(--tier-accent-soft)]"
+            @click="openItemPicker('edit')"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                {{ t('moderation.pickItemBtn') }}
+              </p>
+              <p class="mt-0.5 font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ t('moderation.editItemIdPlaceholder') }}
+              </p>
+            </div>
+            <span class="btn-street shrink-0 bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)]">
+              <Search class="h-3.5 w-3.5 shrink-0" />
+              <span>{{ t('moderation.pickItemBtn') }}</span>
+            </span>
+          </button>
+        </div>
+
+        <form v-if="selectedEditItem" class="space-y-4" @submit.prevent="submitItemEdit">
+          <div>
+            <label for="mod-edit-title" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editTitleLabel') }}</label>
+            <input id="mod-edit-title" v-model.trim="editForm.title" type="text" required maxlength="200" class="input-street" :placeholder="t('moderation.editTitlePlaceholder')" />
+          </div>
+
+          <div>
+            <label for="mod-edit-desc" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editDescLabel') }}</label>
+            <textarea
+              id="mod-edit-desc"
+              v-model="editForm.description"
+              rows="3"
+              maxlength="5000"
+              :placeholder="t('moderation.editDescPlaceholder')"
+              class="input-street min-h-[96px] resize-y rounded-[20px] py-3"
+            />
+          </div>
+
+          <div>
+            <label for="edit-subcat-select" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editSubcatLabel') }}</label>
+            <StreetSelect
+              id="edit-subcat-select"
+              v-model="editForm.subcategory_id"
+              :options="subcategorySelectOptions"
+              :aria-label="t('moderation.editSubcatLabel')"
+              :searchable="true"
+            />
+          </div>
+
+          <div>
+            <label for="mod-edit-reason" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editReasonLabel') }}</label>
+            <input id="mod-edit-reason" v-model.trim="editForm.reason" type="text" class="input-street" :placeholder="t('moderation.editReasonPlaceholder')" />
+          </div>
+
+          <button type="submit" class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]">
+            {{ t('moderation.editSaveBtn') }}
+          </button>
+        </form>
+
+        <!-- Permanent Delete Zone -->
+        <div
+          v-if="selectedEditItem"
+          class="space-y-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] p-4"
+        >
+          <div class="min-w-0">
+            <p class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--kr-crimson-ink)]">
+              {{ t('moderation.deleteItemZoneTitle') }}
+            </p>
+            <p class="mt-1 text-xs font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ t('moderation.deleteItemZoneDesc') }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-street w-full bg-[var(--kr-crimson)] px-5 py-2.5 text-xs text-white hover:opacity-90"
+            @click="deleteItemPermanently"
+          >
+            <Trash2 class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('moderation.deleteItemBtn') }}</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Merge duplicates -->
-      <form class="card-poster space-y-4 rounded-[26px] p-6" @submit.prevent="submitMerge">
+      <form class="card-poster min-w-0 space-y-4 rounded-[24px] p-6" @submit.prevent="submitMerge">
         <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.mergeTitle') }}</h2>
-        <p class="text-xs font-medium text-[var(--tier-muted)]">
+        <p class="text-xs font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
           {{ t('moderation.mergeDesc') }}
         </p>
-        <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeSourceLabel') }}</label>
-          <input v-model.trim="mergeForm.source_item_id" type="text" required class="input-street" :placeholder="t('moderation.mergeSourcePlaceholder')" />
-        </div>
-        <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeTargetLabel') }}</label>
-          <input v-model.trim="mergeForm.target_item_id" type="text" required class="input-street" :placeholder="t('moderation.mergeTargetPlaceholder')" />
-        </div>
-        <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeReasonLabel') }}</label>
-          <input v-model.trim="mergeForm.reason" type="text" class="input-street" :placeholder="t('moderation.mergeReasonPlaceholder')" />
-        </div>
-        <button type="submit" class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]">
-          {{ t('moderation.mergeBtn') }}
-        </button>
-      </form>
 
-      <!-- Edit / Move Item -->
-      <form class="card-poster space-y-4 rounded-[26px] p-6" @submit.prevent="submitItemEdit">
-        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.editItemTitle') }}</h2>
+        <!-- Slot 1: Duplicate (will be deleted) -->
         <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editItemIdLabel') }}</label>
-          <input v-model.trim="editForm.item_id" type="text" required class="input-street" :placeholder="t('moderation.editItemIdPlaceholder')" />
+          <span class="mb-1.5 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeSourceLabel') }}</span>
+          <div
+            v-if="mergeSourceItem"
+            class="flex flex-col gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <div class="h-14 w-10 shrink-0 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)]">
+                <img
+                  v-if="itemCoverUrl(mergeSourceItem)"
+                  :src="itemCoverUrl(mergeSourceItem)"
+                  :alt="mergeSourceItem.title"
+                  class="h-full w-full object-cover"
+                />
+                <div v-else class="bg-halftone flex h-full w-full items-center justify-center p-1 text-center">
+                  <span class="font-mono text-[9px] font-bold text-[var(--tier-muted)]">KR</span>
+                </div>
+              </div>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <p class="font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                  {{ mergeSourceItem.title }}
+                </p>
+                <p v-if="itemSubcatLabel(mergeSourceItem)" class="font-mono text-[10px] font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                  {{ itemSubcatLabel(mergeSourceItem) }}
+                </p>
+                <p class="font-mono text-[10px] font-bold tabular-nums text-[var(--tier-muted)]">
+                  {{ tp('common.votes', mergeSourceItem.ratings_count || 0) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                @click="openItemPicker('merge_source')"
+              >
+                {{ t('moderation.changePickBtn') }}
+              </button>
+              <button
+                type="button"
+                class="btn-street h-8 w-8 shrink-0 rounded-full bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--kr-danger-bg)] hover:text-[var(--kr-crimson-ink)]"
+                :aria-label="t('moderation.clearPickBtn')"
+                @click="clearPickedItem('merge_source')"
+              >
+                <X class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-else
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[20px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--kr-danger-bg)]/50"
+            @click="openItemPicker('merge_source')"
+          >
+            <span class="min-w-0 font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ t('moderation.pickDuplicateBtn') }}
+            </span>
+            <Search class="h-4 w-4 shrink-0 text-[var(--kr-crimson)]" />
+          </button>
         </div>
+
+        <!-- Slot 2: Primary (will stay) -->
         <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editTitleLabel') }}</label>
-          <input v-model.trim="editForm.title" type="text" class="input-street" :placeholder="t('moderation.editTitlePlaceholder')" />
+          <span class="mb-1.5 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeTargetLabel') }}</span>
+          <div
+            v-if="mergeTargetItem"
+            class="flex flex-col gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-3">
+              <div class="h-14 w-10 shrink-0 overflow-hidden rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)]">
+                <img
+                  v-if="itemCoverUrl(mergeTargetItem)"
+                  :src="itemCoverUrl(mergeTargetItem)"
+                  :alt="mergeTargetItem.title"
+                  class="h-full w-full object-cover"
+                />
+                <div v-else class="bg-halftone flex h-full w-full items-center justify-center p-1 text-center">
+                  <span class="font-mono text-[9px] font-bold text-[var(--tier-muted)]">KR</span>
+                </div>
+              </div>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <p class="font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                  {{ mergeTargetItem.title }}
+                </p>
+                <p v-if="itemSubcatLabel(mergeTargetItem)" class="font-mono text-[10px] font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                  {{ itemSubcatLabel(mergeTargetItem) }}
+                </p>
+                <p class="font-mono text-[10px] font-bold tabular-nums text-[var(--tier-muted)]">
+                  {{ tp('common.votes', mergeTargetItem.ratings_count || 0) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                @click="openItemPicker('merge_target')"
+              >
+                {{ t('moderation.changePickBtn') }}
+              </button>
+              <button
+                type="button"
+                class="btn-street h-8 w-8 shrink-0 rounded-full bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--kr-danger-bg)] hover:text-[var(--kr-crimson-ink)]"
+                :aria-label="t('moderation.clearPickBtn')"
+                @click="clearPickedItem('merge_target')"
+              >
+                <X class="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <button
+            v-else
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[20px] border-2 border-dashed border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3.5 text-left transition-colors hover:bg-[var(--tier-accent-soft)]"
+            @click="openItemPicker('merge_target')"
+          >
+            <span class="min-w-0 font-display text-sm font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ t('moderation.pickPrimaryBtn') }}
+            </span>
+            <Search class="h-4 w-4 shrink-0 text-[var(--tier-ink)]" />
+          </button>
         </div>
+
         <div>
-          <label for="edit-subcat-select" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editSubcatLabel') }}</label>
-          <StreetSelect
-            id="edit-subcat-select"
-            v-model="editForm.subcategory_id"
-            :options="subcategorySelectOptions"
-            :aria-label="t('moderation.editSubcatLabel')"
-            :searchable="true"
-          />
+          <label for="mod-merge-reason" class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.mergeReasonLabel') }}</label>
+          <input id="mod-merge-reason" v-model.trim="mergeForm.reason" type="text" class="input-street" :placeholder="t('moderation.mergeReasonPlaceholder')" />
         </div>
-        <div>
-          <label class="mb-1 block font-mono text-xs font-bold uppercase">{{ t('moderation.editReasonLabel') }}</label>
-          <input v-model.trim="editForm.reason" type="text" class="input-street" :placeholder="t('moderation.editReasonPlaceholder')" />
-        </div>
-        <button type="submit" class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]">
-          {{ t('moderation.editSaveBtn') }}
+        <button
+          type="submit"
+          :disabled="!mergeSourceItem || !mergeTargetItem"
+          class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+        >
+          {{ t('moderation.mergeBtn') }}
         </button>
       </form>
     </div>
 
     <!-- TAB 3: USERS -->
-    <div v-if="activeTab === 'users'" class="card-poster space-y-4 rounded-[26px] p-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.usersTitle') }}</h2>
+    <div v-if="activeTab === 'users'" class="card-poster space-y-4 rounded-[24px] p-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h2 class="min-w-0 font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.usersTitle') }}</h2>
         <input
           v-model.trim="userQuery"
           type="text"
           :placeholder="t('moderation.usersSearchPlaceholder')"
-          class="input-street max-w-xs"
+          class="input-street w-full sm:max-w-xs"
           @input="loadUsers"
         />
       </div>
@@ -652,83 +901,100 @@
         <div
           v-for="u in users"
           :key="u.id"
-          class="flex flex-col gap-3 rounded-[22px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 lg:flex-row lg:items-center lg:justify-between"
+          class="flex flex-col gap-4 rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-5"
         >
-          <div class="flex min-w-0 flex-1 items-start gap-3">
-            <img
-              v-if="u.avatar_url"
-              :src="resolveMediaUrl(u.avatar_url)"
-              :alt="u.username"
-              class="h-11 w-11 shrink-0 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] object-cover"
-            />
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <router-link :to="`/u/${safePathSegment(u.username)}`" class="font-display text-base font-extrabold hover:underline">
-                  @{{ u.username }}
-                </router-link>
-                <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                  {{ u.role }}
-                </span>
-                <span
-                  class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
-                  :class="approvalBadgeClass(getApprovalStatus(u))"
+          <!-- Layer 1: User info (left) + Role selector (right) -->
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="flex min-w-0 flex-1 items-start gap-3.5">
+              <img
+                v-if="u.avatar_url"
+                :src="resolveMediaUrl(u.avatar_url)"
+                :alt="u.username"
+                class="h-11 w-11 shrink-0 rounded-full border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] object-cover"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <router-link :to="`/u/${safePathSegment(u.username)}`" class="font-display text-base font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere] hover:underline">
+                    @{{ u.username }}
+                  </router-link>
+                  <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                    {{ u.role }}
+                  </span>
+                  <span
+                    class="rounded-full border border-[var(--kr-outline)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                    :class="approvalBadgeClass(getApprovalStatus(u))"
+                  >
+                    {{ t(`moderation.approvalStatus.${getApprovalStatus(u)}`) }}
+                  </span>
+                  <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                    {{ t('moderation.shadowbanBadge') }}
+                  </span>
+                  <span v-if="u.frozen_until" class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
+                    {{ t('moderation.frozenBadge') }}
+                  </span>
+                  <span
+                    v-if="u.avatar_locked"
+                    class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                  >
+                    <Lock class="h-3 w-3 shrink-0" />
+                    <span>{{ t('moderation.avatarLockedBadge') }}</span>
+                  </span>
+                  <span
+                    v-if="u.bio_locked"
+                    class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                  >
+                    <Lock class="h-3 w-3 shrink-0" />
+                    <span>{{ t('moderation.bioLockedBadge') }}</span>
+                  </span>
+                </div>
+
+                <p class="mt-1.5 break-words font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                  {{ u.email }} · {{ t('moderation.warningsCount', { count: u.warnings_count }) }}
+                </p>
+
+                <div
+                  v-if="u.bio"
+                  class="mt-2 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3.5 py-2 text-xs font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]"
                 >
-                  {{ t(`moderation.approvalStatus.${getApprovalStatus(u)}`) }}
-                </span>
-                <span v-if="u.is_shadowbanned" class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-crimson)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
-                  {{ t('moderation.shadowbanBadge') }}
-                </span>
-                <span v-if="u.frozen_until" class="rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-contrast-ink)]">
-                  {{ t('moderation.frozenBadge') }}
-                </span>
-                <span
-                  v-if="u.avatar_locked"
-                  class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                  <span class="mr-1.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
+                    {{ t('moderation.userBioLabel') }}
+                  </span>
+                  <span>{{ u.bio }}</span>
+                </div>
+
+                <p
+                  v-if="u.avatar_locked && u.avatar_lock_reason"
+                  class="mt-1.5 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
                 >
-                  <Lock class="h-3 w-3 shrink-0" />
-                  <span>{{ t('moderation.avatarLockedBadge') }}</span>
-                </span>
-                <span
-                  v-if="u.bio_locked"
-                  class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--kr-danger-bg)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--kr-crimson-ink)]"
+                  {{ t('moderation.avatarLockReason', { reason: u.avatar_lock_reason }) }}
+                </p>
+                <p
+                  v-if="u.bio_locked && u.bio_lock_reason"
+                  class="mt-1 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
                 >
-                  <Lock class="h-3 w-3 shrink-0" />
-                  <span>{{ t('moderation.bioLockedBadge') }}</span>
-                </span>
+                  {{ t('moderation.bioLockReason', { reason: u.bio_lock_reason }) }}
+                </p>
               </div>
-              <p class="mt-1 font-mono text-xs text-[var(--tier-muted)] [overflow-wrap:anywhere]">
-                {{ u.email }} · {{ t('moderation.warningsCount', { count: u.warnings_count }) }}
-              </p>
-              <div
-                v-if="u.bio"
-                class="mt-2 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] px-3 py-2 text-xs font-medium text-[var(--tier-ink)] [overflow-wrap:anywhere]"
-              >
-                <span class="mr-1.5 font-mono text-[10px] font-bold uppercase text-[var(--tier-muted)]">
-                  {{ t('moderation.userBioLabel') }}
-                </span>
-                <span>{{ u.bio }}</span>
-              </div>
-              <p
-                v-if="u.avatar_locked && u.avatar_lock_reason"
-                class="mt-1.5 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
-              >
-                {{ t('moderation.avatarLockReason', { reason: u.avatar_lock_reason }) }}
-              </p>
-              <p
-                v-if="u.bio_locked && u.bio_lock_reason"
-                class="mt-1 font-mono text-[11px] font-bold text-[var(--kr-crimson-ink)] [overflow-wrap:anywhere]"
-              >
-                {{ t('moderation.bioLockReason', { reason: u.bio_lock_reason }) }}
-              </p>
+            </div>
+
+            <div v-if="isAdmin" class="w-full shrink-0 sm:w-48">
+              <StreetSelect
+                :model-value="u.role"
+                :options="roleOptions"
+                :aria-label="u.username"
+                size="sm"
+                @update:model-value="(val) => changeRole(u, val)"
+              />
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <!-- Layer 2: User Moderation Actions -->
+          <div class="flex flex-wrap items-center gap-2 border-t border-[var(--kr-outline)]/15 pt-3.5">
             <button
               v-if="getApprovalStatus(u) === 'pending' || getApprovalStatus(u) === 'rejected'"
               type="button"
               :disabled="processingRegistrationId === u.id"
-              class="btn-street bg-[var(--tier-accent)] px-3 py-1.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+              class="btn-street bg-[var(--tier-accent)] px-3.5 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
               @click="approveUserAccount(u)"
             >
               <Check class="h-3.5 w-3.5 shrink-0" />
@@ -736,21 +1002,21 @@
             </button>
             <button
               type="button"
-              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]"
+              class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
               @click="toggleShadowban(u)"
             >
               {{ u.is_shadowbanned ? t('moderation.unshadowban') : t('moderation.shadowban') }}
             </button>
             <button
               type="button"
-              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--tier-ink)]"
+              class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
               @click="freezeUser(u, u.frozen_until ? 0 : 7)"
             >
               {{ u.frozen_until ? t('moderation.unfreeze') : t('moderation.freeze7d') }}
             </button>
             <button
               type="button"
-              class="btn-street bg-[var(--kr-surface)] px-3 py-1.5 text-xs text-[var(--kr-crimson)]"
+              class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]"
               @click="warnUser(u)"
             >
               {{ t('moderation.warnBtn') }}
@@ -759,7 +1025,7 @@
               <button
                 v-if="u.avatar_url"
                 type="button"
-                class="btn-street bg-[var(--kr-danger-bg)] px-3 py-1.5 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
+                class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
                 @click="openProfileModModal(u, 'clear_avatar')"
               >
                 {{ t('moderation.clearAvatarBtn') }}
@@ -767,7 +1033,7 @@
               <button
                 v-if="u.bio"
                 type="button"
-                class="btn-street bg-[var(--kr-danger-bg)] px-3 py-1.5 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
+                class="btn-street bg-[var(--kr-danger-bg)] px-3.5 py-2 text-xs text-[var(--kr-crimson-ink)] hover:bg-[var(--kr-crimson)] hover:text-white"
                 @click="openProfileModModal(u, 'clear_bio')"
               >
                 {{ t('moderation.clearBioBtn') }}
@@ -775,11 +1041,11 @@
               <button
                 type="button"
                 :disabled="profileModBusyKey === `${u.id}:avatar`"
-                class="btn-street px-3 py-1.5 text-xs"
+                class="btn-street px-3.5 py-2 text-xs"
                 :class="
                   u.avatar_locked
                     ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]'
-                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)]'
+                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]'
                 "
                 @click="u.avatar_locked ? unlockUserProfileField(u, 'avatar') : openProfileModModal(u, 'lock_avatar')"
               >
@@ -788,31 +1054,334 @@
               <button
                 type="button"
                 :disabled="profileModBusyKey === `${u.id}:bio`"
-                class="btn-street px-3 py-1.5 text-xs"
+                class="btn-street px-3.5 py-2 text-xs"
                 :class="
                   u.bio_locked
                     ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]'
-                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)]'
+                    : 'bg-[var(--kr-surface)] text-[var(--kr-crimson)] hover:bg-[var(--kr-danger-bg)]'
                 "
                 @click="u.bio_locked ? unlockUserProfileField(u, 'bio') : openProfileModModal(u, 'lock_bio')"
               >
                 {{ u.bio_locked ? t('moderation.unlockBioBtn') : t('moderation.lockBioBtn') }}
               </button>
             </template>
-            <StreetSelect
-              v-if="isAdmin"
-              :model-value="u.role"
-              :options="roleOptions"
-              class="w-36"
-              @update:model-value="(val) => changeRole(u, val)"
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: CATEGORIES & SUBCATEGORIES -->
+    <div v-if="activeTab === 'categories'" class="space-y-6">
+      <!-- Section 1: Manage & Create Categories -->
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Edit / Delete Existing Category -->
+        <div class="card-poster min-w-0 space-y-4 rounded-[24px] p-6 lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('moderation.categories.manageTitle') }}
+            </h2>
+            <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3 py-0.5 font-mono text-xs font-bold tabular-nums text-[var(--tier-ink)]">
+              {{ categoriesList.length }}
+            </span>
+          </div>
+
+          <div v-if="loadingCategories" class="h-32 animate-pulse rounded-[20px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)]" />
+
+          <p
+            v-else-if="!categoriesList.length"
+            class="rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)] p-5 text-center text-sm font-medium text-[var(--tier-muted)]"
+          >
+            {{ t('moderation.categories.emptyList') }}
+          </p>
+
+          <template v-else>
+            <div>
+              <label for="mod-cat-select" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                {{ t('moderation.categories.selectLabel') }}
+              </label>
+              <StreetSelect
+                id="mod-cat-select"
+                :model-value="selectedCategoryId"
+                :options="categoryManageSelectOptions"
+                :placeholder="t('moderation.categories.selectPlaceholder')"
+                :aria-label="t('moderation.categories.selectLabel')"
+                :searchable="true"
+                @update:model-value="onSelectCategory"
+              />
+            </div>
+
+            <form v-if="selectedCategory" class="space-y-4 pt-1" @submit.prevent="submitSaveCategory">
+              <div>
+                <label for="mod-cat-name" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                  {{ t('moderation.categories.nameLabel') }}
+                </label>
+                <input
+                  id="mod-cat-name"
+                  v-model.trim="editCatForm.name"
+                  type="text"
+                  required
+                  minlength="2"
+                  maxlength="120"
+                  :placeholder="t('moderation.categories.namePlaceholder')"
+                  class="input-street"
+                />
+              </div>
+
+              <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+                <div class="min-w-0">
+                  <label for="mod-cat-preset" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                    {{ t('moderation.categories.presetLabel') }}
+                  </label>
+                  <StreetSelect
+                    id="mod-cat-preset"
+                    v-model="editCatForm.rubric_preset"
+                    :options="rubricPresetOptions"
+                    :aria-label="t('moderation.categories.presetLabel')"
+                  />
+                </div>
+
+                <div class="min-w-0">
+                  <label for="mod-cat-meta" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                    {{ t('moderation.categories.metaLabel') }}
+                  </label>
+                  <StreetSelect
+                    id="mod-cat-meta"
+                    v-model="editCatForm.meta_template"
+                    :options="metaTemplateOptions"
+                    :aria-label="t('moderation.categories.metaLabel')"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="submit"
+                  class="btn-street bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                >
+                  <Check class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('moderation.categories.saveCategoryBtn') }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2.5 text-xs text-white hover:opacity-90"
+                  @click="requestDeleteCategory"
+                >
+                  <Trash2 class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('moderation.categories.deleteCategoryBtn') }}</span>
+                </button>
+              </div>
+            </form>
+          </template>
+        </div>
+
+        <!-- Create New Category -->
+        <form class="card-poster min-w-0 space-y-4 rounded-[24px] p-6 lg:col-span-5" @submit.prevent="submitCreateCategory">
+          <div class="flex items-center gap-2">
+            <FolderKanban class="h-5 w-5 shrink-0 text-[var(--tier-ink)]" />
+            <h2 class="min-w-0 font-display text-xl font-extrabold text-[var(--tier-ink)]">
+              {{ t('moderation.categories.createTitle') }}
+            </h2>
+          </div>
+
+          <div>
+            <label for="mod-new-cat-name" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+              {{ t('moderation.categories.nameLabel') }}
+            </label>
+            <input
+              id="mod-new-cat-name"
+              v-model.trim="newCatForm.name"
+              type="text"
+              required
+              minlength="2"
+              maxlength="120"
+              :placeholder="t('moderation.categories.createNamePlaceholder')"
+              class="input-street"
             />
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+            <div class="min-w-0">
+              <label for="mod-new-cat-preset" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                {{ t('moderation.categories.presetLabel') }}
+              </label>
+              <StreetSelect
+                id="mod-new-cat-preset"
+                v-model="newCatForm.rubric_preset"
+                :options="rubricPresetOptions"
+                :aria-label="t('moderation.categories.presetLabel')"
+              />
+            </div>
+
+            <div class="min-w-0">
+              <label for="mod-new-cat-meta" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                {{ t('moderation.categories.metaLabel') }}
+              </label>
+              <StreetSelect
+                id="mod-new-cat-meta"
+                v-model="newCatForm.meta_template"
+                :options="metaTemplateOptions"
+                :aria-label="t('moderation.categories.metaLabel')"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn-street w-full bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+          >
+            <Plus class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('moderation.categories.createBtn') }}</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Section 2: Subcategories of Selected Category -->
+      <div v-if="selectedCategory" class="card-poster space-y-5 rounded-[24px] p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+              {{ t('moderation.categories.subcategoriesTitle') }} · {{ translateSeededName(selectedCategory.name) }}
+            </h2>
+          </div>
+          <span class="rounded-full border border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3 py-1 font-mono text-xs font-bold tabular-nums text-[var(--tier-ink)]">
+            {{ tp('common.subcategories', categorySubcategories.length) }}
+          </span>
+        </div>
+
+        <!-- Add Subcategory Inline Form -->
+        <form class="flex flex-col gap-3 sm:flex-row sm:items-end" @submit.prevent="submitAddSubcategory">
+          <div class="min-w-0 flex-1">
+            <label for="mod-new-subcat-name" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+              {{ t('moderation.categories.addSubcategoryLabel') }}
+            </label>
+            <input
+              id="mod-new-subcat-name"
+              v-model.trim="newSubcatName"
+              type="text"
+              required
+              minlength="2"
+              maxlength="120"
+              :placeholder="t('moderation.categories.addSubcategoryPlaceholder')"
+              class="input-street"
+            />
+          </div>
+          <button
+            type="submit"
+            class="btn-street shrink-0 bg-[var(--tier-accent)] px-5 py-2.5 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+          >
+            <Plus class="h-3.5 w-3.5 shrink-0" />
+            <span>{{ t('moderation.categories.addSubcategoryBtn') }}</span>
+          </button>
+        </form>
+
+        <div v-if="loadingCategorySubcats" class="space-y-3">
+          <div
+            v-for="n in 3"
+            :key="n"
+            class="h-16 animate-pulse rounded-[20px] border-2 border-[var(--kr-outline)]/20 bg-[var(--kr-surface-soft)]"
+          />
+        </div>
+
+        <p
+          v-else-if="!categorySubcategories.length"
+          class="rounded-[20px] border-2 border-dashed border-[var(--kr-outline)]/30 bg-[var(--kr-surface-soft)] p-6 text-center text-sm font-medium text-[var(--tier-muted)]"
+        >
+          {{ t('moderation.categories.subcategoriesEmpty') }}
+        </p>
+
+        <div v-else class="space-y-3">
+          <div
+            v-for="sub in categorySubcategories"
+            :key="sub.id"
+            class="rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4"
+          >
+            <!-- Inline Rename Mode -->
+            <form
+              v-if="editingSubcatId === sub.id"
+              class="flex flex-col gap-3 sm:flex-row sm:items-end"
+              @submit.prevent="submitRenameSubcat(sub)"
+            >
+              <div class="min-w-0 flex-1">
+                <label :for="`edit-sub-${sub.id}`" class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                  {{ t('moderation.categories.renameBtn') }}
+                </label>
+                <input
+                  :id="`edit-sub-${sub.id}`"
+                  v-model.trim="editingSubcatName"
+                  type="text"
+                  required
+                  minlength="2"
+                  maxlength="120"
+                  class="input-street"
+                />
+              </div>
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="submit"
+                  class="btn-street bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
+                >
+                  <Check class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('common.save') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)]"
+                  @click="cancelRenameSubcat"
+                >
+                  {{ t('common.cancel') }}
+                </button>
+              </div>
+            </form>
+
+            <!-- Normal Display Mode -->
+            <div
+              v-else
+              class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="font-display text-base font-extrabold text-[var(--tier-ink)] [overflow-wrap:anywhere]">
+                    {{ translateSeededName(sub.name) }}
+                  </p>
+                  <span
+                    v-if="translateSeededName(sub.name) !== sub.name"
+                    class="rounded-full border border-[var(--kr-outline)]/35 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-[var(--tier-muted)] [overflow-wrap:anywhere]"
+                  >
+                    {{ sub.name }}
+                  </span>
+                </div>
+                <p class="font-mono text-xs font-bold tabular-nums text-[var(--tier-muted)]">
+                  {{ tp('common.items', sub.items_count || 0) }}
+                </p>
+              </div>
+
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="btn-street bg-[var(--kr-surface)] px-3.5 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                  @click="startRenameSubcat(sub)"
+                >
+                  <Pencil class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('moderation.categories.renameBtn') }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn-street bg-[var(--kr-crimson)] px-3.5 py-2 text-xs text-white hover:opacity-90"
+                  @click="requestDeleteSubcat(sub)"
+                >
+                  <Trash2 class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ t('common.delete') }}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- TAB 4: AUDIT LOG -->
-    <div v-if="activeTab === 'audit'" class="card-poster space-y-4 rounded-[26px] p-6">
+    <div v-if="activeTab === 'audit'" class="card-poster space-y-4 rounded-[24px] p-6">
       <h2 class="font-display text-xl font-extrabold text-[var(--tier-ink)]">{{ t('moderation.auditTitle') }}</h2>
       <div v-if="!auditLogs.length" class="text-sm font-medium text-[var(--tier-muted)]">{{ t('moderation.auditEmpty') }}</div>
       <div v-else class="space-y-2.5">
@@ -837,7 +1406,7 @@
       <Transition name="page-fade">
         <div
           v-if="rejectTarget"
-          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
           role="dialog"
           aria-modal="true"
           :aria-label="t('moderation.rejectModalTitle')"
@@ -908,7 +1477,7 @@
                 <button
                   type="submit"
                   :disabled="rejectSubmitting || rejectReason.trim().length < 5"
-                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2.5 text-xs text-white"
                 >
                   {{ rejectSubmitting ? t('moderation.rejectingBtn') : t('moderation.rejectConfirmBtn') }}
                 </button>
@@ -923,7 +1492,7 @@
       <Transition name="page-fade">
         <div
           v-if="editRejectTarget"
-          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
           role="dialog"
           aria-modal="true"
           :aria-label="t('moderation.editRequests.rejectModalTitle')"
@@ -989,7 +1558,7 @@
                 <button
                   type="submit"
                   :disabled="editRejectSubmitting || editRejectComment.trim().length < 3"
-                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2.5 text-xs text-white"
                 >
                   {{ editRejectSubmitting ? t('moderation.rejectingBtn') : t('moderation.editRequests.rejectConfirmBtn') }}
                 </button>
@@ -1004,7 +1573,7 @@
       <Transition name="page-fade">
         <div
           v-if="profileModTarget"
-          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
           role="dialog"
           aria-modal="true"
           :aria-label="profileModModalTitle"
@@ -1064,7 +1633,7 @@
                 <button
                   type="submit"
                   :disabled="profileModSubmitting || (isProfileModReasonRequired && !profileModReason.trim())"
-                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2 text-xs text-white"
+                  class="btn-street bg-[var(--kr-crimson)] px-5 py-2.5 text-xs text-white"
                 >
                   {{
                     profileModSubmitting
@@ -1080,17 +1649,71 @@
         </div>
       </Transition>
     </Teleport>
+
+    <!-- Visual Object Picker Modal -->
+    <Teleport to="body">
+      <Transition name="page-fade">
+        <div
+          v-if="pickerSlot"
+          class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="pickerModalTitle"
+          @click.self="closeItemPicker"
+        >
+          <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-[24px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface)] shadow-[8px_8px_0px_var(--kr-shadow)]">
+            <div class="flex items-center justify-between gap-3 border-b-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-5 py-4">
+              <h3 class="font-display text-lg font-extrabold text-[var(--tier-ink)] sm:text-xl [overflow-wrap:anywhere]">
+                {{ pickerModalTitle }}
+              </h3>
+              <button
+                type="button"
+                class="btn-street h-9 w-9 shrink-0 rounded-full bg-[var(--kr-surface)] p-0 text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
+                :aria-label="t('common.close')"
+                @click="closeItemPicker"
+              >
+                <X class="h-4 w-4" />
+              </button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+              <ItemPicker
+                :key="pickerSessionKey"
+                :exclude-ids="pickerExcludeIds"
+                :placeholder="pickerSearchPlaceholder"
+                max-height-class="max-h-[54vh]"
+                @select="onPickerSelect"
+              />
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <ConfirmActionModal
+      :open="confirmState.open"
+      :title="confirmState.title"
+      :message="confirmState.message"
+      :confirm-label="confirmState.confirmLabel"
+      :danger="confirmState.danger"
+      :loading="confirmState.loading"
+      @confirm="handleConfirmSubmit"
+      @cancel="closeConfirm"
+    />
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { ArrowRight, Check, Lock, X } from 'lucide-vue-next';
+import { ArrowRight, Check, FolderKanban, Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
-import { formatDate, t, translateSeededName } from '@/i18n';
-import { extractEntityId, isValidEntityId, safePathSegment } from '@/utils/urlSafety';
+import { formatDate, t, tp, translateSeededName } from '@/i18n';
+import { isValidEntityId, safePathSegment } from '@/utils/urlSafety';
+import { formatScore, getMetaTemplateOptions, getRankMeta, getRubricPresets } from '@/utils/ranking';
+import { useScrollLock } from '@/composables/useScrollLock';
+import ConfirmActionModal from '@/components/ConfirmActionModal.vue';
+import ItemPicker from '@/components/ItemPicker.vue';
 import StreetSelect from '@/components/StreetSelect.vue';
 import GraffitiArt from '@/components/fx/GraffitiArt.vue';
 import KineticText from '@/components/fx/KineticText.vue';
@@ -1125,6 +1748,7 @@ const tabs = computed(() => [
   },
   { id: 'inbox', label: t('moderation.tabInbox') },
   { id: 'items', label: t('moderation.tabItems') },
+  { id: 'categories', label: t('moderation.tabCategories') },
   { id: 'users', label: t('moderation.tabUsers') },
   { id: 'audit', label: t('moderation.tabAudit') },
 ]);
@@ -1195,7 +1819,157 @@ const profileModModalTitle = computed(() => {
 });
 
 const mergeForm = reactive({ source_item_id: '', target_item_id: '', reason: '' });
-const editForm = reactive({ item_id: '', title: '', subcategory_id: '', reason: '' });
+const editForm = reactive({ item_id: '', title: '', description: '', subcategory_id: '', reason: '' });
+const selectedEditItem = ref(null);
+const mergeSourceItem = ref(null);
+const mergeTargetItem = ref(null);
+const pickerSlot = ref(null);
+const pickerSessionKey = ref(0);
+
+const confirmState = reactive({
+  open: false,
+  title: '',
+  message: '',
+  confirmLabel: '',
+  danger: false,
+  loading: false,
+  onConfirm: null,
+});
+
+useScrollLock(() =>
+  Boolean(
+    rejectTarget.value ||
+      editRejectTarget.value ||
+      profileModTarget.value ||
+      pickerSlot.value
+  )
+);
+
+const pickerModalTitle = computed(() => {
+  if (pickerSlot.value === 'merge_source') return t('moderation.pickerModalTitleDuplicate');
+  if (pickerSlot.value === 'merge_target') return t('moderation.pickerModalTitlePrimary');
+  return t('moderation.pickerModalTitleEdit');
+});
+
+const pickerSearchPlaceholder = computed(() => {
+  if (pickerSlot.value === 'merge_source') return t('moderation.mergeSourcePlaceholder');
+  if (pickerSlot.value === 'merge_target') return t('moderation.mergeTargetPlaceholder');
+  return t('moderation.editItemIdPlaceholder');
+});
+
+const pickerExcludeIds = computed(() => {
+  if (pickerSlot.value === 'merge_source' && mergeTargetItem.value?.id) {
+    return [mergeTargetItem.value.id];
+  }
+  if (pickerSlot.value === 'merge_target' && mergeSourceItem.value?.id) {
+    return [mergeSourceItem.value.id];
+  }
+  return [];
+});
+
+function openConfirm({ title, message, confirmLabel = '', danger = false, onConfirm }) {
+  confirmState.title = title;
+  confirmState.message = message;
+  confirmState.confirmLabel = confirmLabel;
+  confirmState.danger = danger;
+  confirmState.loading = false;
+  confirmState.onConfirm = onConfirm;
+  confirmState.open = true;
+}
+
+function closeConfirm() {
+  if (confirmState.loading) return;
+  confirmState.open = false;
+  confirmState.onConfirm = null;
+}
+
+async function handleConfirmSubmit() {
+  if (!confirmState.onConfirm || confirmState.loading) return;
+  confirmState.loading = true;
+  try {
+    await confirmState.onConfirm();
+    confirmState.open = false;
+    confirmState.onConfirm = null;
+  } finally {
+    confirmState.loading = false;
+  }
+}
+
+function itemCoverUrl(it) {
+  return resolveMediaUrl(it?.photo?.thumbnail_url || it?.photo?.url || '');
+}
+
+function itemSubcatLabel(it) {
+  const cat = it?.category_name || it?.subcategory?.category?.name;
+  const sub = it?.subcategory_name || it?.subcategory?.name;
+  const parts = [];
+  if (cat) parts.push(translateSeededName(cat));
+  if (sub && sub !== cat) parts.push(translateSeededName(sub));
+  return parts.join(' · ');
+}
+
+function itemHasRatings(it) {
+  return (
+    Number(it?.ratings_count || 0) > 0 ||
+    (it?.item_kind === 'container' && Number(it?.children_rated_count || 0) > 0)
+  );
+}
+
+function openItemPicker(slot) {
+  pickerSlot.value = slot;
+}
+
+function closeItemPicker() {
+  pickerSlot.value = null;
+}
+
+function clearPickedItem(slot) {
+  if (slot === 'edit') {
+    selectedEditItem.value = null;
+    editForm.item_id = '';
+    editForm.title = '';
+    editForm.description = '';
+    editForm.subcategory_id = '';
+    editForm.reason = '';
+  } else if (slot === 'merge_source') {
+    mergeSourceItem.value = null;
+    mergeForm.source_item_id = '';
+  } else if (slot === 'merge_target') {
+    mergeTargetItem.value = null;
+    mergeForm.target_item_id = '';
+  }
+}
+
+function onPickerSelect(picked) {
+  if (!picked?.id) return;
+  if (pickerSlot.value === 'edit') {
+    selectedEditItem.value = picked;
+    editForm.item_id = picked.id;
+    editForm.title = picked.title || '';
+    editForm.description = picked.description || '';
+    editForm.subcategory_id = picked.subcategory_id || picked.subcategory?.id || '';
+    editForm.reason = '';
+  } else if (pickerSlot.value === 'merge_source') {
+    mergeSourceItem.value = picked;
+    mergeForm.source_item_id = picked.id;
+  } else if (pickerSlot.value === 'merge_target') {
+    mergeTargetItem.value = picked;
+    mergeForm.target_item_id = picked.id;
+  }
+  pickerSlot.value = null;
+}
+
+function moderationActionLabel(action) {
+  if (['approve', 'hide', 'delete', 'warn', 'dismiss'].includes(action)) {
+    return t(`moderation.confirm.actions.${action}`);
+  }
+  return String(action || '');
+}
+
+function roleLabel(role) {
+  const found = roleOptions.value.find((opt) => opt.value === role);
+  return found ? found.label : String(role || '');
+}
 const allSubcategories = ref([]);
 const subcategorySelectOptions = computed(() => [
   { value: '', label: t('moderation.editSubcatKeep') },
@@ -1204,6 +1978,44 @@ const subcategorySelectOptions = computed(() => [
     label: `${translateSeededName(sub.categoryName)} → ${translateSeededName(sub.name)}`,
   })),
 ]);
+
+const rubricPresetOptions = computed(() =>
+  getRubricPresets().map((p) => ({
+    value: p.id,
+    label: `${p.title} (${p.badge})`,
+  }))
+);
+const metaTemplateOptions = computed(() => getMetaTemplateOptions());
+
+const categoriesList = ref([]);
+const loadingCategories = ref(false);
+const selectedCategoryId = ref('');
+const editCatForm = reactive({
+  name: '',
+  rubric_preset: 'universal',
+  meta_template: 'none',
+});
+const newCatForm = reactive({
+  name: '',
+  rubric_preset: 'universal',
+  meta_template: 'none',
+});
+const categorySubcategories = ref([]);
+const loadingCategorySubcats = ref(false);
+const newSubcatName = ref('');
+const editingSubcatId = ref('');
+const editingSubcatName = ref('');
+
+const selectedCategory = computed(
+  () => categoriesList.value.find((cat) => cat.id === selectedCategoryId.value) || null
+);
+
+const categoryManageSelectOptions = computed(() =>
+  categoriesList.value.map((cat) => ({
+    value: cat.id,
+    label: `${translateSeededName(cat.name)} (${tp('common.subcategories', cat.subcategories_count || 0)} · ${tp('common.items', cat.items_count || 0)})`,
+  }))
+);
 
 const emptyRegistrationsText = computed(() => {
   if (registrationFilter.value === 'approved') return t('moderation.registrationsEmptyApproved');
@@ -1334,7 +2146,17 @@ function setRegistrationFilter(status) {
   loadRegistrations();
 }
 
-async function approveUserAccount(user) {
+function approveUserAccount(user) {
+  if (!user?.id || processingRegistrationId.value) return;
+  openConfirm({
+    title: t('moderation.confirm.approveUserTitle'),
+    message: t('moderation.confirm.approveUserMsg', { username: user.username }),
+    confirmLabel: t('moderation.approveAccountBtn'),
+    onConfirm: () => executeApproveUserAccount(user),
+  });
+}
+
+async function executeApproveUserAccount(user) {
   if (!user?.id || processingRegistrationId.value) return;
   processingRegistrationId.value = user.id;
   try {
@@ -1474,7 +2296,21 @@ function setEditRequestFilter(status) {
   loadEditRequests();
 }
 
-async function approveEditRequest(req) {
+function approveEditRequest(req) {
+  if (!req?.id || processingEditRequestId.value) return;
+  const targetName = req.proposed_name || req.current_name || entityTypeLabel(req.entity_type);
+  openConfirm({
+    title: t('moderation.confirm.approveEditTitle'),
+    message: t('moderation.confirm.approveEditMsg', {
+      name: targetName,
+      username: req.requester_username || t('common.anonymous'),
+    }),
+    confirmLabel: t('moderation.actionApprove'),
+    onConfirm: () => executeApproveEditRequest(req),
+  });
+}
+
+async function executeApproveEditRequest(req) {
   if (!req?.id || processingEditRequestId.value) return;
   processingEditRequestId.value = req.id;
   try {
@@ -1536,6 +2372,8 @@ function switchTab(id) {
     loadInbox();
   } else if (id === 'items') {
     loadSubcategories();
+  } else if (id === 'categories') {
+    loadCategoriesTab();
   } else if (id === 'users') {
     loadUsers();
   } else if (id === 'audit') {
@@ -1543,7 +2381,284 @@ function switchTab(id) {
   }
 }
 
-async function reportAction(id, action) {
+function syncEditCatForm(cat) {
+  editCatForm.name = String(cat?.name || '');
+  editCatForm.rubric_preset = String(cat?.rubric_preset || 'universal');
+  editCatForm.meta_template = String(cat?.meta_template || 'none');
+}
+
+async function loadCategorySubcategories(catId) {
+  if (!catId) {
+    categorySubcategories.value = [];
+    return;
+  }
+  loadingCategorySubcats.value = true;
+  try {
+    const { data } = await api.get(`/categories/${safePathSegment(catId)}/subcategories`);
+    categorySubcategories.value = Array.isArray(data) ? data : [];
+  } catch (err) {
+    categorySubcategories.value = [];
+    toast.error(extractApiError(err, t('moderation.categories.loadErr')));
+  } finally {
+    loadingCategorySubcats.value = false;
+  }
+}
+
+async function loadCategoriesTab(preferId = '') {
+  loadingCategories.value = true;
+  try {
+    const { data } = await api.get('/categories');
+    categoriesList.value = Array.isArray(data) ? data : [];
+    const targetId = preferId || selectedCategoryId.value;
+    if (targetId && categoriesList.value.some((cat) => cat.id === targetId)) {
+      selectedCategoryId.value = targetId;
+    } else {
+      selectedCategoryId.value = categoriesList.value[0]?.id || '';
+    }
+    syncEditCatForm(selectedCategory.value);
+    if (selectedCategoryId.value) {
+      await loadCategorySubcategories(selectedCategoryId.value);
+    } else {
+      categorySubcategories.value = [];
+    }
+  } catch (err) {
+    categoriesList.value = [];
+    toast.error(extractApiError(err, t('moderation.categories.loadErr')));
+  } finally {
+    loadingCategories.value = false;
+  }
+}
+
+function onSelectCategory(catId) {
+  selectedCategoryId.value = catId || '';
+  editingSubcatId.value = '';
+  editingSubcatName.value = '';
+  syncEditCatForm(selectedCategory.value);
+  loadCategorySubcategories(selectedCategoryId.value);
+}
+
+function submitSaveCategory() {
+  if (!selectedCategory.value?.id) return;
+  const cleanName = editCatForm.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 120) {
+    toast.error(t('moderation.categories.nameMinErr'));
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.saveCategoryTitle'),
+    message: t('moderation.confirm.saveCategoryMsg', { name: cleanName }),
+    confirmLabel: t('moderation.categories.saveCategoryBtn'),
+    onConfirm: () => executeSaveCategory(selectedCategory.value.id, cleanName),
+  });
+}
+
+async function executeSaveCategory(catId, cleanName) {
+  try {
+    await api.patch(`/categories/${safePathSegment(catId)}`, {
+      name: cleanName,
+      rubric_preset: editCatForm.rubric_preset,
+      meta_template: editCatForm.meta_template,
+    });
+    toast.success(t('moderation.categories.categorySaved'));
+    await Promise.all([loadCategoriesTab(catId), loadSubcategories()]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.categorySaveErr')));
+  }
+}
+
+function requestDeleteCategory() {
+  const cat = selectedCategory.value;
+  if (!cat?.id) return;
+  openConfirm({
+    title: t('moderation.confirm.deleteCategoryTitle'),
+    message: t('moderation.confirm.deleteCategoryMsg', {
+      name: translateSeededName(cat.name),
+      subs: cat.subcategories_count || 0,
+      items: cat.items_count || 0,
+    }),
+    confirmLabel: t('moderation.categories.deleteCategoryBtn'),
+    danger: true,
+    onConfirm: () => executeDeleteCategory(cat.id),
+  });
+}
+
+async function executeDeleteCategory(catId) {
+  try {
+    await api.delete(`/categories/${safePathSegment(catId)}`);
+    toast.success(t('moderation.categories.categoryDeleted'));
+    selectedCategoryId.value = '';
+    categorySubcategories.value = [];
+    editingSubcatId.value = '';
+    editingSubcatName.value = '';
+    await Promise.all([loadCategoriesTab(), loadSubcategories(), loadInbox()]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.categoryDeleteErr')));
+  }
+}
+
+function submitCreateCategory() {
+  const cleanName = newCatForm.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 120) {
+    toast.error(t('moderation.categories.nameMinErr'));
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.createCategoryTitle'),
+    message: t('moderation.confirm.createCategoryMsg', { name: cleanName }),
+    confirmLabel: t('moderation.categories.createBtn'),
+    onConfirm: () => executeCreateCategory(cleanName),
+  });
+}
+
+async function executeCreateCategory(cleanName) {
+  try {
+    const { data } = await api.post('/categories', {
+      name: cleanName,
+      rubric_preset: newCatForm.rubric_preset,
+      meta_template: newCatForm.meta_template,
+    });
+    toast.success(t('moderation.categories.categoryCreated', { name: data?.name || cleanName }));
+    newCatForm.name = '';
+    newCatForm.rubric_preset = 'universal';
+    newCatForm.meta_template = 'none';
+    await Promise.all([loadCategoriesTab(data?.id || ''), loadSubcategories()]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.categoryCreateErr')));
+  }
+}
+
+function submitAddSubcategory() {
+  const cat = selectedCategory.value;
+  if (!cat?.id) return;
+  const cleanName = newSubcatName.value.trim();
+  if (cleanName.length < 2 || cleanName.length > 120) {
+    toast.error(t('moderation.categories.nameMinErr'));
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.addSubcategoryTitle'),
+    message: t('moderation.confirm.addSubcategoryMsg', {
+      name: cleanName,
+      category: translateSeededName(cat.name),
+    }),
+    confirmLabel: t('moderation.categories.addSubcategoryBtn'),
+    onConfirm: () => executeAddSubcategory(cat.id, cleanName),
+  });
+}
+
+async function executeAddSubcategory(catId, cleanName) {
+  try {
+    await api.post('/subcategories', {
+      name: cleanName,
+      category_id: catId,
+    });
+    toast.success(t('moderation.categories.subcategoryAdded', { name: cleanName }));
+    newSubcatName.value = '';
+    await Promise.all([
+      loadCategorySubcategories(catId),
+      loadCategoriesTab(catId),
+      loadSubcategories(),
+    ]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.subcategoryAddErr')));
+  }
+}
+
+function startRenameSubcat(sub) {
+  editingSubcatId.value = sub.id;
+  editingSubcatName.value = String(sub.name || '');
+}
+
+function cancelRenameSubcat() {
+  editingSubcatId.value = '';
+  editingSubcatName.value = '';
+}
+
+function submitRenameSubcat(sub) {
+  const cleanName = editingSubcatName.value.trim();
+  if (cleanName.length < 2 || cleanName.length > 120) {
+    toast.error(t('moderation.categories.nameMinErr'));
+    return;
+  }
+  if (cleanName === String(sub.name || '').trim()) {
+    cancelRenameSubcat();
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.renameSubcategoryTitle'),
+    message: t('moderation.confirm.renameSubcategoryMsg', {
+      from: sub.name,
+      to: cleanName,
+    }),
+    confirmLabel: t('common.save'),
+    onConfirm: () => executeRenameSubcat(sub, cleanName),
+  });
+}
+
+async function executeRenameSubcat(sub, cleanName) {
+  try {
+    await api.patch(`/subcategories/${safePathSegment(sub.id)}`, {
+      name: cleanName,
+    });
+    toast.success(t('moderation.categories.subcategoryRenamed'));
+    cancelRenameSubcat();
+    await Promise.all([
+      loadCategorySubcategories(selectedCategoryId.value),
+      loadCategoriesTab(selectedCategoryId.value),
+      loadSubcategories(),
+    ]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.subcategoryRenameErr')));
+  }
+}
+
+function requestDeleteSubcat(sub) {
+  openConfirm({
+    title: t('moderation.confirm.deleteSubcategoryTitle'),
+    message: t('moderation.confirm.deleteSubcategoryMsg', {
+      name: translateSeededName(sub.name),
+      items: sub.items_count || 0,
+    }),
+    confirmLabel: t('common.delete'),
+    danger: true,
+    onConfirm: () => executeDeleteSubcat(sub.id),
+  });
+}
+
+async function executeDeleteSubcat(subId) {
+  try {
+    await api.delete(`/subcategories/${safePathSegment(subId)}`);
+    toast.success(t('moderation.categories.subcategoryDeleted'));
+    if (editingSubcatId.value === subId) {
+      cancelRenameSubcat();
+    }
+    await Promise.all([
+      loadCategorySubcategories(selectedCategoryId.value),
+      loadCategoriesTab(selectedCategoryId.value),
+      loadSubcategories(),
+      loadInbox(),
+    ]);
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.categories.subcategoryDeleteErr')));
+  }
+}
+
+function reportAction(report, action) {
+  if (!report?.id) return;
+  const label = moderationActionLabel(action);
+  openConfirm({
+    title: t('moderation.confirm.reportTitle'),
+    message: t('moderation.confirm.reportMsg', {
+      action: label,
+      target: report.target_preview || report.target_id,
+    }),
+    confirmLabel: label,
+    danger: action === 'delete' || action === 'warn',
+    onConfirm: () => executeReportAction(report.id, action),
+  });
+}
+
+async function executeReportAction(id, action) {
   try {
     await api.post(`/moderation/reports/${safePathSegment(id)}/action`, { action });
     toast.success(t('moderation.actionDone'));
@@ -1553,7 +2668,22 @@ async function reportAction(id, action) {
   }
 }
 
-async function flagAction(id, action) {
+function flagAction(flag, action) {
+  if (!flag?.id) return;
+  const label = moderationActionLabel(action);
+  openConfirm({
+    title: t('moderation.confirm.flagTitle'),
+    message: t('moderation.confirm.flagMsg', {
+      action: label,
+      target: flag.target_preview || flag.target_id,
+    }),
+    confirmLabel: label,
+    danger: action === 'delete',
+    onConfirm: () => executeFlagAction(flag.id, action),
+  });
+}
+
+async function executeFlagAction(id, action) {
   try {
     await api.post(`/moderation/flags/${safePathSegment(id)}/action`, { action });
     toast.success(t('moderation.flagHandled'));
@@ -1563,13 +2693,31 @@ async function flagAction(id, action) {
   }
 }
 
-async function submitMerge() {
-  const sourceId = extractEntityId(mergeForm.source_item_id);
-  const targetId = extractEntityId(mergeForm.target_item_id);
-  if (!sourceId || !targetId) {
-    toast.error(t('moderation.invalidItemId'));
+function submitMerge() {
+  if (!mergeSourceItem.value?.id || !mergeTargetItem.value?.id) {
+    toast.error(t('moderation.selectBothMergeItems'));
     return;
   }
+  if (mergeSourceItem.value.id === mergeTargetItem.value.id) {
+    toast.error(t('moderation.selectDifferentMergeItems'));
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.mergeTitle'),
+    message: t('moderation.confirm.mergeMsg', {
+      source: mergeSourceItem.value.title,
+      target: mergeTargetItem.value.title,
+    }),
+    confirmLabel: t('moderation.mergeBtn'),
+    danger: true,
+    onConfirm: () => executeMerge(),
+  });
+}
+
+async function executeMerge() {
+  const sourceId = mergeSourceItem.value?.id;
+  const targetId = mergeTargetItem.value?.id;
+  if (!sourceId || !targetId) return;
   try {
     const { data } = await api.post('/moderation/items/merge', {
       source_item_id: sourceId,
@@ -1577,18 +2725,24 @@ async function submitMerge() {
       reason: mergeForm.reason || null,
     });
     toast.success(t('moderation.mergeSuccess', { count: data.moved_ratings }));
+    if (selectedEditItem.value?.id === sourceId) {
+      clearPickedItem('edit');
+    }
+    mergeSourceItem.value = null;
+    mergeTargetItem.value = null;
     mergeForm.source_item_id = '';
     mergeForm.target_item_id = '';
     mergeForm.reason = '';
+    pickerSessionKey.value += 1;
+    loadInbox();
   } catch (err) {
     toast.error(extractApiError(err, t('moderation.mergeFailed')));
   }
 }
 
-async function submitItemEdit() {
-  const itemId = extractEntityId(editForm.item_id);
-  if (!itemId) {
-    toast.error(t('moderation.invalidItemId'));
+function submitItemEdit() {
+  if (!selectedEditItem.value?.id) {
+    toast.error(t('moderation.selectEditItemRequired'));
     return;
   }
   const subcatId = String(editForm.subcategory_id || '').trim();
@@ -1596,23 +2750,90 @@ async function submitItemEdit() {
     toast.error(t('moderation.itemUpdateFailed'));
     return;
   }
+  openConfirm({
+    title: t('moderation.confirm.editItemTitle'),
+    message: t('moderation.confirm.editItemMsg', { title: selectedEditItem.value.title }),
+    confirmLabel: t('moderation.editSaveBtn'),
+    onConfirm: () => executeItemEdit(),
+  });
+}
+
+async function executeItemEdit() {
+  const itemId = selectedEditItem.value?.id;
+  if (!itemId) return;
+  const subcatId = String(editForm.subcategory_id || '').trim();
   try {
     const fd = new FormData();
     if (editForm.title) fd.append('title', editForm.title);
+    if (editForm.description && editForm.description.trim()) {
+      fd.append('description', editForm.description.trim());
+    }
     if (subcatId) fd.append('subcategory_id', subcatId);
     if (editForm.reason) fd.append('reason', editForm.reason);
-    await api.patch(`/moderation/items/${safePathSegment(itemId)}`, fd);
+    const { data } = await api.patch(`/moderation/items/${safePathSegment(itemId)}`, fd);
     toast.success(t('moderation.itemUpdated'));
-    editForm.item_id = '';
-    editForm.title = '';
-    editForm.subcategory_id = '';
-    editForm.reason = '';
+    if (data?.id) {
+      selectedEditItem.value = data;
+      editForm.title = data.title || '';
+      editForm.description = data.description || '';
+      editForm.subcategory_id = data.subcategory_id || data.subcategory?.id || '';
+      editForm.reason = '';
+      if (mergeSourceItem.value?.id === data.id) mergeSourceItem.value = data;
+      if (mergeTargetItem.value?.id === data.id) mergeTargetItem.value = data;
+    }
+    pickerSessionKey.value += 1;
   } catch (err) {
     toast.error(extractApiError(err, t('moderation.itemUpdateFailed')));
   }
 }
 
-async function toggleShadowban(u) {
+function deleteItemPermanently() {
+  if (!selectedEditItem.value?.id) {
+    toast.error(t('moderation.selectEditItemRequired'));
+    return;
+  }
+  openConfirm({
+    title: t('moderation.confirm.deleteItemTitle'),
+    message: t('moderation.confirm.deleteItemMsg', {
+      title: selectedEditItem.value.title,
+      count: Number(selectedEditItem.value.ratings_count || 0),
+    }),
+    confirmLabel: t('moderation.deleteItemBtn'),
+    danger: true,
+    onConfirm: () => executeDeleteItem(),
+  });
+}
+
+async function executeDeleteItem() {
+  const itemId = selectedEditItem.value?.id;
+  if (!itemId) return;
+  try {
+    const { data } = await api.delete(`/items/${safePathSegment(itemId)}`);
+    toast.success(t('moderation.deleteItemSuccess', { count: data?.deleted_ratings_count ?? 0 }));
+    clearPickedItem('edit');
+    if (mergeSourceItem.value?.id === itemId) clearPickedItem('merge_source');
+    if (mergeTargetItem.value?.id === itemId) clearPickedItem('merge_target');
+    pickerSessionKey.value += 1;
+    loadInbox();
+  } catch (err) {
+    toast.error(extractApiError(err, t('moderation.deleteItemFailed')));
+  }
+}
+
+function toggleShadowban(u) {
+  const enabling = !u.is_shadowbanned;
+  openConfirm({
+    title: enabling ? t('moderation.confirm.shadowbanTitle') : t('moderation.confirm.unshadowbanTitle'),
+    message: enabling
+      ? t('moderation.confirm.shadowbanMsg', { username: u.username })
+      : t('moderation.confirm.unshadowbanMsg', { username: u.username }),
+    confirmLabel: enabling ? t('moderation.shadowban') : t('moderation.unshadowban'),
+    danger: enabling,
+    onConfirm: () => executeToggleShadowban(u),
+  });
+}
+
+async function executeToggleShadowban(u) {
   try {
     const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/shadowban`, {
       enabled: !u.is_shadowbanned,
@@ -1625,7 +2846,20 @@ async function toggleShadowban(u) {
   }
 }
 
-async function freezeUser(u, days) {
+function freezeUser(u, days) {
+  const freezing = days > 0;
+  openConfirm({
+    title: freezing ? t('moderation.confirm.freezeTitle') : t('moderation.confirm.unfreezeTitle'),
+    message: freezing
+      ? t('moderation.confirm.freezeMsg', { username: u.username })
+      : t('moderation.confirm.unfreezeMsg', { username: u.username }),
+    confirmLabel: freezing ? t('moderation.freeze7d') : t('moderation.unfreeze'),
+    danger: freezing,
+    onConfirm: () => executeFreezeUser(u, days),
+  });
+}
+
+async function executeFreezeUser(u, days) {
   try {
     const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/freeze`, {
       days,
@@ -1638,7 +2872,17 @@ async function freezeUser(u, days) {
   }
 }
 
-async function warnUser(u) {
+function warnUser(u) {
+  openConfirm({
+    title: t('moderation.confirm.warnTitle'),
+    message: t('moderation.confirm.warnMsg', { username: u.username }),
+    confirmLabel: t('moderation.warnBtn'),
+    danger: true,
+    onConfirm: () => executeWarnUser(u),
+  });
+}
+
+async function executeWarnUser(u) {
   try {
     const { data } = await api.post(`/moderation/users/${safePathSegment(u.id)}/warn`, {
       reason: 'Community guidelines violation',
@@ -1650,7 +2894,21 @@ async function warnUser(u) {
   }
 }
 
-async function changeRole(u, role) {
+function changeRole(u, role) {
+  if (!role || role === u.role) return;
+  openConfirm({
+    title: t('moderation.confirm.roleTitle'),
+    message: t('moderation.confirm.roleMsg', {
+      username: u.username,
+      from: roleLabel(u.role),
+      to: roleLabel(role),
+    }),
+    confirmLabel: t('common.confirm'),
+    onConfirm: () => executeChangeRole(u, role),
+  });
+}
+
+async function executeChangeRole(u, role) {
   try {
     const { data } = await api.patch(`/moderation/users/${safePathSegment(u.id)}/role`, {
       role,
@@ -1735,7 +2993,27 @@ async function submitProfileModModal() {
   }
 }
 
-async function unlockUserProfileField(u, field) {
+function unlockUserProfileField(u, field) {
+  const busyKey = `${u.id}:${field}`;
+  if (profileModBusyKey.value === busyKey) return;
+  openConfirm({
+    title:
+      field === 'avatar'
+        ? t('moderation.confirm.unlockAvatarTitle')
+        : t('moderation.confirm.unlockBioTitle'),
+    message:
+      field === 'avatar'
+        ? t('moderation.confirm.unlockAvatarMsg', { username: u.username })
+        : t('moderation.confirm.unlockBioMsg', { username: u.username }),
+    confirmLabel:
+      field === 'avatar'
+        ? t('moderation.unlockAvatarBtn')
+        : t('moderation.unlockBioBtn'),
+    onConfirm: () => executeUnlockUserProfileField(u, field),
+  });
+}
+
+async function executeUnlockUserProfileField(u, field) {
   const busyKey = `${u.id}:${field}`;
   if (profileModBusyKey.value === busyKey) return;
   profileModBusyKey.value = busyKey;
@@ -1764,6 +3042,8 @@ async function unlockUserProfileField(u, field) {
 
 function onRejectModalKeydown(e) {
   if (e.key === 'Escape') {
+    if (confirmState.open) return;
+    if (pickerSlot.value) closeItemPicker();
     if (rejectTarget.value) closeRejectModal();
     if (editRejectTarget.value) closeEditRejectModal();
     if (profileModTarget.value) closeProfileModModal();

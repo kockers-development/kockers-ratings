@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm"
+        class="fixed inset-0 z-[90] flex items-center justify-center bg-[#040818]/65 p-4 backdrop-blur-sm overscroll-contain"
         role="dialog"
         aria-modal="true"
         :aria-label="modalTitle"
@@ -78,6 +78,41 @@
               />
             </div>
 
+            <!-- Category Rubric & Metadata Template (direct edit only) -->
+            <template v-if="entityType === 'category' && isDirectEdit">
+              <div>
+                <label
+                  for="edit-cat-preset"
+                  class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+                >
+                  {{ t('editEntity.rubricPresetLabel') }}
+                </label>
+                <StreetSelect
+                  id="edit-cat-preset"
+                  v-model="form.rubric_preset"
+                  :options="rubricPresetOptions"
+                  size="sm"
+                  :aria-label="t('editEntity.rubricPresetLabel')"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="edit-cat-meta-template"
+                  class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+                >
+                  {{ t('editEntity.metaTemplateLabel') }}
+                </label>
+                <StreetSelect
+                  id="edit-cat-meta-template"
+                  v-model="form.meta_template"
+                  :options="metaTemplateOptions"
+                  size="sm"
+                  :aria-label="t('editEntity.metaTemplateLabel')"
+                />
+              </div>
+            </template>
+
             <!-- Description (items only) -->
             <div v-if="entityType === 'item'">
               <label
@@ -91,10 +126,84 @@
                 v-model="form.description"
                 rows="4"
                 maxlength="5000"
-                required
+                :required="!isChildItem"
                 :placeholder="t('editEntity.descriptionPlaceholder')"
                 class="input-street min-h-[108px] resize-y rounded-[20px] py-3"
               />
+            </div>
+
+            <!-- Year & Creator (items direct edit only) -->
+            <div
+              v-if="entityType === 'item' && isDirectEdit"
+              class="grid gap-3.5 sm:grid-cols-2 sm:items-end"
+            >
+              <div>
+                <label
+                  for="edit-item-year"
+                  class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+                >
+                  {{ t('editEntity.releaseYearLabel') }}
+                </label>
+                <input
+                  id="edit-item-year"
+                  v-model="form.release_year"
+                  type="number"
+                  min="1850"
+                  max="2100"
+                  step="1"
+                  :placeholder="t('catalog.releaseYearPlaceholder')"
+                  class="input-street rounded-full"
+                />
+              </div>
+
+              <div>
+                <label
+                  for="edit-item-creator"
+                  class="mb-1.5 block font-mono text-xs font-bold uppercase text-[var(--tier-ink)]"
+                >
+                  {{ t('editEntity.creatorNameLabel') }}
+                </label>
+                <CreatorAutocompleteInput
+                  id="edit-item-creator"
+                  v-model="form.creator_name"
+                  :placeholder="t('catalog.creatorPlaceholders.default')"
+                  :aria-label="t('editEntity.creatorNameLabel')"
+                />
+              </div>
+            </div>
+
+            <!-- Extra Subgenres (items direct edit only, non-child) -->
+            <div
+              v-if="entityType === 'item' && isDirectEdit && !isChildItem && availableSubgenres.length > 0"
+              class="space-y-2 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-3.5"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold uppercase text-[var(--tier-ink)]">
+                  {{ t('editEntity.subgenresLabel') }}
+                </span>
+                <span class="rounded-full border border-[var(--kr-outline)]/40 bg-[var(--kr-surface)] px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[var(--tier-muted)]">
+                  {{ form.subgenre_ids.length }} / 10
+                </span>
+              </div>
+              <p class="text-xs font-medium text-[var(--tier-muted)] [overflow-wrap:anywhere]">
+                {{ t('editEntity.subgenresHint', { max: 10 }) }}
+              </p>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <button
+                  v-for="sg in availableSubgenres"
+                  :key="sg.id"
+                  type="button"
+                  class="cursor-pointer rounded-full border-2 border-[var(--kr-outline)] px-3 py-1 font-mono text-xs font-bold transition-colors [overflow-wrap:anywhere]"
+                  :class="
+                    isSubgenreSelected(sg.id)
+                      ? 'bg-[var(--tier-accent)] text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]'
+                      : 'bg-[var(--kr-surface)] text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]'
+                  "
+                  @click="toggleSubgenre(sg.id)"
+                >
+                  <span>{{ isSubgenreSelected(sg.id) ? '✓ ' : '+ ' }}{{ translateSeededName(sg.name) }}</span>
+                </button>
+              </div>
             </div>
 
             <!-- Cover Upload (items only) -->
@@ -236,8 +345,12 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { Image as ImageIcon, Info, UploadCloud, X } from 'lucide-vue-next';
 import api, { extractApiError, resolveMediaUrl } from '@/api/client';
 import { toast } from '@/store/toastStore';
-import { t } from '@/i18n';
+import { t, translateSeededName } from '@/i18n';
+import { getMetaTemplateOptions, getRubricPresets } from '@/utils/ranking';
 import { safePathSegment } from '@/utils/urlSafety';
+import CreatorAutocompleteInput from '@/components/CreatorAutocompleteInput.vue';
+import StreetSelect from '@/components/StreetSelect.vue';
+import { useScrollLock } from '@/composables/useScrollLock';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -255,11 +368,28 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'updated', 'requested']);
 
+useScrollLock(() => props.open);
+
 const form = reactive({
   name: '',
   description: '',
   reason: '',
+  rubric_preset: 'universal',
+  meta_template: 'none',
+  release_year: '',
+  creator_name: '',
+  subgenre_ids: [],
 });
+const availableSubgenres = ref([]);
+let subgenresFetchSeq = 0;
+
+const rubricPresetOptions = computed(() =>
+  getRubricPresets().map((p) => ({
+    value: p.id,
+    label: `${p.title} (${p.badge})`,
+  }))
+);
+const metaTemplateOptions = computed(() => getMetaTemplateOptions());
 
 const fileInputRef = ref(null);
 const photoFile = ref(null);
@@ -270,6 +400,20 @@ const errorMsg = ref('');
 const submitting = ref(false);
 
 const entityLabel = computed(() => String(props.entity?.title ?? props.entity?.name ?? ''));
+const isChildItem = computed(
+  () => props.entityType === 'item' && Boolean(props.entity?.parent_id)
+);
+const entityCategoryId = computed(() =>
+  String(
+    props.entity?.category_id ||
+      props.entity?.subcategory?.category_id ||
+      props.entity?.subcategory?.category?.id ||
+      ''
+  ).trim()
+);
+const primarySubcategoryId = computed(() =>
+  String(props.entity?.subcategory_id || props.entity?.subcategory?.id || '').trim()
+);
 
 const modalTitle = computed(() => {
   const mode = props.isDirectEdit ? 'direct' : 'request';
@@ -310,10 +454,78 @@ function clearPhoto() {
   }
 }
 
+function isSubgenreSelected(id) {
+  return form.subgenre_ids.includes(id);
+}
+
+function toggleSubgenre(id) {
+  const idx = form.subgenre_ids.indexOf(id);
+  if (idx >= 0) {
+    form.subgenre_ids.splice(idx, 1);
+    return;
+  }
+  if (form.subgenre_ids.length >= 10) {
+    toast.info(t('catalog.subgenresMaxToast', { max: 10 }));
+    return;
+  }
+  form.subgenre_ids.push(id);
+}
+
+function normalizeSubgenreIdList(raw) {
+  if (!Array.isArray(raw)) return [];
+  const primary = primarySubcategoryId.value;
+  const seen = new Set();
+  const out = [];
+  for (const entry of raw) {
+    const id = String(typeof entry === 'string' ? entry : entry?.id || '').trim();
+    if (!id || id === primary || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+async function loadSubgenresForEntity() {
+  const seq = ++subgenresFetchSeq;
+  if (
+    !props.open ||
+    props.entityType !== 'item' ||
+    !props.isDirectEdit ||
+    isChildItem.value ||
+    !entityCategoryId.value
+  ) {
+    availableSubgenres.value = [];
+    return;
+  }
+  try {
+    const { data } = await api.get(
+      `/categories/${safePathSegment(entityCategoryId.value)}/subcategories`
+    );
+    if (seq !== subgenresFetchSeq) return;
+    const list = Array.isArray(data) ? data : [];
+    availableSubgenres.value = list.filter(
+      (sub) => sub?.id && sub.id !== primarySubcategoryId.value
+    );
+  } catch {
+    if (seq === subgenresFetchSeq) {
+      availableSubgenres.value = [];
+    }
+  }
+}
+
 function resetState() {
   form.name = String(props.entity?.title ?? props.entity?.name ?? '');
   form.description = String(props.entity?.description ?? '');
   form.reason = '';
+  form.rubric_preset = String(props.entity?.rubric_preset || 'universal');
+  form.meta_template = String(props.entity?.meta_template || 'none');
+  form.release_year =
+    props.entity?.release_year !== null && props.entity?.release_year !== undefined
+      ? String(props.entity.release_year)
+      : '';
+  form.creator_name = String(props.entity?.creator?.name ?? '');
+  form.subgenre_ids = normalizeSubgenreIdList(props.entity?.subgenres);
   currentPhotoFailed.value = false;
   errorMsg.value = '';
   clearPhoto();
@@ -324,7 +536,10 @@ watch(
   ([isOpen]) => {
     if (isOpen) {
       resetState();
+      loadSubgenresForEntity();
     } else {
+      subgenresFetchSeq += 1;
+      availableSubgenres.value = [];
       clearPhoto();
     }
   },
@@ -364,9 +579,19 @@ async function submitForm() {
 
   const origName = String(props.entity?.title ?? props.entity?.name ?? '').trim();
   const origDesc = String(props.entity?.description ?? '').trim();
+  const origPreset = String(props.entity?.rubric_preset || 'universal');
+  const origMetaTemplate = String(props.entity?.meta_template || 'none');
+  const origYear =
+    props.entity?.release_year !== null && props.entity?.release_year !== undefined
+      ? String(props.entity.release_year).trim()
+      : '';
+  const origCreator = String(props.entity?.creator?.name ?? '').trim();
+
   const trimmedName = form.name.trim();
   const trimmedDesc = form.description.trim();
   const trimmedReason = form.reason.trim();
+  const trimmedYear = String(form.release_year ?? '').trim();
+  const trimmedCreator = String(form.creator_name ?? '').trim();
 
   if (!trimmedName) {
     errorMsg.value = t('editEntity.nameRequiredError');
@@ -378,14 +603,45 @@ async function submitForm() {
     return;
   }
 
+  let subgenresChanged = false;
+
   if (props.entityType === 'item') {
-    if (!trimmedDesc) {
+    if (!isChildItem.value && !trimmedDesc) {
       errorMsg.value = t('editEntity.descRequiredError');
       return;
     }
-    const changed = trimmedName !== origName || trimmedDesc !== origDesc || Boolean(photoFile.value);
+    if (props.isDirectEdit && trimmedYear !== '') {
+      const yearNum = Number(trimmedYear);
+      if (!Number.isInteger(yearNum) || yearNum < 1850 || yearNum > 2100) {
+        errorMsg.value = t('catalog.releaseYearError');
+        return;
+      }
+    }
+    const origSubgenresSorted = [...normalizeSubgenreIdList(props.entity?.subgenres)].sort();
+    const currSubgenresSorted = [...normalizeSubgenreIdList(form.subgenre_ids)].sort();
+    subgenresChanged =
+      props.isDirectEdit &&
+      !isChildItem.value &&
+      JSON.stringify(origSubgenresSorted) !== JSON.stringify(currSubgenresSorted);
+    const itemMetaChanged =
+      props.isDirectEdit &&
+      (trimmedYear !== origYear || trimmedCreator !== origCreator || subgenresChanged);
+    const changed =
+      trimmedName !== origName ||
+      trimmedDesc !== origDesc ||
+      Boolean(photoFile.value) ||
+      itemMetaChanged;
     if (!changed) {
       errorMsg.value = t('editEntity.noChangesError');
+      return;
+    }
+  } else if (props.entityType === 'category' && props.isDirectEdit) {
+    const catChanged =
+      trimmedName !== origName ||
+      form.rubric_preset !== origPreset ||
+      form.meta_template !== origMetaTemplate;
+    if (!catChanged) {
+      errorMsg.value = t('editEntity.noCategoryChangesError');
       return;
     }
   } else if (trimmedName === origName) {
@@ -404,7 +660,11 @@ async function submitForm() {
       const encodedId = safePathSegment(props.entity.id);
       let responseData;
       if (props.entityType === 'category') {
-        const { data } = await api.patch(`/categories/${encodedId}`, { name: trimmedName });
+        const { data } = await api.patch(`/categories/${encodedId}`, {
+          name: trimmedName,
+          rubric_preset: form.rubric_preset,
+          meta_template: form.meta_template,
+        });
         responseData = data;
       } else if (props.entityType === 'subcategory') {
         const { data } = await api.patch(`/subcategories/${encodedId}`, { name: trimmedName });
@@ -413,6 +673,15 @@ async function submitForm() {
         const fd = new FormData();
         fd.append('title', trimmedName);
         fd.append('description', trimmedDesc);
+        if (trimmedYear !== '' || origYear !== '') {
+          fd.append('release_year', trimmedYear);
+        }
+        if (trimmedCreator !== origCreator) {
+          fd.append('creator_name', trimmedCreator);
+        }
+        if (subgenresChanged) {
+          fd.append('subgenre_ids', JSON.stringify(normalizeSubgenreIdList(form.subgenre_ids)));
+        }
         if (photoFile.value) {
           fd.append('photo', photoFile.value);
         }

@@ -193,14 +193,14 @@ def compute_user_recap(
             else None,
         }
 
-    # Normalize criteria to 0..1 to find user's highest-scoring criterion
-    criterion_avgs = {}
+    # Normalize criteria to 0..1 to find user's highest-scoring criterion (ignoring skipped 0/None)
+    criterion_avgs: dict[str, float] = {}
     for k in ATTR_KEYS:
-        max_val = 10.0 if k == "impression" else 5.0
-        criterion_avgs[k] = (
-            sum(float(getattr(r, k)) for r in ratings) / len(ratings)
-        ) / max_val
-    top_criterion = max(criterion_avgs, key=criterion_avgs.get)
+        vals = [float(getattr(r, k)) for r in ratings if (getattr(r, k) or 0) > 0]
+        if vals:
+            max_val = 10.0 if k == "impression" else 5.0
+            criterion_avgs[k] = (sum(vals) / len(vals)) / max_val
+    top_criterion = max(criterion_avgs, key=criterion_avgs.get) if criterion_avgs else None
 
     return {
         "period": "year" if period == "year" else "month",

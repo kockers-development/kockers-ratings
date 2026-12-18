@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       ref="shellRef"
-      class="fixed inset-0 z-[45] flex flex-col overflow-hidden bg-[var(--kr-bg)] text-[var(--tier-ink)] transition-colors duration-300"
+      class="fixed inset-0 z-[45] flex flex-col overflow-hidden overscroll-contain bg-[var(--kr-bg)] text-[var(--tier-ink)] transition-colors duration-300"
       role="dialog"
       aria-modal="true"
       :aria-label="`Kockers Yearly Wrapped ${year}`"
@@ -175,6 +175,7 @@ import {
 } from 'lucide-vue-next';
 import { themeStore } from '@/store/themeStore';
 import { usePerformanceTier } from '@/composables/usePerformanceTier';
+import { useScrollLock } from '@/composables/useScrollLock';
 import Screen01Scale from './screens/Screen01Scale.vue';
 import Screen02Vibe from './screens/Screen02Vibe.vue';
 import Screen03SeasonalPulse from './screens/Screen03SeasonalPulse.vue';
@@ -385,22 +386,15 @@ function onTouchEnd(e) {
   }
 }
 
-let prevBodyOverflow = '';
+useScrollLock(() => true);
 
 onMounted(() => {
-  if (typeof document !== 'undefined') {
-    prevBodyOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-  }
   if (typeof window !== 'undefined') {
     window.addEventListener('keydown', onKeydown);
   }
 });
 
 onUnmounted(() => {
-  if (typeof document !== 'undefined') {
-    document.body.style.overflow = prevBodyOverflow || '';
-  }
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onKeydown);
   }

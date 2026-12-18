@@ -3,7 +3,7 @@
     <Transition name="page-fade">
       <div
         v-if="open"
-        class="fixed inset-0 z-50 box-border flex w-full max-w-full flex-col overflow-x-hidden border-4 border-[var(--kr-outline)] p-4 sm:p-6 lg:hidden"
+        class="fixed inset-0 z-50 box-border flex w-full max-w-full flex-col overflow-x-hidden overscroll-contain border-4 border-[var(--kr-outline)] p-4 sm:p-6 lg:hidden"
         :style="{ backgroundColor: drawerBg }"
       >
         <div class="flex items-center justify-between gap-2 border-b-2 border-[var(--kr-outline)] pb-4">
@@ -129,6 +129,7 @@ import { themeStore } from '@/store/themeStore';
 import { localeStore, t } from '@/i18n';
 import { isWrappedAvailable } from '@/utils/wrappedAvailability';
 import BrandLogo from '@/components/BrandLogo.vue';
+import { useScrollLock } from '@/composables/useScrollLock';
 import defaultAvatar from '@/assets/default-profile.png';
 
 const props = defineProps({
@@ -139,6 +140,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+useScrollLock(() => props.open);
 const route = useRoute();
 const avatarFailed = ref(false);
 

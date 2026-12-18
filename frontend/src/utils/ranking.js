@@ -10,6 +10,50 @@ export const CRITERIA_CONFIG = [
   { key: 'impression', label: 'Overall Impression', weight: 0.2, min: 1, max: 10, hint: 'Overall gut feeling & impression' },
 ];
 
+export const RUBRIC_PRESETS = {
+  universal: {
+    id: 'universal',
+    criteriaKeys: ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'],
+  },
+  media: {
+    id: 'media',
+    criteriaKeys: ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'],
+  },
+  music: {
+    id: 'music',
+    criteriaKeys: ['quality', 'emotion', 'idea', 'structure', 'meaning', 're_experience', 'impression'],
+  },
+  quick: {
+    id: 'quick',
+    criteriaKeys: ['quality', 'emotion', 'impression'],
+  },
+};
+
+export const META_TEMPLATES = {
+  none: { id: 'none', creatorKind: null, hasYear: false, hasCreator: false },
+  film: { id: 'film', creatorKind: 'director', hasYear: true, hasCreator: true },
+  music: { id: 'music', creatorKind: 'artist', hasYear: true, hasCreator: true },
+  anime: { id: 'anime', creatorKind: 'studio', hasYear: true, hasCreator: true },
+  brand_year: { id: 'brand_year', creatorKind: 'brand', hasYear: true, hasCreator: true },
+};
+
+export function getRubricPresets() {
+  return Object.values(RUBRIC_PRESETS).map((preset) => ({
+    ...preset,
+    title: t(`rubrics.presets.${preset.id}.title`),
+    desc: t(`rubrics.presets.${preset.id}.desc`),
+    badge: t(`rubrics.presets.${preset.id}.badge`),
+    criteria: getCriteriaConfigForCategory({ rubric_preset: preset.id }),
+  }));
+}
+
+export function getMetaTemplateOptions() {
+  return Object.keys(META_TEMPLATES).map((id) => ({
+    value: id,
+    label: t(`rubrics.metaTemplates.${id}`),
+  }));
+}
+
 export const CATEGORY_CRITERIA_HINTS = {
   media: {
     id: 'media',
@@ -289,33 +333,100 @@ export function getCriteriaConfig() {
   }));
 }
 
+export function getCriteriaConfigForCategory(category = null) {
+  const rawPreset = String(category?.rubric_preset || 'universal').toLowerCase();
+  const preset = RUBRIC_PRESETS[rawPreset] || RUBRIC_PRESETS.universal;
+  const customMap =
+    category?.custom_criteria && typeof category.custom_criteria === 'object'
+      ? category.custom_criteria
+      : null;
+
+  return CRITERIA_CONFIG.filter((cfg) => preset.criteriaKeys.includes(cfg.key)).map((cfg) => {
+    const usePresetTexts = preset.id !== 'universal';
+    const presetLabel = usePresetTexts ? t(`rubrics.presetCriteria.${preset.id}.${cfg.key}.label`) : '';
+    const presetHint = usePresetTexts ? t(`rubrics.presetCriteria.${preset.id}.${cfg.key}.hint`) : '';
+
+    let label =
+      usePresetTexts && presetLabel && !presetLabel.startsWith('rubrics.')
+        ? presetLabel
+        : t(`criteria.${cfg.key}.label`);
+    const hint =
+      usePresetTexts && presetHint && !presetHint.startsWith('rubrics.')
+        ? presetHint
+        : t(`criteria.${cfg.key}.hint`);
+
+    const customLabel = customMap?.[cfg.key];
+    if (typeof customLabel === 'string' && customLabel.trim()) {
+      label = customLabel.trim();
+    }
+
+    return {
+      ...cfg,
+      label,
+      hint,
+      details: t(`criteria.${cfg.key}.details`),
+      formulaNote: t(`criteria.${cfg.key}.formulaNote`),
+      scale: Array.isArray(tm(`criteria.${cfg.key}.scale`)) ? tm(`criteria.${cfg.key}.scale`) : [],
+    };
+  });
+}
+
 export function calculateRatingBreakdown(scores = {}) {
   let rawSum = 0;
   let penaltySum = 0;
-  const penalties = [];
+  let activeMax = 0;
+  let activeCount = 0;
+  const rawPenalties = [];
 
   for (const cfg of CRITERIA_CONFIG) {
-    const num = Number(scores[cfg.key]);
-    const val = Number.isFinite(num)
-      ? Math.min(cfg.max, Math.max(cfg.min, num))
-      : cfg.min;
+    const rawVal = scores?.[cfg.key];
+    if (rawVal === null || rawVal === undefined || rawVal === '') continue;
+    const num = Number(rawVal);
+    if (!Number.isFinite(num) || num <= 0) continue;
+
+    const val = Math.min(cfg.max, Math.max(cfg.min, num));
+    activeCount += 1;
+    activeMax += (cfg.key === 'impression' ? 10 : 5) * cfg.weight;
     rawSum += val * cfg.weight;
 
     if (val < 2) {
-      const p = Number(((2 - val) * 2 * cfg.weight).toFixed(2));
-      penaltySum += p;
-      penalties.push({ key: cfg.key, score: val, weight: cfg.weight, penalty: p });
+      const pRaw = (2 - val) * 2 * cfg.weight;
+      penaltySum += pRaw;
+      rawPenalties.push({ key: cfg.key, score: val, weight: cfg.weight, pRaw });
     }
   }
 
-  const raw = Number(rawSum.toFixed(2));
-  const penalty = Number(penaltySum.toFixed(2));
-  const diff = rawSum - penaltySum;
+  if (activeCount === 0 || activeMax <= 0) {
+    return {
+      total: 0,
+      raw: 0,
+      penalty: 0,
+      activeCount: 0,
+      scale: 1,
+      rank: 'dirt',
+      penalties: [],
+      isFloored: false,
+    };
+  }
+
+  const scale = 25.0 / activeMax;
+  const scaledRaw = rawSum * scale;
+  const scaledPenalty = penaltySum * scale;
+  const penalties = rawPenalties.map((entry) => ({
+    key: entry.key,
+    score: entry.score,
+    weight: entry.weight,
+    penalty: Number((entry.pRaw * scale).toFixed(2)),
+  }));
+
+  const raw = Number(scaledRaw.toFixed(2));
+  const penalty = Number(scaledPenalty.toFixed(2));
+  const diff = scaledRaw - scaledPenalty;
   const isFloored = diff < 1.0;
-  const total = Math.max(1.0, Number(diff.toFixed(2)));
+  const total = Number(Math.min(25.0, Math.max(1.0, diff)).toFixed(2));
   const rank = getRankFromScore(total);
 
-  return { total, raw, penalty, rank, penalties, isFloored };
+  return { total, raw, penalty, activeCount, scale, rank, penalties, isFloored };
 }
 
 export function calculateRatingResult(scores = {}) {

@@ -8,7 +8,8 @@
     <canvas
       v-if="useWebGL"
       ref="canvasRef"
-      class="block h-full w-full"
+      class="block h-full w-full bg-transparent transition-opacity duration-150"
+      :class="isReady ? 'opacity-100' : 'opacity-0'"
     />
     <!-- Lightweight static CSS silk + screenprint fallback when WebGL is disabled or tier === 'low' -->
     <div
@@ -148,6 +149,7 @@ const {
 const rootRef = ref(null);
 const canvasRef = ref(null);
 const webglFailed = ref(false);
+const isReady = ref(false);
 
 const useWebGL = computed(() => canUseWebGL.value && !webglFailed.value);
 
@@ -527,13 +529,18 @@ function destroyWebGL() {
     document.removeEventListener('visibilitychange', onVisibilityChange);
   }
   if (boundCanvas) {
+    boundCanvas.style.opacity = '0';
     boundCanvas.removeEventListener('webglcontextlost', onContextLost);
     boundCanvas.removeEventListener('webglcontextrestored', onContextRestored);
     boundCanvas = null;
   }
 
+  isReady.value = false;
+
   if (gl) {
     try {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
       // Ignore context disposal errors
@@ -580,6 +587,7 @@ async function initWebGL() {
     if (!gl) {
       throw new Error('WebGL context unavailable');
     }
+    gl.clearColor(0, 0, 0, 0);
 
     boundCanvas = canvasRef.value;
     boundCanvas.addEventListener('webglcontextlost', onContextLost, false);
@@ -613,6 +621,10 @@ async function initWebGL() {
 
     mesh = new Mesh(gl, { geometry, program });
     updateCanvasSize();
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    renderer.render({ scene: mesh });
+    isReady.value = true;
 
     resizeObserver = new ResizeObserver(() => {
       updateCanvasSize();

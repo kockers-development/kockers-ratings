@@ -3,9 +3,7 @@
     <!-- Subtle Concrete / Paper Grain Overlay -->
     <div class="grunge-grain" aria-hidden="true" />
 
-    <div @click.capture="handleHeaderNavigationClick">
-      <Header />
-    </div>
+    <Header @click.capture="handleHeaderNavigationClick" />
 
     <main class="flex-1">
       <CrashFallbackScreen

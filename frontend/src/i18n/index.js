@@ -546,6 +546,15 @@ const EXACT_API_ERRORS_RU = {
   'Lock reason is required': 'Укажи причину блокировки',
   'Avatar editing is locked': 'Смена аватара заблокирована модератором',
   'Profile bio editing is locked': 'Редактирование описания заблокировано модератором',
+  'Creator not found': 'Создатель не найден',
+  'Parent item not found': 'Родительский объект не найден',
+  'At least one criterion must be rated': 'Оцени хотя бы один критерий',
+  'Invalid rubric preset': 'Выбран некорректный пресет критериев',
+  'Invalid metadata template': 'Выбран некорректный шаблон метаданных',
+  'Maximum 100 child items allowed': 'Можно добавить не более 100 дочерних элементов',
+  'Each child title must be at most 200 characters': 'Название каждого элемента — до 200 символов',
+  'Release year must be between 1850 and 2100': 'Укажи год выхода от 1850 до 2100',
+  'Creator name must be at most 160 characters': 'Имя автора — до 160 символов',
 };
 
 /**
@@ -571,6 +580,46 @@ export function translateApiError(message) {
   if (waitMatch) {
     const target = waitMatch[3].toLowerCase() === 'categories' ? 'категории' : 'подкатегории';
     return `Новым аккаунтам нужно подождать ${waitMatch[1]} ч. и поставить хотя бы ${waitMatch[2]} оценки, прежде чем создавать ${target}`;
+  }
+
+  if (/^Invalid rubric_preset\b/i.test(trimmed)) {
+    return 'Выбран некорректный пресет критериев';
+  }
+
+  if (/^Invalid meta_template\b/i.test(trimmed)) {
+    return 'Выбран некорректный шаблон метаданных';
+  }
+
+  if (/^Custom label for\b/i.test(trimmed)) {
+    const maxMatch = trimmed.match(/at most (\d+) characters?/i);
+    if (maxMatch) {
+      return `Название критерия — максимум ${maxMatch[1]} ${pluralRuChars(Number(maxMatch[1]))}`;
+    }
+    return 'Проверь своё название критерия (до 40 символов)';
+  }
+
+  if (/^Maximum 100 child items allowed/i.test(trimmed)) {
+    return 'Можно добавить не более 100 дочерних элементов';
+  }
+
+  if (/^Each child title must be at most 200 characters/i.test(trimmed)) {
+    return 'Название каждого элемента — до 200 символов';
+  }
+
+  if (/^Release year must be between 1850 and 2100/i.test(trimmed)) {
+    return 'Укажи год выхода от 1850 до 2100';
+  }
+
+  if (/^Creator name must be at most 160 characters/i.test(trimmed)) {
+    return 'Имя автора — до 160 символов';
+  }
+
+  if (/^Subgenres must belong to the same category/i.test(trimmed)) {
+    return 'Выбирай дополнительные поджанры только из этой же категории';
+  }
+
+  if (/^Maximum 10 subgenres/i.test(trimmed) || /^At most 10 subgenres/i.test(trimmed)) {
+    return 'Максимум 10 дополнительных поджанров для одного объекта';
   }
 
   if (trimmed.startsWith('Invalid rank value(s):')) {

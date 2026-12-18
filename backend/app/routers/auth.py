@@ -456,10 +456,10 @@ def get_profile(
             if r.item and r.item.subcategory and r.item.subcategory.category:
                 category_counts[r.item.subcategory.category.name] += 1
 
-        avg_attributes = {
-            key: round(sum(float(getattr(r, key)) for r in ratings) / len(ratings), 2)
-            for key in attr_keys
-        }
+        avg_attributes = {}
+        for key in attr_keys:
+            vals = [float(getattr(r, key)) for r in ratings if (getattr(r, key) or 0) > 0]
+            avg_attributes[key] = round(sum(vals) / len(vals), 2) if vals else 0.0
         top_category = (
             category_counts.most_common(1)[0][0] if category_counts else None
         )
@@ -559,13 +559,17 @@ def export_profile_ratings(
                 "subcategory": subcat.name if subcat else "",
                 "result": round(float(r.result), 2),
                 "rank": get_rank_icon(float(r.result)),
-                "idea": r.idea,
-                "quality": r.quality,
-                "emotion": r.emotion,
-                "structure": r.structure,
-                "meaning": r.meaning,
-                "re_experience": r.re_experience,
-                "impression": r.impression,
+                "idea": r.idea if r.idea and r.idea > 0 else None,
+                "quality": r.quality if r.quality and r.quality > 0 else None,
+                "emotion": r.emotion if r.emotion and r.emotion > 0 else None,
+                "structure": r.structure if r.structure and r.structure > 0 else None,
+                "meaning": r.meaning if r.meaning and r.meaning > 0 else None,
+                "re_experience": (
+                    r.re_experience if r.re_experience and r.re_experience > 0 else None
+                ),
+                "impression": (
+                    r.impression if r.impression and r.impression > 0 else None
+                ),
                 "review": r.description or "",
                 "created_at": ensure_utc(r.created_at).isoformat() if r.created_at else "",
             }

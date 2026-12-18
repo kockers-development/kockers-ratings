@@ -479,23 +479,22 @@ def build_yearly_wrapped(
     # ------------------------------------------------------------------
     # Screen 4: Radar (7 criteria + penalty breakdown)
     # ------------------------------------------------------------------
-    avg_attributes = {
-        k: round(sum(float(getattr(r, k)) for r in ratings) / ratings_count, 2)
-        if ratings_count
-        else 0.0
-        for k in ATTR_KEYS
-    }
+    avg_attributes: dict[str, float] = {}
+    for k in ATTR_KEYS:
+        vals = [float(getattr(r, k)) for r in ratings if (getattr(r, k) or 0) > 0]
+        avg_attributes[k] = round(sum(vals) / len(vals), 2) if vals else 0.0
     normalized_attributes = {
         k: round((avg_attributes[k] / (10.0 if k == "impression" else 5.0)) * 100.0, 1)
-        if ratings_count
+        if avg_attributes[k] > 0
         else 0.0
         for k in ATTR_KEYS
     }
+    rated_keys = [k for k in ATTR_KEYS if avg_attributes[k] > 0]
     strongest_key = (
-        max(ATTR_KEYS, key=lambda k: normalized_attributes[k]) if ratings_count else None
+        max(rated_keys, key=lambda k: normalized_attributes[k]) if rated_keys else None
     )
     strictest_key = (
-        min(ATTR_KEYS, key=lambda k: normalized_attributes[k]) if ratings_count else None
+        min(rated_keys, key=lambda k: normalized_attributes[k]) if rated_keys else None
     )
     penalties = [float(getattr(r, "penalty", 0.0) or 0.0) for r in ratings]
     raw_results = [

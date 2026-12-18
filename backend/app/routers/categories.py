@@ -24,6 +24,7 @@ from app.schemas.catalog import (
     PopularCategoryOut,
     SubcategorySummary,
     SubcategoryWithItemsOut,
+    parse_custom_criteria,
 )
 from app.services.antispam import is_newcomer
 from app.services.cache import (
@@ -95,6 +96,9 @@ def list_categories(
             items_count=int(item_cnt or 0),
             created_by=cat.created_by,
             created_at=cat.created_at,
+            rubric_preset=cat.rubric_preset,
+            custom_criteria=parse_custom_criteria(cat.custom_criteria_json),
+            meta_template=cat.meta_template,
         )
         for cat, sub_cnt, item_cnt in rows
     ]
@@ -197,6 +201,7 @@ def list_popular_categories(
             Subcategory.status == "approved",
             Subcategory.is_hidden.is_(False),
             Item.is_hidden.is_(False),
+            Item.parent_id.is_(None),
         )
         .subquery()
     )
@@ -243,6 +248,9 @@ def list_popular_categories(
                 id=cat.id,
                 name=cat.name,
                 created_at=cat.created_at,
+                rubric_preset=cat.rubric_preset,
+                custom_criteria=parse_custom_criteria(cat.custom_criteria_json),
+                meta_template=cat.meta_template,
                 subcategories=subcat_payloads,
                 items=items_by_cat.get(cat.id, []),
             )
@@ -295,6 +303,9 @@ def get_category(
         name=category.name,
         created_by=category.created_by,
         created_at=category.created_at,
+        rubric_preset=category.rubric_preset,
+        custom_criteria=parse_custom_criteria(category.custom_criteria_json),
+        meta_template=category.meta_template,
         subcategories=[
             SubcategorySummary(
                 id=sub.id,
@@ -324,7 +335,19 @@ def create_category(
     _ensure_category_name_available(db, payload.name)
     check_rate_limit(f"category:create:{current_user.id}")
 
-    category = Category(name=payload.name, created_by=current_user.id, status="approved")
+    custom_criteria_json = (
+        json.dumps(payload.custom_criteria, ensure_ascii=False)
+        if payload.custom_criteria
+        else None
+    )
+    category = Category(
+        name=payload.name,
+        created_by=current_user.id,
+        status="approved",
+        rubric_preset=payload.rubric_preset,
+        custom_criteria_json=custom_criteria_json,
+        meta_template=payload.meta_template,
+    )
     db.add(category)
     try:
         db.commit()
@@ -345,6 +368,9 @@ def create_category(
         items_count=0,
         created_by=category.created_by,
         created_at=category.created_at,
+        rubric_preset=category.rubric_preset,
+        custom_criteria=parse_custom_criteria(category.custom_criteria_json),
+        meta_template=category.meta_template,
     )
 
 
@@ -355,27 +381,62 @@ def update_category(
     moderator: User = Depends(require_moderator),
     db: Session = Depends(get_db),
 ) -> CategoryOut:
-    """Rename a category directly (moderator/admin only)."""
+    """Update category name, rubric preset, custom criteria labels, or metadata template (moderator/admin only)."""
     cat = db.get(Category, category_id)
     if cat is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    clean_name = payload.name
-    _ensure_category_name_available(db, clean_name, exclude_id=cat.id)
+    fields_set = payload.model_fields_set
+    changes: dict[str, object] = {}
 
-    old_name = cat.name
-    cat.name = clean_name
+    if "name" in fields_set:
+        if payload.name is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Category name cannot be empty",
+            )
+        clean_name = payload.name
+        _ensure_category_name_available(db, clean_name, exclude_id=cat.id)
+        if clean_name != cat.name:
+            changes["old_name"] = cat.name
+            changes["new_name"] = clean_name
+            cat.name = clean_name
+
+    if "rubric_preset" in fields_set and payload.rubric_preset is not None:
+        if payload.rubric_preset != cat.rubric_preset:
+            changes["rubric_preset"] = {
+                "old": cat.rubric_preset,
+                "new": payload.rubric_preset,
+            }
+            cat.rubric_preset = payload.rubric_preset
+
+    if "custom_criteria" in fields_set:
+        new_json = (
+            json.dumps(payload.custom_criteria, ensure_ascii=False)
+            if payload.custom_criteria
+            else None
+        )
+        if new_json != cat.custom_criteria_json:
+            changes["custom_criteria_updated"] = True
+            cat.custom_criteria_json = new_json
+
+    if "meta_template" in fields_set and payload.meta_template is not None:
+        if payload.meta_template != cat.meta_template:
+            changes["meta_template"] = {
+                "old": cat.meta_template,
+                "new": payload.meta_template,
+            }
+            cat.meta_template = payload.meta_template
+
     db.add(
         AuditLog(
             actor_id=moderator.id,
             action="category:edit",
             target_type="category",
             target_id=cat.id,
-            details_json=json.dumps(
-                {"old_name": old_name, "new_name": clean_name}, ensure_ascii=False
-            ),
+            details_json=json.dumps(changes, ensure_ascii=False) if changes else None,
         )
     )
     try:
@@ -422,6 +483,9 @@ def update_category(
         items_count=int(items_count),
         created_by=cat.created_by,
         created_at=cat.created_at,
+        rubric_preset=cat.rubric_preset,
+        custom_criteria=parse_custom_criteria(cat.custom_criteria_json),
+        meta_template=cat.meta_template,
     )
 
 

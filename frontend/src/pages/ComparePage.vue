@@ -279,17 +279,17 @@
                 class="py-3 pr-3 font-mono text-xs"
               >
                 <span
-                  v-if="row.winner_ids.includes(it.id)"
+                  v-if="row.winner_ids.includes(it.id) && Number(row.values[it.id] || 0) > 0"
                   class="inline-flex items-center gap-1 rounded-full border border-[var(--kr-outline)] bg-[var(--tier-accent)] px-2.5 py-0.5 font-extrabold tabular-nums text-[var(--tier-contrast-ink)] shadow-[2px_2px_0px_var(--kr-shadow)]"
                 >
                   <Crown class="h-3 w-3 shrink-0" />
-                  <span>{{ Number(row.values[it.id] || 0).toFixed(2) }} / {{ row.max_scale }}</span>
+                  <span>{{ Number(row.values[it.id]).toFixed(2) }} / {{ row.max_scale }}</span>
                 </span>
                 <span
                   v-else
                   class="inline-block px-1.5 font-bold tabular-nums text-[var(--tier-ink)]"
                 >
-                  {{ Number(row.values[it.id] || 0).toFixed(2) }} / {{ row.max_scale }}
+                  {{ Number(row.values[it.id] || 0) > 0 ? `${Number(row.values[it.id]).toFixed(2)} / ${row.max_scale}` : '—' }}
                 </span>
               </td>
               <td class="py-3 font-mono text-xs font-bold text-[var(--tier-muted)]">

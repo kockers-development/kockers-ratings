@@ -7,7 +7,8 @@
     <canvas
       v-if="useWebGL"
       ref="canvasRef"
-      class="block h-full w-full"
+      class="block h-full w-full bg-transparent transition-opacity duration-150"
+      :class="isReady ? 'opacity-100' : 'opacity-0'"
     />
     <!-- Crisp static screenprint halftone fallback when tier === 'low', reduced-motion is active, or WebGL is unavailable -->
     <div
@@ -47,6 +48,7 @@ const {
 const rootRef = ref(null);
 const canvasRef = ref(null);
 const webglFailed = ref(false);
+const isReady = ref(false);
 
 const useWebGL = computed(() => canUseWebGL.value && !webglFailed.value);
 
@@ -435,7 +437,12 @@ function onContextRestored() {
 
 function destroyWebGL() {
   initToken += 1;
+  isReady.value = false;
   stopLoop();
+
+  if (boundCanvas) {
+    boundCanvas.style.opacity = '0';
+  }
 
   if (resizeObserver) {
     resizeObserver.disconnect();
@@ -459,6 +466,8 @@ function destroyWebGL() {
 
   if (gl) {
     try {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {
       // Ignore context disposal errors
@@ -505,6 +514,13 @@ async function initWebGL() {
     if (!gl) {
       throw new Error('WebGL context unavailable');
     }
+    gl.clearColor(0, 0, 0, 0);
+    syncTargetsFromProps();
+    for (let i = 0; i < 3; i += 1) {
+      currentInk[i] = targetInk[i];
+      currentAccent[i] = targetAccent[i];
+      currentSecondary[i] = targetSecondary[i];
+    }
 
     boundCanvas = canvasRef.value;
     boundCanvas.addEventListener('webglcontextlost', onContextLost, false);
@@ -542,6 +558,10 @@ async function initWebGL() {
 
     mesh = new Mesh(gl, { geometry, program });
     updateCanvasSize();
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    renderer.render({ scene: mesh });
+    isReady.value = true;
 
     resizeObserver = new ResizeObserver(() => {
       updateCanvasSize();

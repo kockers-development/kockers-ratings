@@ -15,6 +15,7 @@ from app.schemas.catalog import (
     SubcategoryDetailOut,
     SubcategoryOut,
     SubcategoryUpdate,
+    parse_custom_criteria,
 )
 from app.services.antispam import is_newcomer
 from app.services.cache import (
@@ -140,7 +141,13 @@ def get_subcategory(
         items_count=int(items_count),
         created_by=subcat.created_by,
         created_at=subcat.created_at,
-        category=CategoryBrief(id=subcat.category.id, name=subcat.category.name),
+        category=CategoryBrief(
+            id=subcat.category.id,
+            name=subcat.category.name,
+            rubric_preset=subcat.category.rubric_preset,
+            custom_criteria=parse_custom_criteria(subcat.category.custom_criteria_json),
+            meta_template=subcat.category.meta_template,
+        ),
     )
     if not is_mod:
         cache_set_json(cache_key, result)

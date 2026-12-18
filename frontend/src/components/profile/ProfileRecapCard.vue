@@ -2,7 +2,7 @@
   <ScrollReveal :y="18" class="mt-8">
     <section class="grid gap-5 lg:grid-cols-12">
       <!-- Personal Recap Dashboard -->
-      <div class="card-poster relative flex flex-col justify-between overflow-hidden rounded-[24px] p-5 sm:p-6 lg:col-span-8">
+      <div class="card-poster relative flex flex-col justify-between overflow-hidden rounded-[24px] p-5 sm:p-6 lg:col-span-12">
         <div class="bg-halftone pointer-events-none absolute inset-0 opacity-30" aria-hidden="true" />
         <div class="poster-crop-mark left-3 top-3 z-10" aria-hidden="true" />
         <div class="poster-crop-mark bottom-3 right-3 z-10" aria-hidden="true" />
@@ -47,9 +47,9 @@
 
         <div v-if="recap && recap.ratings_count > 0" class="relative z-10 mt-5 space-y-3">
           <!-- Primary Bento Row: Average Score Hero + Count & Favorite Topic -->
-          <div class="grid gap-3 sm:grid-cols-12">
+          <div class="grid items-stretch gap-3 lg:grid-cols-12">
             <!-- Hero Average Score & Rank -->
-            <div class="flex flex-col justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 sm:col-span-7">
+            <div class="flex h-full min-w-0 flex-col justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] p-4 lg:col-span-7">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
                   {{ t('recap.avgRankLabel') }}
@@ -85,9 +85,9 @@
             </div>
 
             <!-- Compact Stacked Stats: Ratings Count & Favorite Category -->
-            <div class="grid grid-cols-2 gap-3 sm:col-span-5 sm:grid-cols-1">
-              <div class="flex items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
-                <div class="min-w-0">
+            <div class="grid h-full grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1 lg:grid-rows-2">
+              <div class="flex h-full min-w-0 items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
+                <div class="min-w-0 flex-1">
                   <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
                     {{ t('recap.ratingsLabel') }}
                   </p>
@@ -100,12 +100,15 @@
                 </span>
               </div>
 
-              <div class="flex items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
-                <div class="min-w-0">
+              <div class="flex h-full min-w-0 items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
+                <div class="min-w-0 flex-1">
                   <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
                     {{ t('recap.topCategoryLabel') }}
                   </p>
-                  <p class="mt-0.5 truncate text-base font-extrabold leading-tight text-[var(--tier-ink)]">
+                  <p
+                    class="mt-0.5 text-base font-extrabold leading-tight text-[var(--tier-ink)]"
+                    style="overflow-wrap: anywhere"
+                  >
                     {{ recap.favorite_category ? translateSeededName(recap.favorite_category) : '—' }}
                   </p>
                 </div>
@@ -117,12 +120,12 @@
           </div>
 
           <!-- Highlights Row: Highest & Lowest Rated Objects -->
-          <div v-if="recap.highest_rated || recap.lowest_rated" class="grid gap-3 sm:grid-cols-2">
+          <div v-if="recap.highest_rated || recap.lowest_rated" class="grid items-stretch gap-3 sm:grid-cols-2">
             <component
               :is="recapItemRoute(recap.highest_rated) ? 'router-link' : 'div'"
               v-if="recap.highest_rated"
               :to="recapItemRoute(recap.highest_rated)"
-              class="group flex min-w-0 items-center gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
+              class="group flex h-full min-w-0 items-center gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
             >
               <img
                 v-if="recap.highest_rated.thumbnail_url"
@@ -154,7 +157,7 @@
               :is="recapItemRoute(recap.lowest_rated) ? 'router-link' : 'div'"
               v-if="recap.lowest_rated"
               :to="recapItemRoute(recap.lowest_rated)"
-              class="group flex min-w-0 items-center gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
+              class="group flex h-full min-w-0 items-center gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
             >
               <img
                 v-if="recap.lowest_rated.thumbnail_url"
@@ -203,87 +206,17 @@
           </p>
         </div>
       </div>
-
-      <!-- Quick Production Controls: Public Link, Export JSON/CSV, Low-FX Mode -->
-      <div class="card-poster relative flex flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-5 sm:p-6 lg:col-span-4">
-        <div class="bg-halftone pointer-events-none absolute inset-0 opacity-25" aria-hidden="true" />
-
-        <div class="relative z-10">
-          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--tier-muted)]">
-            {{ t('recap.settingsEyebrow') }}
-          </span>
-          <h2 class="font-display text-lg font-extrabold text-[var(--tier-ink)]">
-            {{ t('recap.settingsTitle') }}
-          </h2>
-
-          <label class="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-[20px] border-2 border-[var(--kr-outline)] bg-[var(--kr-surface-soft)] px-4 py-3">
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-[var(--tier-ink)]">
-                {{ t('recap.lowFxTitle') }}
-              </p>
-              <p class="text-[11px] font-medium text-[var(--tier-muted)]">
-                {{ t('recap.lowFxDesc') }}
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              class="checkbox-street shrink-0"
-              :checked="perfState.lowFxMode"
-              @change="toggleLowFx($event.target.checked)"
-            />
-          </label>
-        </div>
-
-        <div class="relative z-10 space-y-2.5">
-          <div class="flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="btn-street flex-1 bg-[var(--kr-surface-soft)] px-3 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
-              @click="downloadExport('json')"
-            >
-              {{ t('recap.exportJson') }}
-            </button>
-            <button
-              type="button"
-              class="btn-street flex-1 bg-[var(--kr-surface-soft)] px-3 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent)] hover:text-[var(--tier-contrast-ink)]"
-              @click="downloadExport('csv')"
-            >
-              {{ t('recap.exportCsv') }}
-            </button>
-          </div>
-
-          <router-link
-            v-if="wrappedOpen"
-            to="/wrapped"
-            class="btn-street w-full bg-[var(--tier-accent)] px-4 py-2 text-xs text-[var(--tier-contrast-ink)] hover:bg-[var(--tier-accent-hover)]"
-          >
-            <Sparkles class="h-3.5 w-3.5 shrink-0" />
-            <span>{{ t('profile.wrappedBtn') }}</span>
-          </router-link>
-
-          <router-link
-            v-if="username"
-            :to="`/u/${username}`"
-            class="btn-street w-full bg-[var(--kr-surface-soft)] px-4 py-2 text-xs text-[var(--tier-ink)] hover:bg-[var(--tier-accent-soft)]"
-          >
-            {{ t('recap.openPublicProfile', { username }) }}
-          </router-link>
-        </div>
-      </div>
     </section>
   </ScrollReveal>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { Award, BarChart3, Flame, Sparkles, TrendingDown, TrendingUp } from 'lucide-vue-next';
+import { Award, BarChart3, Flame, TrendingDown, TrendingUp } from 'lucide-vue-next';
 import api, { extractApiError } from '@/api/client';
-import { authStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import { t, translateSeededName } from '@/i18n';
 import { formatScore, getRankMeta } from '@/utils/ranking';
-import { isWrappedAvailable } from '@/utils/wrappedAvailability';
-import { setLowFxMode, usePerformanceTier } from '@/composables/usePerformanceTier';
 import { safePathSegment } from '@/utils/urlSafety';
 import ScrollReveal from '@/components/fx/ScrollReveal.vue';
 
@@ -303,8 +236,6 @@ const props = defineProps({
   username: { type: String, default: '' },
 });
 
-const { perfState } = usePerformanceTier();
-const wrappedOpen = isWrappedAvailable();
 const period = ref('month');
 const recap = ref(props.initialRecap);
 
@@ -353,37 +284,6 @@ async function loadRecap(nextPeriod) {
     recap.value = data;
   } catch (err) {
     toast.error(extractApiError(err, t('recap.loadFailed')));
-  }
-}
-
-async function toggleLowFx(enabled) {
-  setLowFxMode(enabled);
-  try {
-    const { data } = await api.patch('/auth/profile', { low_fx_mode: enabled });
-    authStore.updateUser(data);
-    toast.success(enabled ? t('toast.lowFxOn') : t('toast.lowFxOff'));
-  } catch {
-    // Still kept locally even if offline
-  }
-}
-
-async function downloadExport(format) {
-  try {
-    const response = await api.get('/auth/profile/export', {
-      params: { format },
-      responseType: 'blob',
-    });
-    const url = URL.createObjectURL(response.data);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kockers-ratings-export.${format}`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    toast.success(t('toast.recapExported', { format: format.toUpperCase() }));
-  } catch (err) {
-    toast.error(extractApiError(err, t('recap.exportFailed')));
   }
 }
 </script>
